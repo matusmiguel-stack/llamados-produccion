@@ -2,28 +2,66 @@
   position: relative;
   height: 100%;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 2.4rem 8rem;
   /* deja pasar el clic al video de fondo */
   pointer-events: none;
 }
 
+/* Oscurece solo la parte de abajo, donde va el texto, para que se lea aunque
+   el reel esté pasando por un cuadro claro */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(6 6 8 / 0) 30%, rgb(6 6 8 / 0.6) 100%);
+  animation: shadeIn 1s ease both;
+}
+@keyframes shadeIn { from { opacity: 0; } }
+
 .content {
-  max-width: 640px;
-  padding: 0 48px;
+  position: relative;
+  color: #fff;
 }
 
-.text {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: clamp(11px, 0.95vw, 13px);
-  line-height: 1.9;
-  letter-spacing: 0.01em;
-  text-align: justify;
-  color: var(--fg);
-}
-.text + .text {
-  margin-top: 1.3em;
+.content [data-goo] { padding-right: 0.06em; }
+
+.title {
+  /* el margen compensa el aire de la N para que alinee con el texto */
+  margin: 0 0 0 -0.065em;
+  font-size: 20rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .content { padding: 0 24px; }
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  width: 54rem;
+  min-width: 430px;
+  margin-top: 2.4rem;
+  font-size: max(2rem, 16px);
+  line-height: 1.28;
+  font-weight: 450;
+  letter-spacing: -0.045em;
+}
+
+@media (orientation: portrait), (max-width: 767px) {
+  .wrap {
+    align-items: stretch;
+    padding: 0 2rem max(3.2rem, calc(env(safe-area-inset-bottom) + 2rem));
+  }
+  .title { font-size: 9.4rem; line-height: 0.95; }
+  .lead {
+    width: auto;
+    min-width: 0;
+    max-width: max(46rem, 430px);
+    margin-top: 1.8rem;
+    font-size: max(1.7rem, 14px);
+    line-height: 1.3;
+  }
 }

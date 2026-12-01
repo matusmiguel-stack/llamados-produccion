@@ -92,7 +92,9 @@ function state(el: HTMLElement): GooState {
     states.set(el, s)
   }
   if (!s.fs || fsSeen.get(el) !== fsVersion) {
-    s.fs = parseFloat(getComputedStyle(el).fontSize) || 16
+    // El desenfoque crece con la letra: con títulos enormes se topa para que el
+    // filtro no se vuelva pesado
+    s.fs = Math.min(parseFloat(getComputedStyle(el).fontSize) || 16, 96)
     fsSeen.set(el, fsVersion)
   }
   return s
