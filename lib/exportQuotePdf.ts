@@ -1,6 +1,8 @@
 // lib/exportQuotePdf.ts
 // PDF de cotización orientado al cliente — márgenes ocultos, precios finales
 
+import { dibujarEncabezado, PDF, RUBRO_COLOR } from "./pdf-estilo"
+
 export interface QuoteItemPDF {
   label: string
   qty: string
@@ -57,18 +59,6 @@ export interface DBQuoteDetail {
   sections: DBQuoteSection[]
 }
 
-const RUBRO_COLOR_MAP: Record<string, string> = {
-  "Preproducción": "#6366f1",
-  "Personal Técnico": "#a78bfa",
-  "Gastos de Producción": "#38bdf8",
-  "Utilería y Vestuario": "#34d399",
-  "Foro y Escenografía": "#fbbf24",
-  "Renta de Equipo": "#fb923c",
-  "Talento": "#f472b6",
-  "Edición y Audio": "#818cf8",
-  "Postproducción": "#c084fc",
-}
-
 export async function exportQuotePdfFromDetail(
   detail: DBQuoteDetail,
   clientName: string,
@@ -107,7 +97,7 @@ export async function exportQuotePdfFromDetail(
       return {
         num: idx + 1,
         label: sec.name,
-        hexColor: RUBRO_COLOR_MAP[sec.name] ?? "#6366f1",
+        hexColor: colorRubro(sec.name),
         items,
         financials: { gasto, utilidad, venta: gasto + utilidad },
       }
@@ -158,73 +148,46 @@ function fmt(n: number): string {
 
 function hexToRgb(hex: string): [number, number, number] {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [100, 100, 200]
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 113, 227]
 }
 
+/** El color sale del nombre del rubro, para que sea el mismo en el editor y en el detalle. */
+function colorRubro(nombre: string, otro: string = PDF.azul): string {
+  return RUBRO_COLOR[nombre] ?? otro
+}
+
+/** El color muy diluido sobre blanco. */
 function lightBg(r: number, g: number, b: number): [number, number, number] {
-  return [Math.round(r * 0.12 + 240), Math.round(g * 0.12 + 240), Math.round(b * 0.12 + 240)]
-}
-
-async function fetchImageBase64(
-  url: string
-): Promise<{ dataUrl: string; w: number; h: number }> {
-  try {
-    const resp = await fetch(url)
-    const blob = await resp.blob()
-    const dataUrl: string = await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result as string)
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
-    const dims: { w: number; h: number } = await new Promise((resolve) => {
-      const img = new Image()
-      img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight })
-      img.onerror = () => resolve({ w: 300, h: 100 })
-      img.src = dataUrl
-    })
-    return { dataUrl, ...dims }
-  } catch {
-    return { dataUrl: "", w: 0, h: 0 }
-  }
+  const mezcla = (c: number) => Math.round(255 - (255 - c) * 0.1)
+  return [mezcla(r), mezcla(g), mezcla(b)]
 }
 
 // ─── Carátula (página 1) ──────────────────────────────────────────────────────
 
-function drawCoverPage(
-  doc: any,
-  data: QuotePDFData,
-  headerImg: string,
-  footerImg: string
-): void {
+async function drawCoverPage(doc: any, data: QuotePDFData): Promise<void> {
   const pageW = 215.9
   const pageH = 279.4
   const mL = 15
   const mR = 15
   const contentW = pageW - mL - mR
 
-  // ── Header image ─────────────────────────────────────────────────────────────
-  const headerH = 52
-  if (headerImg) {
-    doc.addImage(headerImg, "JPEG", 0, 0, pageW, headerH)
-  } else {
-    doc.setFillColor(15, 23, 42)
-    doc.rect(0, 0, pageW, headerH, "F")
-  }
+  // ── Encabezado ───────────────────────────────────────────────────────────────
+  const headerH = 40
+  await dibujarEncabezado(doc, mL, headerH)
 
-  let y = headerH + 14
+  let y = headerH + 13
 
   // ── Info sección ─────────────────────────────────────────────────────────────
   // ATENCIÓN (grande)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7)
-  doc.setTextColor(100, 116, 139)
+  doc.setTextColor(110, 110, 115)
   doc.text("ATENCIÓN:", mL, y)
 
-  y += 5.5
+  y += 8
   doc.setFont("helvetica", "bold")
   doc.setFontSize(18)
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(29, 29, 31)
   doc.text(data.atencion || data.clientName, mL, y)
 
   y += 10
@@ -240,34 +203,33 @@ function drawCoverPage(
     const cx = mL + i * colW
     doc.setFont("helvetica", "normal")
     doc.setFontSize(6.5)
-    doc.setTextColor(100, 116, 139)
+    doc.setTextColor(110, 110, 115)
     doc.text(col.label, cx, y)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(8.5)
-    doc.setTextColor(30, 41, 59)
+    doc.setTextColor(29, 29, 31)
     doc.text(col.value, cx, y + 5, { maxWidth: colW - 3 })
   })
 
   y += 16
-  doc.setDrawColor(226, 232, 240)
+  doc.setDrawColor(229, 229, 234)
   doc.setLineWidth(0.3)
   doc.line(mL, y, pageW - mR, y)
   y += 8
 
   // ── Tabla de rubros ──────────────────────────────────────────────────────────
-  // Encabezado oscuro
   const tableHeaderH = 9
-  doc.setFillColor(15, 23, 42)
-  doc.rect(mL, y, contentW, tableHeaderH, "F")
+  doc.setFillColor(245, 245, 247)
+  doc.roundedRect(mL, y, contentW, tableHeaderH, 1.6, 1.6, "F")
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
-  doc.setTextColor(255, 255, 255)
+  doc.setTextColor(110, 110, 115)
   doc.text("CONCEPTO", mL + 6, y + 6)
-  doc.text("PESOS", pageW - mR - 4, y + 6, { align: "right" })
+  doc.text("PESOS", pageW - mR - 3, y + 6, { align: "right" })
   y += tableHeaderH
 
   const rowH = 8.5
-  data.rubros.forEach((rubro, idx) => {
+  data.rubros.forEach((rubro) => {
     const rubroClientTotal = rubro.items.reduce(
       (sum, item) =>
         sum +
@@ -277,36 +239,30 @@ function drawCoverPage(
       0
     )
 
-    const [r, g, b] = hexToRgb(rubro.hexColor)
+    const [r, g, b] = hexToRgb(colorRubro(rubro.label, rubro.hexColor))
 
-    // Fondo alternado
-    if (idx % 2 === 1) {
-      doc.setFillColor(248, 250, 252)
-      doc.rect(mL, y, contentW, rowH, "F")
-    }
-
-    // Franja de color izquierda
+    // Punto de color del rubro
     doc.setFillColor(r, g, b)
-    doc.rect(mL, y, 3, rowH, "F")
+    doc.circle(mL + 3, y + rowH / 2, 1.15, "F")
 
     // Nombre del rubro
     doc.setFont("helvetica", "normal")
     doc.setFontSize(8.5)
-    doc.setTextColor(30, 41, 59)
+    doc.setTextColor(29, 29, 31)
     doc.text(`${rubro.num}. ${rubro.label}`, mL + 7, y + 5.6)
 
     // Monto
     if (rubroClientTotal > 0) {
       doc.setFont("helvetica", "bold")
-      doc.setTextColor(15, 23, 42)
+      doc.setTextColor(29, 29, 31)
     } else {
       doc.setFont("helvetica", "normal")
-      doc.setTextColor(148, 163, 184)
+      doc.setTextColor(161, 161, 166)
     }
     doc.text(fmt(rubroClientTotal), pageW - mR - 3, y + 5.6, { align: "right" })
 
     // Línea separadora
-    doc.setDrawColor(226, 232, 240)
+    doc.setDrawColor(229, 229, 234)
     doc.setLineWidth(0.15)
     doc.line(mL, y + rowH, pageW - mR, y + rowH)
 
@@ -327,22 +283,22 @@ function drawCoverPage(
   // Sub-Total
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8.5)
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("Sub-Total", rightStartX, ry)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8.5)
-  doc.setTextColor(30, 41, 59)
+  doc.setTextColor(29, 29, 31)
   doc.text(fmt(clientSubtotal), pageW - mR, ry, { align: "right" })
   ry += 7.5
 
   if (data.visibleMarkupPct > 0) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(8.5)
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(72, 72, 74)
     doc.text(`Markup (${data.visibleMarkupPct}%)`, rightStartX, ry)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(8.5)
-    doc.setTextColor(30, 41, 59)
+    doc.setTextColor(29, 29, 31)
     doc.text(fmt(markupAmt), pageW - mR, ry, { align: "right" })
     ry += 7.5
   }
@@ -351,11 +307,11 @@ function drawCoverPage(
   if ((data.visibleFinanciamientoPct || 0) > 0) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(8.5)
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(72, 72, 74)
     doc.text(`Financiamiento (${data.visibleFinanciamientoPct}%)`, rightStartX, ry)
     doc.setFont("helvetica", "bold")
     doc.setFontSize(8.5)
-    doc.setTextColor(30, 41, 59)
+    doc.setTextColor(29, 29, 31)
     doc.text(fmt(financiamientoAmt), pageW - mR, ry, { align: "right" })
     ry += 7.5
   }
@@ -364,15 +320,15 @@ function drawCoverPage(
   const totalBoxH = 15
   const totalBoxX = rightStartX - 4
   const totalBoxW = pageW - mR - totalBoxX + 2
-  doc.setFillColor(245, 243, 255)
-  doc.roundedRect(totalBoxX, ry - 2, totalBoxW, totalBoxH, 2, 2, "F")
+  doc.setFillColor(230, 240, 252)
+  doc.roundedRect(totalBoxX, ry - 2, totalBoxW, totalBoxH, 2.5, 2.5, "F")
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7.5)
-  doc.setTextColor(99, 102, 241)
+  doc.setTextColor(0, 88, 176)
   doc.text("Total antes de IVA", rightStartX, ry + 5.5)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(13)
-  doc.setTextColor(99, 102, 241)
+  doc.setTextColor(0, 88, 176)
   doc.text(fmt(totalBeforeIva), pageW - mR, ry + 10.5, { align: "right" })
 
   // Columna izquierda: Entregables / No incluye / Términos
@@ -383,12 +339,12 @@ function drawCoverPage(
   if (data.entregables && data.entregables.trim()) {
     doc.setFont("helvetica", "bold")
     doc.setFontSize(8)
-    doc.setTextColor(30, 41, 59)
+    doc.setTextColor(29, 29, 31)
     doc.text("ENTREGABLES:", mL, ly)
     ly += 5.5
     doc.setFont("helvetica", "normal")
     doc.setFontSize(7.5)
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(72, 72, 74)
     const entregablesLines = doc.splitTextToSize(data.entregables.trim(), leftColW)
     doc.text(entregablesLines, mL + 2, ly)
     ly += entregablesLines.length * 4.5 + 7
@@ -396,48 +352,42 @@ function drawCoverPage(
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
-  doc.setTextColor(30, 41, 59)
+  doc.setTextColor(29, 29, 31)
   doc.text("NO INCLUYE:", mL, ly)
   ly += 5.5
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8)
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("· IVA", mL + 2, ly)
 
   ly += 10
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
-  doc.setTextColor(30, 41, 59)
+  doc.setTextColor(29, 29, 31)
   doc.text("TÉRMINOS:", mL, ly)
   ly += 5.5
   doc.setFont("helvetica", "normal")
   doc.setFontSize(7.5)
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("Esta cotización no contempla IVA.", mL + 2, ly)
   ly += 5
   doc.text("Vigencia: 15 días a partir de su expedición.", mL + 2, ly)
 
-  // ── Footer image ─────────────────────────────────────────────────────────────
-  const footerTotalH = 19.5   // 1.5mm accent line + 18mm bar
-  const footerY = pageH - footerTotalH
-  if (footerImg) {
-    doc.addImage(footerImg, "JPEG", 0, footerY, pageW, footerTotalH)
-  } else {
-    doc.setFillColor(99, 102, 241)
-    doc.rect(0, footerY, pageW, 1.5, "F")
-    doc.setFillColor(5, 8, 22)
-    doc.rect(0, footerY + 1.5, pageW, 18, "F")
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(9.5)
-    doc.setTextColor(255, 255, 255)
-    doc.text("Miguel Matus", mL, footerY + 8.5)
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(7.5)
-    doc.setTextColor(148, 163, 184)
-    doc.text("Director General  ·  Retro Casa Productora", mL, footerY + 14.5)
-    doc.setFontSize(8.5)
-    doc.text("@retrocasaproductora", pageW - mR, footerY + 11.5, { align: "right" })
-  }
+  // ── Pie ──────────────────────────────────────────────────────────────────────
+  const footerY = pageH - 22
+  const centro = pageW / 2
+  doc.setDrawColor(229, 229, 234)
+  doc.setLineWidth(0.3)
+  doc.line(mL, footerY, pageW - mR, footerY)
+  doc.setFont("helvetica", "bold")
+  doc.setFontSize(9.5)
+  doc.setTextColor(29, 29, 31)
+  doc.text("retrocasaproductora.com", centro, footerY + 6.5, { align: "center" })
+  doc.setFont("helvetica", "normal")
+  doc.setFontSize(8)
+  doc.setTextColor(110, 110, 115)
+  doc.text("55 5277 6158      Vimeo: Retro Casa Productora      Instagram: @retrocasaproductora", centro, footerY + 11.3, { align: "center" })
+  doc.text("Benjamín Franklin 233, Hipódromo Condesa, México CDMX.", centro, footerY + 15.8, { align: "center" })
 }
 
 // ─── exportación principal ────────────────────────────────────────────────────
@@ -453,15 +403,8 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
   const mR = 15
   const contentW = pageW - mL - mR
 
-  // Cargar imágenes
-  const [headerCover, headerDetail, footer] = await Promise.all([
-    fetchImageBase64("/pdf-header-cover.jpg"),
-    fetchImageBase64("/pdf-header-detail.jpg"),
-    fetchImageBase64("/pdf-footer.jpg"),
-  ])
-
   // ── Página 1: Carátula ───────────────────────────────────────────────────────
-  drawCoverPage(doc, data, headerCover.dataUrl, footer.dataUrl)
+  await drawCoverPage(doc, data)
 
   // ── Página 2+: Detalle por rubro ─────────────────────────────────────────────
   doc.addPage()
@@ -472,19 +415,14 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     approved: "Aprobada",
   }
   const STATUS_COLOR: Record<string, [number, number, number]> = {
-    draft: [71, 85, 105],
+    draft: [72, 72, 74],
     sent: [14, 165, 233],
     approved: [22, 163, 74],
   }
 
-  // ── Encabezado del detalle (imagen limpia, sin texto encima) ─────────────────
+  // ── Encabezado del detalle (limpio, sin texto encima) ─────────────────
   const detailHeaderH = 30
-  if (headerDetail.dataUrl) {
-    doc.addImage(headerDetail.dataUrl, "JPEG", 0, 0, pageW, detailHeaderH)
-  } else {
-    doc.setFillColor(15, 23, 42)
-    doc.rect(0, 0, pageW, detailHeaderH, "F")
-  }
+  await dibujarEncabezado(doc, mL, detailHeaderH)
 
   let y = detailHeaderH + 7
 
@@ -503,11 +441,11 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     }
 
     // Cabecera del rubro
-    const [r, g, b] = hexToRgb(rubro.hexColor)
+    const [r, g, b] = hexToRgb(colorRubro(rubro.label, rubro.hexColor))
     doc.setFillColor(...lightBg(r, g, b))
-    doc.rect(mL, y, contentW, 7.5, "F")
+    doc.roundedRect(mL, y, contentW, 7.5, 1.6, 1.6, "F")
     doc.setFillColor(r, g, b)
-    doc.rect(mL, y, 3, 7.5, "F")
+    doc.circle(mL + 3.2, y + 3.75, 1.15, "F")
 
     const rubroClientTotal = visible.reduce(
       (sum, item) =>
@@ -520,12 +458,11 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
 
     doc.setFont("helvetica", "bold")
     doc.setFontSize(8.5)
-    doc.setTextColor(30, 41, 59)
-    doc.text(`${rubro.num}. ${rubro.label.toUpperCase()}`, mL + 5.5, y + 5)
-    doc.setTextColor(r, g, b)
-    doc.text(fmt(rubroClientTotal), pageW - mR, y + 5, { align: "right" })
+    doc.setTextColor(29, 29, 31)
+    doc.text(`${rubro.num}. ${rubro.label}`, mL + 6.5, y + 5)
+    doc.text(fmt(rubroClientTotal), pageW - mR - 2.5, y + 5, { align: "right" })
 
-    y += 9.5
+    y += 9
 
     // Filas — precios para el cliente (markup oculto incluido)
     const rows = visible.map((item) => {
@@ -538,18 +475,18 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     autoTable(doc, {
       startY: y,
       margin: { left: mL, right: mR },
-      head: [["Concepto", "Cantidad", "Días", "Costo unitario", "Costo total"]],
+      head: [["Concepto", ...["Cantidad", "Días", "Costo unitario", "Costo total"].map((content) => ({ content, styles: { halign: "right" as const } }))]],
       body: rows,
       styles: {
         fontSize: 7.8,
         cellPadding: { top: 1.8, bottom: 1.8, left: 2.5, right: 2.5 },
-        lineColor: [226, 232, 240],
+        lineColor: [229, 229, 234],
         lineWidth: 0.2,
-        textColor: [30, 41, 59],
+        textColor: [29, 29, 31],
       },
       headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [71, 85, 105],
+        fillColor: [245, 245, 247],
+        textColor: [72, 72, 74],
         fontStyle: "bold",
         fontSize: 7.5,
       },
@@ -560,7 +497,7 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
         3: { cellWidth: 38, halign: "right" },
         4: { cellWidth: 38, halign: "right", fontStyle: "bold" },
       },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
+      alternateRowStyles: { fillColor: [250, 250, 252] },
     })
 
     y = (doc as any).lastAutoTable.finalY + 7
@@ -572,7 +509,7 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     y = mL
   }
 
-  doc.setDrawColor(100, 116, 139)
+  doc.setDrawColor(110, 110, 115)
   doc.setLineWidth(0.4)
   doc.line(mL, y, pageW - mR, y)
   y += 7
@@ -600,27 +537,27 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     styles: {
       fontSize: 9,
       cellPadding: { top: 2.8, bottom: 2.8, left: 4, right: 4 },
-      lineColor: [226, 232, 240],
+      lineColor: [229, 229, 234],
       lineWidth: 0.2,
     },
     columnStyles: {
-      0: { cellWidth: 120, textColor: [71, 85, 105] },
+      0: { cellWidth: 120, textColor: [72, 72, 74] },
       1: {
         cellWidth: "auto",
         halign: "right",
         fontStyle: "bold",
-        textColor: [15, 23, 42],
+        textColor: [29, 29, 31],
       },
     },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
+    alternateRowStyles: { fillColor: [250, 250, 252] },
     didParseCell: (hookData: any) => {
       if (
         hookData.section === "body" &&
         hookData.row.index === summaryBody.length - 1
       ) {
         hookData.cell.styles.fontSize = 10.5
-        hookData.cell.styles.textColor = [99, 102, 241]
-        hookData.cell.styles.fillColor = [245, 243, 255]
+        hookData.cell.styles.textColor = [0, 88, 176]
+        hookData.cell.styles.fillColor = [230, 240, 252]
       }
     },
   })
@@ -628,7 +565,8 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
   // ── Firma ────────────────────────────────────────────────────────────────────
   let finalY = (doc as any).lastAutoTable.finalY
 
-  if (finalY + 38 > pageH - mR) {
+  // Firma, "No incluye" y términos miden 59 mm y van siempre juntos
+  if (finalY + 59 > pageH - mR) {
     doc.addPage()
     finalY = mL
   }
@@ -637,13 +575,13 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(11)
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(29, 29, 31)
   doc.text("Miguel Matus", mL, finalY)
 
   finalY += 5.5
   doc.setFont("helvetica", "normal")
   doc.setFontSize(9)
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("Director General", mL, finalY)
 
   // ── No incluye / Términos ─────────────────────────────────────────────────────
@@ -651,21 +589,21 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
-  doc.setTextColor(30, 41, 59)
+  doc.setTextColor(29, 29, 31)
   doc.text("No incluye:", mL, finalY)
   finalY += 4.5
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("· IVA", mL + 2, finalY)
 
   finalY += 8
   doc.setFont("helvetica", "bold")
   doc.setFontSize(8)
-  doc.setTextColor(30, 41, 59)
+  doc.setTextColor(29, 29, 31)
   doc.text("Términos:", mL, finalY)
   finalY += 4.5
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(71, 85, 105)
+  doc.setTextColor(72, 72, 74)
   doc.text("Esta cotización no contempla IVA.", mL + 2, finalY)
   finalY += 4.5
   doc.text("Vigencia de la cotización: 15 días a partir de su expedición.", mL + 2, finalY)
