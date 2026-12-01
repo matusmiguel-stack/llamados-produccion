@@ -109,11 +109,10 @@ export default function ResourcesPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
             <div>
-              <p style={eyebrowStyle}>Catálogo</p>
               <h1 style={pageTitleStyle}>Inventario</h1>
               <p style={pageSubtitleStyle}>
                 {resources.length} recurso{resources.length === 1 ? "" : "s"} ·{" "}
@@ -252,7 +251,11 @@ function ResourcePanel({
             >
               <div style={resourceCellStyle}>
                 <span style={resourceIconStyle(resource.type)}>
-                  {resource.type === "human" ? "👤" : "📦"}
+                  {resource.type === "human" ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.6" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z M4 7.5 12 12l8-4.5M12 12v9" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+                  )}
                 </span>
                 <p style={resourceNameStyle}>{resource.name}</p>
               </div>
@@ -304,9 +307,9 @@ function categoryBadgeStyle(type: string): React.CSSProperties {
       borderRadius: 999,
       fontSize: 11,
       fontWeight: 600,
-      background: "rgba(124,58,237,0.16)",
-      border: "1px solid rgba(167,139,250,0.24)",
-      color: "#ddd6fe",
+      background: "rgba(0,0,0,0.05)",
+      border: "1px solid rgba(0,0,0,0.12)",
+      color: "#1D1D1F",
     }
   }
 
@@ -320,7 +323,7 @@ function categoryBadgeStyle(type: string): React.CSSProperties {
     fontWeight: 600,
     background: "rgba(14,165,233,0.14)",
     border: "1px solid rgba(56,189,248,0.24)",
-    color: "#bae6fd",
+    color: "#0066CC",
   }
 }
 
@@ -335,11 +338,11 @@ function resourceIconStyle(type: string): React.CSSProperties {
     flexShrink: 0,
     background:
       type === "human"
-        ? "rgba(124,58,237,0.18)"
+        ? "rgba(0,0,0,0.05)"
         : "rgba(14,165,233,0.14)",
     border:
       type === "human"
-        ? "1px solid rgba(167,139,250,0.22)"
+        ? "1px solid rgba(0,0,0,0.12)"
         : "1px solid rgba(56,189,248,0.22)",
     fontSize: 14,
   }
@@ -357,33 +360,24 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 980,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
   marginBottom: 18,
 }
 
-const eyebrowStyle: React.CSSProperties = {
-  margin: 0,
-  color: "#a78bfa",
-  fontSize: 11,
-  textTransform: "uppercase",
-  letterSpacing: 1.2,
-  fontWeight: 700,
-}
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#f8fafc",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
@@ -394,9 +388,8 @@ const panelsGridStyle: React.CSSProperties = {
 }
 
 const panelStyle: React.CSSProperties = {
-  background: "rgba(15, 23, 42, 0.72)",
-  border: "1px solid rgba(148,163,184,0.14)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.1)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -405,7 +398,7 @@ const panelStyle: React.CSSProperties = {
 const panelHeaderStyle: React.CSSProperties = {
   marginBottom: 14,
   paddingBottom: 12,
-  borderBottom: "1px solid rgba(148,163,184,0.10)",
+  borderBottom: "1px solid rgba(0,0,0,0.08)",
 }
 
 const panelTitleRowStyle: React.CSSProperties = {
@@ -416,7 +409,7 @@ const panelTitleRowStyle: React.CSSProperties = {
 
 const panelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#f8fafc",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
@@ -429,16 +422,16 @@ const countBadgeStyle: React.CSSProperties = {
   height: 22,
   padding: "0 6px",
   borderRadius: 999,
-  background: "rgba(255,255,255,0.08)",
-  border: "1px solid rgba(255,255,255,0.10)",
-  color: "#94a3b8",
+  background: "#F5F5F7",
+  border: "1px solid rgba(0,0,0,0.14)",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
 
 const panelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -461,7 +454,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -469,10 +462,10 @@ const fieldLabelStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "8px 10px",
-  border: "1px solid rgba(148,163,184,0.16)",
+  border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
-  background: "rgba(2,6,23,0.55)",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -483,11 +476,9 @@ const tableHeaderStyle: React.CSSProperties = {
   gridTemplateColumns: "minmax(160px, 1.2fr) 140px 100px",
   gap: 12,
   padding: "0 4px 10px",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: 0.6,
 }
 
 const tableBodyStyle: React.CSSProperties = {
@@ -501,8 +492,8 @@ const rowStyle: React.CSSProperties = {
   alignItems: "center",
   padding: "10px 12px",
   borderRadius: 12,
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.06)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.13)",
 }
 
 const resourceCellStyle: React.CSSProperties = {
@@ -514,7 +505,7 @@ const resourceCellStyle: React.CSSProperties = {
 
 const resourceNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#f8fafc",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
   wordBreak: "break-word",
@@ -535,31 +526,30 @@ const emptyStateStyle: React.CSSProperties = {
   padding: "18px 12px",
   borderRadius: 12,
   textAlign: "center",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 13,
-  background: "rgba(255,255,255,0.02)",
-  border: "1px dashed rgba(148,163,184,0.14)",
+  background: "#FFFFFF",
+  border: "1px dashed rgba(0,0,0,0.1)",
 }
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "linear-gradient(135deg, #7c3aed, #6366f1)",
-  color: "white",
+  background: "#0071E3",
+  color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(124,58,237,0.22)",
   whiteSpace: "nowrap",
 }
 
 const dangerButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#f87171",
+  color: "#D70015",
   border: "1px solid rgba(248,113,113,0.24)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,

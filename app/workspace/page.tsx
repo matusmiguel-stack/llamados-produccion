@@ -5,7 +5,8 @@ import Link from "next/link"
 import Image from "next/image"
 import { supabase } from "../../lib/supabase"
 import { requireSessionProfile } from "../../lib/session-profile"
-import { navItems, NavIcon } from "../../components/AppSidebar"
+import { AppSidebar, navItems, NavIcon } from "../../components/AppSidebar"
+import { Icon } from "../../components/Icons"
 import { GlobalSearch } from "../../components/GlobalSearch"
 
 // Una pestaña: `src` es la URL con la que se monta el iframe (NO se vuelve a
@@ -41,6 +42,14 @@ const homeTab = (): Tab => ({ id: uid(), src: "/", title: "Calendario" })
 export default function WorkspacePage() {
   const [profile, setProfile] = useState<any>(null)
   const [ready, setReady] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768)
+    check()
+    window.addEventListener("resize", check)
+    return () => window.removeEventListener("resize", check)
+  }, [])
   const [tabs, setTabs] = useState<Tab[]>([])
   const [activeId, setActiveId] = useState<string>("")
   const iframeRefs = useRef<Record<string, HTMLIFrameElement | null>>({})
@@ -140,43 +149,60 @@ export default function WorkspacePage() {
     window.location.href = "/login"
   }
 
-  if (!ready) return <div style={{ minHeight: "100vh", background: "#05070d" }} />
+  if (!ready) return <div style={{ minHeight: "100vh", background: "#FFFFFF" }} />
 
   const role = profile?.role || "viewer"
   const wsNav = navItems.filter((it) => it.href !== "/workspace" && (!it.roles || it.roles.includes(role)))
 
   return (
-    <div style={{ display: "flex", height: "100vh", overflow: "hidden", background: "#05070d" }}>
+    <div style={{ display: "flex", height: "100dvh", overflow: "hidden", background: "#FFFFFF" }}>
       {/* ── Sidebar (compartido) ── */}
+      {isMobile ? (
+        <AppSidebar
+          profile={profile}
+          user={null}
+          isAdmin={role === "admin"}
+          isMobile
+          menuOpen={menuOpen}
+          onMenuToggle={() => setMenuOpen(!menuOpen)}
+          onMenuClose={() => setMenuOpen(false)}
+          onLogout={logout}
+        />
+      ) : (
       <aside style={sidebarStyle}>
-        <div style={{ padding: "4px 8px 14px" }}>
-          <Image src="/logo-retro.png" alt="Retro" width={116} height={42} style={{ objectFit: "contain", height: "auto" }} priority />
+        <div style={{ padding: "0 10px 16px", flexShrink: 0 }}>
+          <Image src="/logo-retro.png" alt="Retro" width={64} height={30} style={{ objectFit: "contain", filter: "brightness(0)" }} priority />
         </div>
 
-        <div style={{ padding: "0 2px 10px" }}>
+        <div style={{ margin: "0 2px 12px", flexShrink: 0 }}>
           <GlobalSearch onResultHref={navigateActiveTab} />
         </div>
 
-        <nav style={{ display: "grid", gap: 2, overflowY: "auto", flex: 1, alignContent: "start" }}>
+        <nav style={{ display: "flex", flexDirection: "column", overflowY: "auto", flex: 1, minHeight: 0 }}>
           {wsNav.map((it) => (
-            <button key={it.href} onClick={() => navigateActiveTab(it.href)} style={navBtnStyle} title={`Ir a ${it.label} en la pestaña actual`}>
-              <span style={{ display: "inline-flex", color: "#94a3b8" }}><NavIcon type={it.icon} /></span>
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.label}</span>
+            <button key={it.href} onClick={() => navigateActiveTab(it.href)} className="side-item" style={navBtnStyle} title={`Ir a ${it.label} en la pestaña actual`}>
+              <NavIcon type={it.icon} />
+              <span>{it.label}</span>
             </button>
           ))}
         </nav>
 
-        <div style={{ borderTop: "1px solid rgba(148,163,184,0.10)", paddingTop: 10, marginTop: 8, display: "grid", gap: 4 }}>
-          <button onClick={() => navigateActiveTab("/perfil")} style={navBtnStyle}>
-            <span style={{ display: "inline-flex", color: "#94a3b8" }}><NavIcon type="tasks" /></span>
+        <div style={{ paddingTop: 8, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+          <button onClick={() => navigateActiveTab("/perfil")} className="side-item" style={navBtnStyle}>
+            <Icon name="user" size={17} />
             <span>Mi perfil</span>
           </button>
-          <button onClick={logout} style={{ ...navBtnStyle, color: "#f87171" }}>Salir</button>
-          <Link href="/" style={{ padding: "7px 10px", borderRadius: 8, color: "#7d8ca3", fontSize: 11, textDecoration: "none" }}>
-            ← Vista normal (sin pestañas)
+          <button onClick={logout} className="side-item" style={navBtnStyle}>
+            <Icon name="out" size={17} />
+            <span>Cerrar sesión</span>
+          </button>
+          <Link href="/" className="side-item">
+            <Icon name="left" size={17} />
+            <span>Vista normal, sin pestañas</span>
           </Link>
         </div>
       </aside>
+      )}
 
       {/* ── Main: barra de pestañas + iframes ── */}
       <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
@@ -188,27 +214,33 @@ export default function WorkspacePage() {
                 key={t.id}
                 onClick={() => setActiveId(t.id)}
                 style={{
-                  display: "flex", alignItems: "center", gap: 8, padding: "8px 10px 8px 13px",
-                  borderRadius: "9px 9px 0 0", cursor: "pointer", whiteSpace: "nowrap",
+                  display: "flex", alignItems: "center", gap: 8, height: 30, padding: "0 6px 0 12px",
+                  borderRadius: 9, cursor: "pointer", whiteSpace: "nowrap",
                   maxWidth: 220, flexShrink: 0,
-                  background: active ? "#05070d" : "transparent",
-                  borderTop: active ? "2px solid #7c3aed" : "2px solid transparent",
-                  borderLeft: active ? "1px solid rgba(148,163,184,0.12)" : "1px solid transparent",
-                  borderRight: active ? "1px solid rgba(148,163,184,0.12)" : "1px solid transparent",
+                  background: active ? "rgba(118,118,128,0.14)" : "transparent",
                 }}
               >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", color: active ? "#f1f5f9" : "#94a3b8", fontSize: 13, fontWeight: active ? 600 : 400 }}>
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", color: active ? "#1D1D1F" : "#6E6E73", fontSize: 13, fontWeight: active ? 600 : 400 }}>
                   {t.title}
                 </span>
                 <span
                   onClick={(e) => { e.stopPropagation(); closeTab(t.id) }}
                   title="Cerrar pestaña"
-                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 18, height: 18, borderRadius: 5, color: "#7d8ca3", fontSize: 14, lineHeight: 1 }}
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 18, height: 18, borderRadius: 5, color: "#6E6E73", fontSize: 14, lineHeight: 1 }}
                 >×</span>
               </div>
             )
           })}
-          <button onClick={() => openTab("/")} title="Nueva pestaña" style={newTabBtnStyle}>+</button>
+          <button onClick={() => openTab("/")} title="Nueva pestaña" style={newTabBtnStyle}><Icon name="plus" /></button>
+          {isMobile && (
+            <span className="mac-popup" style={{ marginLeft: "auto", paddingLeft: 8 }}>
+              <select aria-label="Ir a otra sección en esta pestaña" value="" onChange={(e) => e.target.value && navigateActiveTab(e.target.value)}>
+                <option value="">Ir a…</option>
+                {wsNav.map((it) => <option key={it.href} value={it.href}>{it.label}</option>)}
+              </select>
+              <Icon name="updown" size={11} stroke={1.9} />
+            </span>
+          )}
         </div>
 
         <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
@@ -219,7 +251,7 @@ export default function WorkspacePage() {
               src={t.src}
               onLoad={() => onIframeLoad(t.id)}
               title={t.title}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", background: "#05070d", display: t.id === activeId ? "block" : "none" }}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", background: "#FFFFFF", display: t.id === activeId ? "block" : "none" }}
             />
           ))}
         </div>
@@ -229,25 +261,24 @@ export default function WorkspacePage() {
 }
 
 const sidebarStyle: React.CSSProperties = {
-  width: 208, flexShrink: 0, background: "#080a16",
-  borderRight: "1px solid rgba(148,163,184,0.10)",
-  display: "flex", flexDirection: "column", padding: "14px 10px",
+  width: 232, flexShrink: 0, margin: 8, marginRight: 0, padding: "18px 10px 10px",
+  borderRadius: 16, background: "#F1F1F4", position: "relative", zIndex: 90,
+  boxShadow: "0 0 0 0.5px rgba(0,0,0,0.07), 0 6px 24px rgba(0,0,0,0.05)",
+  display: "flex", flexDirection: "column",
 }
 
 const navBtnStyle: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 10, padding: "8px 10px",
-  borderRadius: 8, border: "none", background: "transparent",
-  color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer", textAlign: "left", width: "100%",
+  width: "100%", border: "none", background: "none", cursor: "pointer", textAlign: "left",
 }
 
 const tabBarStyle: React.CSSProperties = {
-  display: "flex", alignItems: "stretch", gap: 4, padding: "7px 8px 0",
-  background: "#0b0e1c", borderBottom: "1px solid rgba(148,163,184,0.12)",
+  display: "flex", alignItems: "center", gap: 4, padding: "8px 12px",
+  background: "#FFFFFF", borderBottom: "1px solid rgba(0,0,0,0.085)",
   overflowX: "auto", flexShrink: 0,
 }
 
 const newTabBtnStyle: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", justifyContent: "center",
-  width: 30, flexShrink: 0, margin: "2px 2px 4px", borderRadius: 7,
-  border: "none", background: "transparent", color: "#94a3b8", fontSize: 18, cursor: "pointer",
+  width: 28, height: 28, flexShrink: 0, borderRadius: 14,
+  border: "none", background: "transparent", color: "#6E6E73", cursor: "pointer",
 }

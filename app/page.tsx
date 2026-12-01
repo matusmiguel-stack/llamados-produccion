@@ -6,10 +6,17 @@ import FullCalendar from "@fullcalendar/react"
 import dayGridPlugin from "@fullcalendar/daygrid"
 import timeGridPlugin from "@fullcalendar/timegrid"
 import interactionPlugin from "@fullcalendar/interaction"
+import esLocale from "@fullcalendar/core/locales/es"
 import { supabase } from "../lib/supabase"
 import { requireSessionProfile } from "../lib/session-profile"
 import { AppSidebar } from "../components/AppSidebar"
 import { PageLoader } from "../components/PageLoader"
+import { ProximosLlamados } from "../components/ProximosLlamados"
+import { MobileCalendar } from "../components/MobileCalendar"
+import { ESTATUS_LOOK } from "../components/AgendaCard"
+import { EventDrawer, HeroTimes, PeopleList } from "../components/EventDrawer"
+import { DrawerEmpty, DrawerSection, LocationMap } from "../components/SideDrawer"
+import { Icon } from "../components/Icons"
 import { PushNotificationManager } from "../components/PushNotificationManager"
 import { DatePickerField } from "../components/DatePickerField"
 import { CalendarSearch, type CalendarSearchItem } from "../components/CalendarSearch"
@@ -26,16 +33,120 @@ import {
 } from "../lib/employee-dates"
 import { puedeEventosPersonales } from "../lib/eventos-personales"
 
-const VACATION_COLOR = "#9333ea"
+const VACATION_COLOR = "#34C759"
 const VACATION_EVENT_PREFIX = "vacation:"
-const BIRTHDAY_COLOR = "#f59e0b"
-const ANNIVERSARY_COLOR = "#14b8a6"
+const BIRTHDAY_COLOR = "#FF2D55"
+const ANNIVERSARY_COLOR = "#F5B800"
 const JUNTA_EVENT_PREFIX = "junta:"
-const JUNTA_COLOR = "#0891b2"
+const JUNTA_COLOR = "#0B8A80"
 const ENSAYO_EVENT_PREFIX = "ensayo:"
-const ENSAYO_COLOR = "#db2777"
+const ENSAYO_COLOR = "#FF9500"
 const PERSONAL_EVENT_PREFIX = "personal:"
-const PERSONAL_COLOR = "#334155"
+const PERSONAL_COLOR = "#8E8E93"
+const LLAMADO_COLOR = "#0071E3"
+
+// ── Colores del calendario ──────────────────────────────────────────────────
+// Llamados y juntas son cápsulas sólidas: son lo que manda en el día. Lo de todo
+// el día (vacaciones, cumpleaños…) va en tinte suave, y ensayos y personales con
+// hora van sin fondo, con un punto. El estatus del llamado se lee en el estilo:
+// tentativo = rayado, wrap = tinte, cancelado = tinte rojo tachado.
+const TIPO: Record<"llamado" | "junta" | "ensayo" | "vacaciones" | "personal" | "cumple" | "aniv", { label: string; color: string; fondo: string; tinta: string }> = {
+  llamado:    { label: "Llamado",     color: LLAMADO_COLOR,     fondo: "#E3EEFC", tinta: "#0058B0" },
+  junta:      { label: "Junta",       color: JUNTA_COLOR,       fondo: "#DDF2EF", tinta: "#066A62" },
+  ensayo:     { label: "Ensayo",      color: ENSAYO_COLOR,      fondo: "#FFF0DB", tinta: "#A65800" },
+  vacaciones: { label: "Vacaciones",  color: VACATION_COLOR,    fondo: "#E1F5E6", tinta: "#1C7634" },
+  personal:   { label: "Personal",    color: PERSONAL_COLOR,    fondo: "#EEEEF0", tinta: "#55555A" },
+  cumple:     { label: "Cumpleaños",  color: BIRTHDAY_COLOR,    fondo: "#FFE3E9", tinta: "#BE1440" },
+  aniv:       { label: "Aniversario", color: ANNIVERSARY_COLOR, fondo: "#FFF4CC", tinta: "#876400" },
+}
+
+function pintarEvento<T extends Record<string, any>>(ev: T, tipo: keyof typeof TIPO) {
+  const t = TIPO[tipo]
+  const punto = !ev.allDay && (tipo === "ensayo" || tipo === "personal")
+  return {
+    ...ev,
+    sup: t.label,
+    backgroundColor: t.fondo,
+    borderColor: t.color,
+    textColor: punto ? "#1D1D1F" : t.tinta,
+    classNames: [punto ? "ev-dot" : "ev-tint"],
+    stripColor: t.color,
+  }
+}
+
+// Quita el emoji inicial de los títulos que vienen armados (cumpleaños, etc.)
+function sinEmojiInicial(title: string) {
+  return title.replace(/^\S+\s+/, (m) => (/[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/.test(m) ? m : ""))
+}
+
+// Colores que la app ha guardado según el estatus. Si el llamado trae otro
+// color, es uno elegido a mano y se respeta.
+const STATUS_DEFAULT_COLORS = new Set([
+  "#16a34a", "#dc2626", "#64748b", "#eab308", "#7c3aed",
+  "#c2362b", "#8a8a8a", "#a86b00", "#131313", "#0071e3",
+])
+
+// Texto oscuro sobre colores claros (p. ej. un verde lima elegido a mano) y
+// blanco sobre los oscuros, para que el título siempre se lea.
+function textoSobre(hex: string) {
+  const h = hex.replace("#", "")
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+  if ([r, g, b].some((v) => Number.isNaN(v))) return "#FFFFFF"
+  const lin = (v: number) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  return lum > 0.4 ? "#1D1D1F" : "#FFFFFF"
+}
+
+function llamadoLook(shoot: { color?: string | null; status?: string | null }) {
+  const t = TIPO.llamado
+  const propio = String(shoot.color || "").toLowerCase()
+  if (propio && !STATUS_DEFAULT_COLORS.has(propio)) {
+    return { backgroundColor: shoot.color as string, borderColor: shoot.color as string, textColor: textoSobre(propio), classNames: ["ev-solid"], stripColor: shoot.color as string }
+  }
+  if (shoot.status === "confirmed") {
+    return { backgroundColor: t.color, borderColor: t.color, textColor: "#FFFFFF", classNames: ["ev-solid"], stripColor: t.color }
+  }
+  if (shoot.status === "cancelled") {
+    return { backgroundColor: "#FFE5E3", borderColor: "#FF3B30", textColor: "#C2140A", classNames: ["ev-tint", "ev-cancel"], stripColor: "#FF3B30" }
+  }
+  if (shoot.status === "wrap") {
+    return { backgroundColor: t.fondo, borderColor: t.color, textColor: t.tinta, classNames: ["ev-wrap"], stripColor: "#8DBDF0" }
+  }
+  return { backgroundColor: t.fondo, borderColor: t.color, textColor: t.tinta, classNames: ["ev-tent"], stripColor: t.color }
+}
+
+// "Google Meet" a partir de la liga de la junta
+function nombreDeReunion(link: string) {
+  if (/meet\.google/i.test(link)) return "Google Meet"
+  if (/zoom\.us/i.test(link)) return "Zoom"
+  if (/teams\.(microsoft|live)/i.test(link)) return "Microsoft Teams"
+  return "Reunión en línea"
+}
+
+// "Jueves 26 de noviembre de 2026"
+function fechaLarga(fecha: string) {
+  const t = new Date(`${String(fecha).slice(0, 10)}T12:00:00`).toLocaleDateString("es-MX", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).replace(",", "")
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+function rangoLargo(inicio: string, fin?: string | null) {
+  if (!fin || fin === inicio) return fechaLarga(inicio)
+  return `${fechaLarga(inicio)} al ${fechaLarga(fin).replace(/^./, (c) => c.toLowerCase())}`
+}
+
+function inicialesDe(e: { nombre?: string | null; apellido_paterno?: string | null }) {
+  return `${(e.nombre || "").charAt(0)}${(e.apellido_paterno || "").charAt(0)}`.toUpperCase()
+}
+
+function copiarTexto(texto: string, ok: string) {
+  navigator.clipboard?.writeText(texto).then(() => alert(ok), () => alert("No se pudo copiar"))
+}
 
 // Nombre completo de un empleado (para el valor guardado de responsable)
 function fullEmployeeName(e: { nombre: string; apellido_paterno?: string | null; apellido_materno?: string | null }) {
@@ -131,7 +242,8 @@ function resolveShootProjectId(
 const STACK_OFFSETS = [1, 2]
 
 function monthTitle(d: Date) {
-  return d.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+  const mes = d.toLocaleDateString("es-MX", { month: "long" })
+  return { mes: mes.charAt(0).toUpperCase() + mes.slice(1), anio: d.getFullYear() }
 }
 
 export default function Home() {
@@ -145,8 +257,27 @@ export default function Home() {
   // Vista de meses apilados: se dibuja como varios dayGridMonth uno debajo de
   // otro para que las filas crezcan y se vean TODOS los eventos.
   const [stackedMonths, setStackedMonths] = useState(false)
+  // Columna "Próximos llamados": plegada por defecto para que el calendario use
+  // todo el ancho; se recuerda en este navegador. La página solo se pinta en el
+  // cliente (antes hay PageLoader), así que leer localStorage aquí es seguro.
+  const [showProximos, setShowProximos] = useState(() => {
+    try { return typeof window !== "undefined" && localStorage.getItem("calendario.proximos") === "1" } catch { return false }
+  })
+  const [detailCrewTab, setDetailCrewTab] = useState<"personal" | "tecnicos">("personal")
+  function toggleProximos(open: boolean) {
+    setShowProximos(open)
+    try { localStorage.setItem("calendario.proximos", open ? "1" : "0") } catch {}
+  }
   const [calViewType, setCalViewType] = useState("dayGridMonth")
   const [calMonthStart, setCalMonthStart] = useState<Date | null>(null)
+  const [calEnd, setCalEnd] = useState<Date | null>(null)
+  const [calTitle, setCalTitle] = useState("")
+  const [calWeeks, setCalWeeks] = useState(5)
+  const [calMenuOpen, setCalMenuOpen] = useState(false)
+  // Hoja de búsqueda y filtros del celular
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  // Todos los eventos por tipo, aunque su casilla esté apagada: de aquí salen los conteos
+  const [eventsByType, setEventsByType] = useState<Record<string, any[]>>({})
   // Día seleccionado en la vista móvil estilo iPhone: al picar un día se
   // resalta y abajo aparece la lista de sus eventos.
   const [mobileSelectedDay, setMobileSelectedDay] = useState<string>(() =>
@@ -211,7 +342,7 @@ export default function Home() {
   const [privateNotes, setPrivateNotes] = useState("")
   const [productionNotes, setProductionNotes] = useState("")
   const [status, setStatus] = useState("tentative")
-  const [color, setColor] = useState("#7c3aed")
+  const [color, setColor] = useState("#0071E3")
   const [useCustomColor, setUseCustomColor] = useState(false)
   const [allDay, setAllDay] = useState(false)
   const [startTime, setStartTime] = useState("09:00")
@@ -360,21 +491,7 @@ export default function Home() {
     return () => {
       shell.removeEventListener("click", handleDayNumberClick, true)
     }
-  }, [])
-
-  // Resalta imperativamente la celda del día seleccionado en móvil (estilo iPhone).
-  useEffect(() => {
-    const shell = calendarShellRef.current
-    if (!shell) return
-    shell
-      .querySelectorAll(".fc-daygrid-day.is-mobile-selected")
-      .forEach((el) => el.classList.remove("is-mobile-selected"))
-    if (!isMobile) return
-    const cell = shell.querySelector(
-      `.fc-daygrid-day[data-date="${mobileSelectedDay}"]`
-    )
-    cell?.classList.add("is-mobile-selected")
-  }, [mobileSelectedDay, isMobile, calMonthStart, events, stackedMonths])
+  }, [profile?.id, isMobile])
 
   async function loadAll() {
     const [
@@ -601,36 +718,37 @@ export default function Home() {
 
       return {
         id: shoot.id,
-        title: `${statusEmoji(shoot.status)} ${shoot.title}`,
+        title: shoot.title,
         start,
         end,
         allDay: shoot.all_day,
-        backgroundColor: shoot.color || "#7c3aed",
-        borderColor: shoot.color || "#7c3aed",
-        textColor: "#ffffff",
+        sup: shoot.client || "Sin cliente",
+        lugar: shoot.location || shoot.address || "",
+        estatus: shoot.status || "tentative",
+        ...llamadoLook(shoot),
       }
     })
 
-    const vacationEvents = filteredVacations.map((vacation) => ({
+    const vacationEvents = filteredVacations.map((vacation) => pintarEvento({
       id: `${VACATION_EVENT_PREFIX}${vacation.id}`,
-      title: `🏖️ ${formatVacationTitle(vacation, vacationEmployees)}`,
+      title: `${formatVacationTitle(vacation, vacationEmployees)} de vacaciones`,
       start: vacation.start_date,
       end: addDaysToDateString(vacation.end_date, 1),
       allDay: true,
-      backgroundColor: VACATION_COLOR,
-      borderColor: VACATION_COLOR,
-      textColor: "#ffffff",
       editable: false,
-    }))
+    }, "vacaciones"))
 
     const birthdayEvents = buildBirthdayCalendarEvents(employees, {
       filterEmployeeId: filterHumanResource || undefined,
       color: BIRTHDAY_COLOR,
-    })
+    }).map((ev) => pintarEvento({ ...ev, title: `Cumple de ${sinEmojiInicial(ev.title)}` }, "cumple"))
 
     const anniversaryEvents = buildAnniversaryCalendarEvents(employees, {
       filterEmployeeId: filterHumanResource || undefined,
       color: ANNIVERSARY_COLOR,
+    }).map((ev) => {
+      const [quien, anios] = sinEmojiInicial(ev.title).split(" · ")
+      return pintarEvento({ ...ev, title: anios ? `${anios} de ${quien} en Retro` : quien }, "aniv")
     })
 
     // Las juntas solo tienen asistentes: no guardan cliente, proyecto ni estatus.
@@ -648,46 +766,52 @@ export default function Home() {
     const filteredEnsayos =
       filtrandoPorDatosDeLlamado || filterHumanResource ? [] : allEnsayos
 
-    const juntaEvents = filteredJuntas.map((j) => {
-      const emoji = j.tipo === "Brief" ? "📋" : j.tipo === "PPM" ? "🎬" : j.tipo === "Junta Interna" ? "🏠" : j.tipo === "Invitación por correo" ? "📧" : "🤝"
-      return {
-        id: `${JUNTA_EVENT_PREFIX}${j.id}`,
-        title: j.titulo ? `${emoji} ${j.titulo}` : `${emoji} ${j.tipo}`,
-        start: j.hora_inicio ? `${j.fecha}T${j.hora_inicio}` : j.fecha,
-        end:   j.hora_fin    ? `${j.fecha}T${j.hora_fin}`    : undefined,
-        allDay: !j.hora_inicio,
-        backgroundColor: JUNTA_COLOR,
-        borderColor:     JUNTA_COLOR,
-        textColor: "#ffffff",
-        editable: false,
-      }
-    })
+    // Juntas: cápsula sólida, con el mismo peso visual que los llamados
+    const juntaEvents = filteredJuntas.map((j) => ({
+      id: `${JUNTA_EVENT_PREFIX}${j.id}`,
+      title: j.titulo || j.tipo,
+      start: j.hora_inicio ? `${j.fecha}T${j.hora_inicio}` : j.fecha,
+      end:   j.hora_fin    ? `${j.fecha}T${j.hora_fin}`    : undefined,
+      allDay: !j.hora_inicio,
+      editable: false,
+      sup: j.titulo ? j.tipo : "Junta",
+      lugar: j.link ? nombreDeReunion(j.link) : j.direccion || "",
+      enLinea: !!j.link,
+      backgroundColor: JUNTA_COLOR,
+      borderColor: JUNTA_COLOR,
+      textColor: "#FFFFFF",
+      classNames: ["ev-solid", "ev-junta"],
+      stripColor: JUNTA_COLOR,
+    }))
 
-    const ensayoEvents = filteredEnsayos.map((e) => ({
+    const ensayoEvents = filteredEnsayos.map((e) => pintarEvento({
       id: `${ENSAYO_EVENT_PREFIX}${e.id}`,
-      title: e.titulo ? `🎭 ${e.titulo}` : "🎭 Ensayo",
+      title: e.titulo || "Ensayo",
       start: !e.all_day && e.hora_inicio ? `${e.fecha}T${e.hora_inicio}` : e.fecha,
       end:   !e.all_day && e.hora_fin    ? `${e.fecha}T${e.hora_fin}`    : undefined,
       allDay: !!e.all_day || !e.hora_inicio,
-      backgroundColor: ENSAYO_COLOR,
-      borderColor:     ENSAYO_COLOR,
-      textColor: "#ffffff",
       editable: false,
-    }))
+    }, "ensayo"))
 
     // Personales: solo existen para su dueño (RLS) y no tienen cliente/participantes.
-    const personalEvents = (filtrandoPorDatosDeLlamado || filterHumanResource ? [] : allPersonal).map((e) => ({
+    const personalEvents = (filtrandoPorDatosDeLlamado || filterHumanResource ? [] : allPersonal).map((e) => pintarEvento({
       id: `${PERSONAL_EVENT_PREFIX}${e.id}`,
-      title: `🔒 ${e.titulo || "Personal"}`,
+      title: e.titulo || "Personal",
       start: !e.all_day && e.hora_inicio ? `${e.fecha}T${e.hora_inicio}` : e.fecha,
       end:   !e.all_day && e.hora_fin    ? `${e.fecha}T${e.hora_fin}`    : undefined,
       allDay: !!e.all_day || !e.hora_inicio,
-      backgroundColor: PERSONAL_COLOR,
-      borderColor:     "#94a3b8",
-      textColor: "#e2e8f0",
       editable: false,
-    }))
+    }, "personal"))
 
+    setEventsByType({
+      llamados: shootEvents,
+      juntas: juntaEvents,
+      ensayos: ensayoEvents,
+      vacaciones: vacationEvents,
+      personal: personalEvents,
+      cumple: birthdayEvents,
+      aniv: anniversaryEvents,
+    })
     setEvents([
       ...(showLlamados ? shootEvents : []),
       ...(showVacaciones ? vacationEvents : []),
@@ -1118,36 +1242,6 @@ export default function Home() {
     setDetailsOpen(true)
   }
 
-  // ── Vista móvil estilo iPhone ────────────────────────────────────────────
-  // Eventos que caen en un día concreto (YYYY-MM-DD), considerando que en los
-  // eventos de día completo el `end` es exclusivo (como en FullCalendar).
-  function eventsForDay(dayStr: string) {
-    return events
-      .filter((ev) => {
-        const startDay = String(ev.start).slice(0, 10)
-        if (!ev.end) return startDay === dayStr
-        const endDay = String(ev.end).slice(0, 10)
-        if (ev.allDay) return dayStr >= startDay && dayStr < endDay
-        return dayStr >= startDay && dayStr <= endDay
-      })
-      .sort((a, b) => {
-        // Primero los de día completo, luego por hora de inicio.
-        if (a.allDay !== b.allDay) return a.allDay ? -1 : 1
-        return String(a.start).localeCompare(String(b.start))
-      })
-  }
-
-  // "16:00" a partir de "2026-07-20T16:00[:00]"; "" si no trae hora.
-  function eventTimeLabel(ev: any) {
-    if (ev.allDay) return "Todo el día"
-    const start = String(ev.start)
-    if (start.length < 16) return ""
-    const startHM = start.slice(11, 16)
-    const end = ev.end ? String(ev.end) : ""
-    const endHM = end.length >= 16 ? end.slice(11, 16) : ""
-    return endHM ? `${startHM} – ${endHM}` : startHM
-  }
-
   // ── Tooltip de escritorio ─────────────────────────────────────────────────
   // Etiqueta de fecha/horario legible a partir de un evento de FullCalendar.
   function hoverTimeLabel(ev: any): string {
@@ -1295,7 +1389,7 @@ function openEditShoot() {
     setPrivateNotes(selectedShoot.private_notes || "")
     setProductionNotes(selectedShoot.production_notes || "")
     setStatus(selectedShoot.status || "tentative")
-    setColor(selectedShoot.color || "#7c3aed")
+    setColor(selectedShoot.color || "#0071E3")
     setSelectedDate(startDate)
     setSelectedEndDate(endDate)
     setStartTime(timePartFromTimestamp(selectedShoot.start_time))
@@ -2140,13 +2234,11 @@ function openEditVacation() {
   }, [allShoots, allJuntas])
 
   function irAFecha(dateStr: string) {
-    const calendarApi = calendarRef.current?.getApi()
-    calendarApi?.gotoDate(dateStr)
     if (isMobile) {
       setMobileSelectedDay(dateStr)
-    } else {
-      calendarApi?.changeView("timeGridDay", dateStr)
+      return
     }
+    calendarRef.current?.getApi().changeView("timeGridDay", dateStr)
   }
 
   const filterSubfolderOptions = useMemo(() => {
@@ -2214,35 +2306,35 @@ function openEditVacation() {
   const selectThemeStyles = {
     control: (base: any) => ({
       ...base,
-      backgroundColor: "rgba(15, 23, 42, 0.92)",
-      borderColor: "rgba(148, 163, 184, 0.28)",
+      backgroundColor: "#FFFFFF",
+      borderColor: "rgba(0,0,0,0.19)",
       borderRadius: 12,
       minHeight: 46,
       boxShadow: "none",
     }),
     menu: (base: any) => ({
       ...base,
-      backgroundColor: "#0f172a",
-      border: "1px solid rgba(148, 163, 184, 0.22)",
+      backgroundColor: "#FFFFFF",
+      border: "1px solid rgba(0,0,0,0.15)",
       overflow: "hidden",
       zIndex: 1000000,
     }),
     option: (base: any, state: any) => ({
       ...base,
-      backgroundColor: state.isFocused ? "rgba(124, 58, 237, 0.35)" : "#0f172a",
-      color: state.isDisabled ? "#64748b" : "#f8fafc",
+      backgroundColor: state.isFocused ? "rgba(0,0,0,0.08)" : "#FFFFFF",
+      color: state.isDisabled ? "#86868B" : "#1D1D1F",
       cursor: state.isDisabled ? "not-allowed" : "pointer",
     }),
     multiValue: (base: any) => ({
       ...base,
-      backgroundColor: "rgba(124, 58, 237, 0.28)",
+      backgroundColor: "rgba(0,0,0,0.08)",
       borderRadius: 999,
     }),
-    multiValueLabel: (base: any) => ({ ...base, color: "#f8fafc" }),
-    multiValueRemove: (base: any) => ({ ...base, color: "#f8fafc" }),
-    input: (base: any) => ({ ...base, color: "#f8fafc" }),
-    placeholder: (base: any) => ({ ...base, color: "#94a3b8" }),
-    singleValue: (base: any) => ({ ...base, color: "#f8fafc" }),
+    multiValueLabel: (base: any) => ({ ...base, color: "#1D1D1F" }),
+    multiValueRemove: (base: any) => ({ ...base, color: "#1D1D1F" }),
+    input: (base: any) => ({ ...base, color: "#1D1D1F" }),
+    placeholder: (base: any) => ({ ...base, color: "#6E6E73" }),
+    singleValue: (base: any) => ({ ...base, color: "#1D1D1F" }),
   }
 
   const compactSelectThemeStyles = {
@@ -2268,14 +2360,102 @@ function openEditVacation() {
     }),
   }
 
+  // ── Barra y filtros del calendario ────────────────────────────────────────
+  const tiposCalendario = [
+    { key: "llamados",   label: "Llamados",     color: LLAMADO_COLOR,     active: showLlamados,     set: setShowLlamados },
+    { key: "juntas",     label: "Juntas",       color: JUNTA_COLOR,       active: showJuntas,       set: setShowJuntas },
+    { key: "ensayos",    label: "Ensayos",      color: ENSAYO_COLOR,      active: showEnsayos,      set: setShowEnsayos },
+    { key: "vacaciones", label: "Vacaciones",   color: VACATION_COLOR,    active: showVacaciones,   set: setShowVacaciones },
+    ...(canPersonal ? [{ key: "personal", label: "Personal", color: PERSONAL_COLOR, active: showPersonal, set: setShowPersonal }] : []),
+    { key: "cumple",     label: "Cumpleaños",   color: BIRTHDAY_COLOR,    active: showCumpleanos,   set: setShowCumpleanos },
+    { key: "aniv",       label: "Aniversarios", color: ANNIVERSARY_COLOR, active: showAniversarios, set: setShowAniversarios },
+  ]
+
+  // Cuántos eventos de un tipo caen en lo que se está viendo (mes, semana o día)
+  function conteoVisible(tipo: string) {
+    if (!calMonthStart || !calEnd) return 0
+    const desde = toDateInputValue(calMonthStart)
+    const hasta = toDateInputValue(calEnd) // exclusivo
+    return (eventsByType[tipo] || []).filter((ev) => {
+      const ini = String(ev.start).slice(0, 10)
+      const fin = ev.end ? String(ev.end).slice(0, 10) : ini
+      const ultimo = ev.end && ev.allDay ? addDaysToDateString(fin, -1) : fin
+      return ini < hasta && ultimo >= desde
+    }).length
+  }
+
+  // "Nuevo llamado" abre el formulario en el día que se está viendo, o en hoy
+  function diaParaNuevo() {
+    const hoy = new Date().toLocaleDateString("sv")
+    if (calViewType === "timeGridDay" && calMonthStart) return toDateInputValue(calMonthStart)
+    if (!calMonthStart || !calEnd) return hoy
+    const desde = toDateInputValue(calMonthStart)
+    return hoy >= desde && hoy < toDateInputValue(calEnd) ? hoy : desde
+  }
+
+  // Evento abierto en el panel: se marca con un anillo en el calendario
+  const eventoAbierto =
+    detailsOpen && selectedShoot ? selectedShoot.id :
+    juntaDetailsOpen && selectedJunta ? `${JUNTA_EVENT_PREFIX}${selectedJunta.id}` :
+    vacationDetailsOpen && selectedVacation ? `${VACATION_EVENT_PREFIX}${selectedVacation.id}` :
+    ensayoDetailsOpen && selectedEnsayo ? `${ENSAYO_EVENT_PREFIX}${selectedEnsayo.id}` :
+    personalDetailsOpen && selectedPersonal ? `${PERSONAL_EVENT_PREFIX}${selectedPersonal.id}` :
+    ""
+
+  // "1 dic" en el primer día de cada mes; el número solo en los demás
+  function numeroDeDia(arg: { date: Date; dayNumberText: string; view: { type: string } }) {
+    if (arg.view.type !== "dayGridMonth" || arg.date.getDate() !== 1) return arg.dayNumberText
+    return `1 ${arg.date.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}`
+  }
+
+  // En escritorio el filtro por persona vive en "···"; sale a la barra al usarlo
+  const filtroEquipo = (
+    <span className="mac-popup">
+      <select aria-label="Personal" value={filterHumanResource} onChange={(e) => setFilterHumanResource(e.target.value)}>
+        <option value="">Todo el equipo</option>
+        {employees.map((employee) => (
+          <option key={employee.id} value={employee.id}>{employeeSelectLabel(employee)}</option>
+        ))}
+      </select>
+      <Icon name="updown" size={11} stroke={1.9} />
+    </span>
+  )
+
+  const filtrosCalendario = (
+    <>
+      {hasActiveFilters && (
+        <button type="button" className="mac-cap" style={{ height: 26, color: "#0071E3" }} onClick={clearFilters}>
+          Quitar filtros
+        </button>
+      )}
+      <span className="mac-popup">
+        <select aria-label="Cliente" value={filterClient} onChange={(e) => setFilterClient(e.target.value)}>
+          <option value="">Todos los clientes</option>
+          {allClients.map((client) => (
+            <option key={client.id} value={client.id}>{client.name}</option>
+          ))}
+        </select>
+        <Icon name="updown" size={11} stroke={1.9} />
+      </span>
+      <span className="mac-popup">
+        <select aria-label="Estatus" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <option value="">Cualquier estatus</option>
+          <option value="tentative">Tentativo</option>
+          <option value="confirmed">Confirmado</option>
+          <option value="cancelled">Cancelado</option>
+          <option value="wrap">Wrap</option>
+        </select>
+        <Icon name="updown" size={11} stroke={1.9} />
+      </span>
+      {(isMobile || filterHumanResource) && filtroEquipo}
+    </>
+  )
+
   if (!profile) return <PageLoader />
 
   return (
     <div
-      style={{
-        ...appShellStyle,
-        ...(isMobile ? appShellMobileStyle : {}),
-      }}
+      style={{ ...appShellStyle, display: isMobile ? "block" : "flex" }}
     >
       <AppSidebar
         profile={profile}
@@ -2288,356 +2468,306 @@ function openEditVacation() {
         onLogout={logout}
       />
 
-      <main
-        style={{
-          ...mainStyle,
-          ...(isMobile ? mainMobileStyle : {}),
-          padding: isMobile ? "76px 14px 24px" : "28px 32px",
-        }}
-      >
-        <div
-          style={{
-            ...pageContainerStyle,
-            ...(isMobile ? pageContainerMobileStyle : {}),
-          }}
-        >
-          {user && <PushNotificationManager userId={user.id} />}
+      <main style={isMobile ? { ...mainStyle, paddingLeft: 0, paddingTop: "env(safe-area-inset-top)" } : mainStyle}>
+        {/* Input oculto para importar .ics */}
+        <input
+          ref={icsInputRef}
+          type="file"
+          accept=".ics,text/calendar"
+          style={{ display: "none" }}
+          onChange={handleICSImport}
+        />
 
-          <header style={pageHeaderStyle}>
-            <div>
-              <h1 style={pageTitleStyle}>Calendario</h1>
-              <p style={pageSubtitleStyle}>
-                {events.length} visibles · {allShoots.length} total · {resources.length}{" "}
-                recursos
-              </p>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {/* Input oculto para importar .ics */}
-              <input
-                ref={icsInputRef}
-                type="file"
-                accept=".ics,text/calendar"
-                style={{ display: "none" }}
-                onChange={handleICSImport}
-              />
-              {/* Botón importar invite */}
-              {canJunta && (
-                <button
-                  onClick={() => icsInputRef.current?.click()}
-                  title="Importar invite de cliente (.ics)"
-                  style={importIcsBtnStyle}
-                >
-                  📅 Importar invite
-                </button>
-              )}
-              {/* Indicador de sincronización en vivo */}
-              <div
-                title={liveConnected ? "Sincronización en vivo activa" : "Conectando..."}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  padding: "4px 9px",
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: 0.3,
-                  background: liveConnected ? "rgba(52,211,153,0.10)" : "rgba(148,163,184,0.08)",
-                  border: `1px solid ${liveConnected ? "rgba(52,211,153,0.25)" : "rgba(148,163,184,0.15)"}`,
-                  color: liveConnected ? "#34d399" : "#64748b",
-                  transition: "all 0.4s ease",
-                }}
-              >
-                <span style={{
-                  width: 7, height: 7, borderRadius: "50%",
-                  background: liveConnected ? "#34d399" : "#475569",
-                  boxShadow: liveConnected ? "0 0 6px #34d399" : "none",
-                  animation: liveConnected ? "pulse-live 2s infinite" : "none",
-                  flexShrink: 0,
-                }} />
-                {liveConnected ? "EN VIVO" : "Conectando"}
-              </div>
-              <span style={roleBadgeStyle(profile?.role)}>{profile?.role || "..."}</span>
-            </div>
-          </header>
-
-          <section
-            style={{
-              ...filtersToolbarStyle,
-              gridTemplateColumns: isMobile
-                ? "1fr 1fr"
-                : "repeat(5, minmax(0, 1fr)) auto",
-            }}
-          >
-            <CalendarSearch items={searchItems} onSelect={(it) => irAFecha(it.date)} placeholder="Buscar llamado o junta…" />
-
-            <select
-              aria-label="Cliente"
-              value={filterClient}
-              onChange={(e) => {
-                setFilterClient(e.target.value)
-              }}
-              style={compactFilterSelectStyle}
-            >
-              <option value="">Cliente</option>
-              {allClients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Estado"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              style={compactFilterSelectStyle}
-            >
-              <option value="">Estado</option>
-              <option value="tentative">Tentativo</option>
-              <option value="confirmed">Confirmado</option>
-              <option value="cancelled">Cancelado</option>
-              <option value="wrap">Wrap</option>
-            </select>
-
-            <select
-              aria-label="Personal"
-              value={filterHumanResource}
-              onChange={(e) => setFilterHumanResource(e.target.value)}
-              style={compactFilterSelectStyle}
-            >
-              <option value="">Personal</option>
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employeeSelectLabel(employee)}
-                </option>
-              ))}
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                onClick={clearFilters}
-                style={{
-                  ...ghostButtonStyle,
-                  gridColumn: isMobile ? "1 / -1" : "auto",
-                }}
-              >
-                Limpiar
-              </button>
-            )}
-          </section>
-
-          {/* ── Chips de visibilidad ── */}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-            {([
-              { key: "llamados",   label: "🎬 Llamados",   color: "#7c3aed", active: showLlamados,   set: setShowLlamados },
-              { key: "vacaciones", label: "🏖️ Vacaciones", color: "#9333ea", active: showVacaciones, set: setShowVacaciones },
-              { key: "juntas",     label: "📋 Juntas",     color: "#0891b2", active: showJuntas,     set: setShowJuntas },
-              { key: "ensayos",    label: "🎭 Ensayos",    color: "#db2777", active: showEnsayos,    set: setShowEnsayos },
-              ...(canPersonal ? [{ key: "personal", label: "🔒 Personal", color: "#64748b", active: showPersonal, set: setShowPersonal }] : []),
-              { key: "cumple",     label: "🎂 Cumpleaños", color: "#f59e0b", active: showCumpleanos, set: setShowCumpleanos },
-              { key: "aniv",       label: "🎉 Aniversarios", color: "#14b8a6", active: showAniversarios, set: setShowAniversarios },
-            ] as const).map(({ key, label, color, active, set }) => (
-              <button
-                key={key}
-                onClick={() => set(!active)}
-                style={{
-                  padding: "4px 12px",
-                  borderRadius: 999,
-                  border: `1px solid ${active ? color : "rgba(148,163,184,0.2)"}`,
-                  background: active ? `${color}26` : "transparent",
-                  color: active ? color : "#64748b",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  transition: "all 0.15s",
-                  opacity: active ? 1 : 0.5,
-                }}
-              >
-                {label}
-              </button>
-            ))}
+        {user && (
+          <div style={{ padding: isMobile ? "8px 16px 0" : "14px 20px 0 22px" }} className="solo-con-contenido">
+            <PushNotificationManager userId={user.id} />
           </div>
+        )}
 
-          <section
-            style={{
-              ...calendarPanelStyle,
-              ...(isMobile ? calendarPanelMobileStyle : {}),
-            }}
-          >
-            <div style={calendarPanelHeaderStyle}>
-              <p style={panelHintStyle}>
-                {canEdit
-                  ? "Clic en el número del día para verlo; arrastra o haz clic en la celda para crear"
-                  : "Clic en el número del día para verlo en detalle"}
-              </p>
-            </div>
+        {isMobile ? (
+          <MobileCalendar
+            events={events}
+            selected={mobileSelectedDay}
+            onSelect={setMobileSelectedDay}
+            onOpen={(id) => handleEventClick({ event: { id } })}
+            onNew={canJunta ? () => openCreateForDay(mobileSelectedDay) : undefined}
+            onSearch={() => setMobileSearchOpen(true)}
+            filtered={hasActiveFilters || tiposCalendario.some((t) => !t.active)}
+          />
+        ) : (
+          <>
+            <div style={toolbarStyle}>
+              <h1 style={calTitleStyle}>
+                {calViewType === "dayGridMonth" && calMonthStart ? (
+                  <>
+                    {monthTitle(calMonthStart).mes} <span style={{ fontWeight: 400, color: "#6E6E73" }}>{monthTitle(calMonthStart).anio}</span>
+                  </>
+                ) : calTitle}
+              </h1>
+              <div className="mac-toolbar-right">
+              <div className="mac-group">
+                <button type="button" className="mac-cap mac-cap-round" aria-label="Anterior" onClick={() => calendarRef.current?.getApi().prev()}>
+                  <Icon name="left" size={15} />
+                </button>
+                <button type="button" className="mac-cap" style={{ padding: "0 4px" }} onClick={() => calendarRef.current?.getApi().today()}>
+                  Hoy
+                </button>
+                <button type="button" className="mac-cap mac-cap-round" aria-label="Siguiente" onClick={() => calendarRef.current?.getApi().next()}>
+                  <Icon name="right" size={15} />
+                </button>
+              </div>
 
-            <div
-              ref={calendarShellRef}
-              className={[
-                "calendar-shell",
-                isMobile ? "calendar-shell-mobile" : "",
-                stackedMonths ? "calendar-shell-stacked" : "",
-              ].filter(Boolean).join(" ")}
-              style={{
-                ...calendarShellStyle,
-                ...(isMobile ? calendarShellMobileStyle : {}),
-              }}
-            >
-              <FullCalendar
-                ref={calendarRef}
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                initialView="dayGridMonth"
-                customButtons={{
-                  stackMonths: {
-                    // Los demás botones usan los textos por defecto de FullCalendar (en inglés)
-                    text: "months",
-                    click: () => setStackedMonths((v) => !v),
-                  },
-                }}
-                headerToolbar={
-                  isMobile
-                    ? { left: "prev,next", center: "title", right: "today" }
-                    : {
-                        left: "prev,next today",
-                        center: "title",
-                        right: "stackMonths,dayGridMonth,timeGridWeek,timeGridDay",
-                      }
-                }
-                height="auto"
-                views={{
-                  dayGridMonth: {
-                    // En móvil limitamos las barritas para que las filas queden
-                    // uniformes y compactas como en el calendario de iPhone.
-                    dayMaxEvents: isMobile ? 3 : false,
-                    fixedWeekCount: false,
-                  },
-                }}
-                datesSet={(info) => {
-                  setCalViewType(info.view.type)
-                  setCalMonthStart(info.view.currentStart)
-                }}
-                events={events}
-                selectable={canJunta}
-                selectMirror={canJunta}
-                unselectAuto
-                editable={canEdit}
-                eventResizableFromStart={canEdit}
-                select={handleCalendarSelect}
-                dateClick={(info) => {
-                  // En móvil el tap sobre un día lo selecciona y muestra sus
-                  // eventos en la lista de abajo (estilo calendario de iPhone).
-                  if (isMobile) {
-                    if (info.view.type === "dayGridMonth") {
-                      setMobileSelectedDay(info.dateStr)
-                    }
-                    return
-                  }
-                  // Escritorio: picarle al número del día navega a la vista diaria.
-                  if (
-                    info.view.type === "dayGridMonth" &&
-                    (info.jsEvent?.target as HTMLElement | null)?.closest(".fc-daygrid-day-number")
-                  ) {
-                    calendarRef.current?.getApi().changeView("timeGridDay", info.dateStr)
-                  }
-                }}
-                eventClick={handleEventClick}
-                eventDrop={updateEventDate}
-                eventResize={updateEventDate}
-                eventMouseEnter={handleEventMouseEnter}
-                eventMouseLeave={() => setHoverTip(null)}
-                eventDisplay="block"
-              />
+              <div className="mac-seg" role="group" aria-label="Vista">
+                {([
+                  ["timeGridDay", "Día"],
+                  ["timeGridWeek", "Semana"],
+                  ["dayGridMonth", "Mes"],
+                ] as const).map(([vista, texto]) => (
+                  <button
+                    key={vista}
+                    type="button"
+                    aria-pressed={calViewType === vista}
+                    onClick={() => calendarRef.current?.getApi().changeView(vista)}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
 
-              {/* Meses siguientes apilados debajo. Son la misma vista de mes, así
-                  que las filas crecen y se ven todos los eventos. Picarle al número
-                  del día abre la vista diaria vía el handler del shell. */}
-              {stackedMonths && calViewType === "dayGridMonth" && calMonthStart &&
-                STACK_OFFSETS.map((offset) => {
-                  const d = new Date(calMonthStart.getFullYear(), calMonthStart.getMonth() + offset, 1)
-                  return (
-                    <div key={`${d.getFullYear()}-${d.getMonth()}`} style={stackedMonthBlockStyle}>
-                      <p style={stackedMonthTitleStyle}>{monthTitle(d)}</p>
-                      <FullCalendar
-                        plugins={[dayGridPlugin, interactionPlugin]}
-                        initialView="dayGridMonth"
-                        initialDate={d}
-                        headerToolbar={false}
-                        height="auto"
-                        dayMaxEvents={false}
-                        fixedWeekCount={false}
-                        // Sin días del mes vecino: el mes de arriba ya los muestra y
-                        // se verían repetidos con sus eventos.
-                        showNonCurrentDates={false}
-                        events={events}
-                        editable={canEdit}
-                        eventResizableFromStart={canEdit}
-                        eventClick={handleEventClick}
-                        eventDrop={updateEventDate}
-                        eventResize={updateEventDate}
-                        eventMouseEnter={handleEventMouseEnter}
-                        eventMouseLeave={() => setHoverTip(null)}
-                        eventDisplay="block"
-                      />
-                    </div>
-                  )
-                })}
-            </div>
+              <CalendarSearch items={searchItems} onSelect={(it) => irAFecha(it.date)} placeholder="Buscar" />
 
-            {/* Lista de eventos del día seleccionado (solo móvil, estilo iPhone) */}
-            {isMobile && (
-              <div style={mobileDayListStyle}>
-                <div style={mobileDayListHeaderStyle}>
-                  <span style={mobileDayListDateStyle}>
-                    {new Date(`${mobileSelectedDay}T00:00:00`).toLocaleDateString("es-MX", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </span>
-                  {canJunta && (
-                    <button
-                      type="button"
-                      onClick={() => openCreateForDay(mobileSelectedDay)}
-                      style={mobileDayAddBtnStyle}
-                      aria-label="Nuevo evento"
-                    >
-                      + Nuevo
-                    </button>
-                  )}
-                </div>
+              <button
+                type="button"
+                className="mac-cap mac-cap-round"
+                onClick={() => toggleProximos(!showProximos)}
+                aria-pressed={showProximos}
+                aria-label="Próximos llamados"
+                title={showProximos ? "Ocultar próximos llamados" : "Ver próximos llamados"}
+              >
+                <Icon name="panel" size={15} />
+              </button>
 
-                {eventsForDay(mobileSelectedDay).length === 0 ? (
-                  <p style={mobileDayEmptyStyle}>Sin eventos este día</p>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {eventsForDay(mobileSelectedDay).map((ev) => (
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="mac-cap mac-cap-round"
+                  aria-label="Más opciones del calendario"
+                  aria-expanded={calMenuOpen}
+                  onClick={() => setCalMenuOpen((v) => !v)}
+                >
+                  <Icon name="more" size={15} />
+                </button>
+                {calMenuOpen && (
+                  <>
+                    <div style={{ position: "fixed", inset: 0, zIndex: 59 }} onClick={() => setCalMenuOpen(false)} />
+                    <div className="mac-menu">
                       <button
-                        key={ev.id}
                         type="button"
-                        onClick={() => handleEventClick({ event: { id: ev.id } })}
-                        style={mobileDayEventRowStyle}
+                        onClick={() => {
+                          setCalMenuOpen(false)
+                          calendarRef.current?.getApi().changeView("dayGridMonth")
+                          setStackedMonths((v) => !v)
+                        }}
                       >
-                        <span
-                          style={{
-                            ...mobileDayEventBarStyle,
-                            background: ev.backgroundColor || "#7c3aed",
-                          }}
-                        />
-                        <span style={mobileDayEventTitleStyle}>{ev.title}</span>
-                        {eventTimeLabel(ev) && (
-                          <span style={mobileDayEventTimeStyle}>{eventTimeLabel(ev)}</span>
-                        )}
+                        <Icon name="cal" size={15} />
+                        {stackedMonths ? "Ver un solo mes" : "Ver tres meses seguidos"}
                       </button>
-                    ))}
-                  </div>
+                      {canJunta && (
+                        <button type="button" onClick={() => { setCalMenuOpen(false); icsInputRef.current?.click() }}>
+                          <Icon name="import" size={15} />
+                          Importar invitación (.ics)
+                        </button>
+                      )}
+                      <hr />
+                      <div style={{ padding: "4px 5px" }} className="mac-popups-menu">{filtroEquipo}</div>
+                      <hr />
+                      <p>{liveConnected ? "Sincronización en vivo activa" : "Conectando con la sincronización en vivo"}</p>
+                    </div>
+                  </>
                 )}
               </div>
-            )}
-          </section>
-        </div>
+
+              {canJunta && (
+                <button type="button" className="mac-cap mac-cap-blue" aria-label={isProductorRole ? "Nueva junta" : "Nuevo llamado"} onClick={() => openCreateForDay(diaParaNuevo())}>
+                  <Icon name="plus" size={15} stroke={2} />
+                  <span className="solo-ancho">{isProductorRole ? "Nueva junta" : "Nuevo llamado"}</span>
+                </button>
+              )}
+              </div>
+            </div>
+
+            <div style={filtersStyle}>
+              {tiposCalendario.map(({ key, label, color, active, set }) => {
+                const n = active ? conteoVisible(key) : 0
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="mac-chk"
+                    aria-pressed={active}
+                    onClick={() => set(!active)}
+                    style={{ "--c": color } as React.CSSProperties}
+                  >
+                    <i />
+                    {label}
+                    {n > 0 && <b>{n}</b>}
+                  </button>
+                )
+              })}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>{filtrosCalendario}</div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "flex-start", flex: 1 }}>
+              <div
+                ref={calendarShellRef}
+                className="calendar-shell calendar-fill"
+                style={{ flex: 1, minWidth: 0, "--semanas": calWeeks } as React.CSSProperties}
+              >
+                <FullCalendar
+                  ref={calendarRef}
+                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                  initialView="dayGridMonth"
+                  locale={esLocale}
+                  firstDay={0}
+                  eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+                  headerToolbar={false}
+                  height="auto"
+                  nowIndicator
+                  views={{
+                    dayGridMonth: { dayMaxEvents: false, fixedWeekCount: false },
+                    timeGridWeek: { dayHeaderFormat: { weekday: "short", day: "numeric", omitCommas: true } },
+                    timeGridDay: { dayHeaderFormat: { weekday: "long", day: "numeric", omitCommas: true } },
+                  }}
+                  scrollTime="06:00:00"
+                  slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+                  allDayText="Todo el día"
+                  dayCellContent={numeroDeDia}
+                  datesSet={(info) => {
+                    setCalViewType(info.view.type)
+                    setCalMonthStart(info.view.currentStart)
+                    setCalEnd(info.view.currentEnd)
+                    setCalTitle(info.view.title.charAt(0).toUpperCase() + info.view.title.slice(1))
+                    setCalWeeks(Math.max(4, Math.round((info.view.activeEnd.getTime() - info.view.activeStart.getTime()) / 604800000)))
+                  }}
+                  events={events}
+                  eventClassNames={(arg) => (arg.event.id === eventoAbierto ? ["ev-sel"] : [])}
+                  selectable={canJunta}
+                  selectMirror={canJunta}
+                  unselectAuto
+                  editable={canEdit}
+                  eventResizableFromStart={canEdit}
+                  select={handleCalendarSelect}
+                  dateClick={(info) => {
+                    // Picarle al número del día navega a la vista diaria.
+                    if (
+                      info.view.type === "dayGridMonth" &&
+                      (info.jsEvent?.target as HTMLElement | null)?.closest(".fc-daygrid-day-number")
+                    ) {
+                      calendarRef.current?.getApi().changeView("timeGridDay", info.dateStr)
+                    }
+                  }}
+                  eventClick={handleEventClick}
+                  eventDrop={updateEventDate}
+                  eventResize={updateEventDate}
+                  eventMouseEnter={handleEventMouseEnter}
+                  eventMouseLeave={() => setHoverTip(null)}
+                  eventDisplay="block"
+                />
+
+                {/* Meses siguientes apilados debajo. Son la misma vista de mes, así
+                    que las filas crecen y se ven todos los eventos. Picarle al número
+                    del día abre la vista diaria vía el handler del shell. */}
+                {stackedMonths && calViewType === "dayGridMonth" && calMonthStart &&
+                  STACK_OFFSETS.map((offset) => {
+                    const d = new Date(calMonthStart.getFullYear(), calMonthStart.getMonth() + offset, 1)
+                    return (
+                      <div key={`${d.getFullYear()}-${d.getMonth()}`}>
+                        <h2 style={stackedMonthTitleStyle}>
+                          {monthTitle(d).mes} <span style={{ fontWeight: 400, color: "#6E6E73" }}>{monthTitle(d).anio}</span>
+                        </h2>
+                        <FullCalendar
+                          plugins={[dayGridPlugin, interactionPlugin]}
+                          initialView="dayGridMonth"
+                          locale={esLocale}
+                          firstDay={0}
+                          eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+                          initialDate={d}
+                          headerToolbar={false}
+                          height="auto"
+                          dayMaxEvents={false}
+                          fixedWeekCount={false}
+                          // Sin días del mes vecino: el mes de arriba ya los muestra y
+                          // se verían repetidos con sus eventos.
+                          showNonCurrentDates={false}
+                          dayCellContent={numeroDeDia}
+                          events={events}
+                          eventClassNames={(arg) => (arg.event.id === eventoAbierto ? ["ev-sel"] : [])}
+                          editable={canEdit}
+                          eventResizableFromStart={canEdit}
+                          eventClick={handleEventClick}
+                          eventDrop={updateEventDate}
+                          eventResize={updateEventDate}
+                          eventMouseEnter={handleEventMouseEnter}
+                          eventMouseLeave={() => setHoverTip(null)}
+                          eventDisplay="block"
+                        />
+                      </div>
+                    )
+                  })}
+              </div>
+
+              {showProximos && (
+                <ProximosLlamados
+                  events={eventsByType.llamados || []}
+                  onOpen={(id) => handleEventClick({ event: { id } })}
+                  onClose={() => toggleProximos(false)}
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Celular: buscar, filtrar y elegir qué se ve */}
+        {isMobile && mobileSearchOpen && (
+          <div className="mac-sheet-veil" onClick={() => setMobileSearchOpen(false)}>
+            <div className="mac-sheet" role="dialog" aria-modal="true" aria-label="Buscar y filtrar" onClick={(e) => e.stopPropagation()} style={{ minHeight: "62dvh" }}>
+              <CalendarSearch
+                items={searchItems}
+                onSelect={(it) => { irAFecha(it.date); setMobileSearchOpen(false) }}
+                placeholder="Buscar llamado o junta"
+                large
+              />
+              <p style={sheetTitleStyle}>Qué se ve</p>
+              <div style={sheetListStyle}>
+                {tiposCalendario.map(({ key, label, color, active, set }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="mac-chk"
+                    aria-pressed={active}
+                    onClick={() => set(!active)}
+                    style={{ "--c": color, height: 44, padding: "0 14px", fontSize: 16, gap: 12, borderRadius: 0 } as React.CSSProperties}
+                  >
+                    <i style={{ width: 20, height: 20, borderRadius: 6 }} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p style={sheetTitleStyle}>Filtros</p>
+              <div className="mac-popups-full">{filtrosCalendario}</div>
+              {canJunta && (
+                <button
+                  type="button"
+                  className="mac-cap"
+                  style={{ width: "100%", height: 44, marginTop: 14, borderRadius: 14, fontSize: 16, color: "#0071E3" }}
+                  onClick={() => { setMobileSearchOpen(false); icsInputRef.current?.click() }}
+                >
+                  Importar invitación (.ics)
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {modalOpen && (
           <div style={overlayStyle} className="modal-overlay">
@@ -2654,7 +2784,7 @@ function openEditVacation() {
                 width: isMobile ? "100%" : 680,
                 height: isMobile ? "100%" : "auto",
                 maxHeight: isMobile ? "100%" : "88vh",
-                borderRadius: isMobile ? 0 : 16,
+                borderRadius: isMobile ? 0 : 18,
                 opacity: 1,
                 animation: "none",
               }}
@@ -2791,7 +2921,7 @@ function openEditVacation() {
                           ...(entryMode === "personal" ? entryModeSwitchActiveStyle : {}),
                         }}
                       >
-                        🔒 Personal
+                        Personal
                       </button>
                     )}
                   </div>
@@ -2800,8 +2930,8 @@ function openEditVacation() {
                 {entryMode === "personal" && canPersonal && !selectedShoot && !selectedVacation && !selectedJunta ? (
                   <div style={formModalColumnStyle}>
                     <p style={formModalSectionLabelStyle}>{selectedPersonal ? "Editar evento personal" : "Nuevo evento personal"}</p>
-                    <p style={{ margin: 0, color: "#94a3b8", fontSize: 12 }}>
-                      🔒 Solo tú ves este evento. No se avisa ni se muestra a nadie más.
+                    <p style={{ margin: 0, color: "#6E6E73", fontSize: 12 }}>
+                      Solo tú ves este evento. No se avisa ni se muestra a nadie más.
                     </p>
 
                     <div>
@@ -2822,7 +2952,7 @@ function openEditVacation() {
                       onChange={setPersonalDate}
                     />
 
-                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: "#cbd5e1", fontSize: 13 }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: "#3A3A3C", fontSize: 13 }}>
                       <input
                         type="checkbox"
                         checked={personalAllDay}
@@ -2886,7 +3016,7 @@ function openEditVacation() {
                       onChange={setEnsayoDate}
                     />
 
-                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: "#cbd5e1", fontSize: 13 }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: "#3A3A3C", fontSize: 13 }}>
                       <input
                         type="checkbox"
                         checked={ensayoAllDay}
@@ -2934,9 +3064,9 @@ function openEditVacation() {
                             style={{
                               padding: "6px 14px",
                               borderRadius: 8,
-                              border: juntaTipo === tipo ? "1px solid #0891b2" : "1px solid rgba(148,163,184,0.2)",
+                              border: juntaTipo === tipo ? "1px solid #2C6FB7" : "1px solid rgba(0,0,0,0.14)",
                               background: juntaTipo === tipo ? "rgba(8,145,178,0.15)" : "transparent",
-                              color: juntaTipo === tipo ? "#67e8f9" : "#94a3b8",
+                              color: juntaTipo === tipo ? "#0E7490" : "#6E6E73",
                               fontSize: 13,
                               fontWeight: 600,
                               cursor: "pointer",
@@ -2973,7 +3103,7 @@ function openEditVacation() {
                       <div style={{ flex: 1 }}>
                         <label style={formModalLabelStyle}>
                           Hora inicio
-                          <span style={{ marginLeft: 6, fontSize: 10, color: "#7d8ca3", fontWeight: 400 }}>
+                          <span style={{ marginLeft: 6, fontSize: 10, color: "#6E6E73", fontWeight: 400 }}>
                             (hora del invite — ajusta si es necesario)
                           </span>
                         </label>
@@ -3009,7 +3139,7 @@ function openEditVacation() {
                         </label>
                         {juntaRecurrente && (
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-                            <span style={{ fontSize: 13, color: "#94a3b8" }}>Repetir durante</span>
+                            <span style={{ fontSize: 13, color: "#6E6E73" }}>Repetir durante</span>
                             <input
                               type="number"
                               min={1}
@@ -3018,7 +3148,7 @@ function openEditVacation() {
                               onChange={(e) => setJuntaRecurrenteSemanas(Math.max(1, Math.min(52, Number(e.target.value) || 1)))}
                               style={{ ...formModalInputStyle, width: 64, textAlign: "center" }}
                             />
-                            <span style={{ fontSize: 13, color: "#94a3b8" }}>
+                            <span style={{ fontSize: 13, color: "#6E6E73" }}>
                               semana{juntaRecurrenteSemanas === 1 ? "" : "s"} (crea {juntaRecurrenteSemanas} junta{juntaRecurrenteSemanas === 1 ? "" : "s"} independientes, una por semana; borrar una no afecta a las demás)
                             </span>
                           </div>
@@ -3031,7 +3161,7 @@ function openEditVacation() {
                       <label style={formModalLabelStyle}>
                         Liga de reunión
                         {juntaLink && (
-                          <span style={{ marginLeft: 8, fontSize: 10, color: "#34d399", fontWeight: 700 }}>
+                          <span style={{ marginLeft: 8, fontSize: 10, color: "#248A3D", fontWeight: 700 }}>
                             ✓ Detectada automáticamente
                           </span>
                         )}
@@ -3097,13 +3227,13 @@ function openEditVacation() {
                                 padding: "3px 10px", borderRadius: 999,
                                 background: "rgba(8,145,178,0.15)",
                                 border: "1px solid rgba(8,145,178,0.35)",
-                                color: "#67e8f9", fontSize: 12,
+                                color: "#0E7490", fontSize: 12,
                               }}>
                                 {employeeDisplayName(emp)}
                                 <button
                                   type="button"
                                   onClick={() => setJuntaAttendees(prev => prev.filter(id => id !== empId))}
-                                  style={{ background: "none", border: "none", color: "#67e8f9", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}
+                                  style={{ background: "none", border: "none", color: "#0E7490", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}
                                 >×</button>
                               </span>
                             )
@@ -3157,9 +3287,9 @@ function openEditVacation() {
                           return (
                             <div style={{
                               position: "absolute", top: "100%", left: 0, right: 0, zIndex: 100,
-                              background: "#0f172a", border: "1px solid rgba(148,163,184,0.2)",
+                              background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)",
                               borderRadius: 10, marginTop: 4, maxHeight: 200, overflowY: "auto",
-                              boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+                              boxShadow: "0 8px 24px rgba(0,0,0,0.09)",
                             }}>
                               {filtered.map((emp: any) => (
                                 <button
@@ -3173,14 +3303,14 @@ function openEditVacation() {
                                   style={{
                                     display: "block", width: "100%", textAlign: "left",
                                     padding: "8px 12px", background: "none", border: "none",
-                                    color: "#e2e8f0", fontSize: 13, cursor: "pointer",
-                                    borderBottom: "1px solid rgba(148,163,184,0.08)",
+                                    color: "#1D1D1F", fontSize: 13, cursor: "pointer",
+                                    borderBottom: "1px solid rgba(0,0,0,0.07)",
                                   }}
-                                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(148,163,184,0.08)")}
+                                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.07)")}
                                   onMouseLeave={e => (e.currentTarget.style.background = "none")}
                                 >
                                   <span style={{ fontWeight: 500 }}>{employeeDisplayName(emp)}</span>
-                                  {emp.puesto && <span style={{ color: "#7d8ca3", marginLeft: 6, fontSize: 11 }}>· {emp.puesto}</span>}
+                                  {emp.puesto && <span style={{ color: "#6E6E73", marginLeft: 6, fontSize: 11 }}>· {emp.puesto}</span>}
                                 </button>
                               ))}
                             </div>
@@ -3193,7 +3323,7 @@ function openEditVacation() {
                     <div>
                       <label style={formModalLabelStyle}>
                         Invitar personas externas
-                        <span style={{ marginLeft: 6, fontSize: 10, color: "#7d8ca3", fontWeight: 400 }}>
+                        <span style={{ marginLeft: 6, fontSize: 10, color: "#6E6E73", fontWeight: 400 }}>
                           (recibirán email con .ics)
                         </span>
                       </label>
@@ -3206,13 +3336,13 @@ function openEditVacation() {
                               padding: "3px 10px", borderRadius: 999,
                               background: "rgba(14,165,233,0.12)",
                               border: "1px solid rgba(56,189,248,0.25)",
-                              color: "#7dd3fc", fontSize: 12,
+                              color: "#0066CC", fontSize: 12,
                             }}>
                               {email}
                               <button
                                 type="button"
                                 onClick={() => setJuntaExternalEmails(prev => prev.filter(e => e !== email))}
-                                style={{ background: "none", border: "none", color: "#7dd3fc", cursor: "pointer", padding: 0, fontSize: 13, lineHeight: 1 }}
+                                style={{ background: "none", border: "none", color: "#0066CC", cursor: "pointer", padding: 0, fontSize: 13, lineHeight: 1 }}
                               >×</button>
                             </span>
                           ))}
@@ -3253,11 +3383,11 @@ function openEditVacation() {
                           return (
                             <div style={{
                               position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 50,
-                              background: "rgba(8,12,24,0.98)", border: "1px solid rgba(56,189,248,0.25)",
-                              borderRadius: 10, boxShadow: "0 16px 48px rgba(0,0,0,0.55)",
+                              background: "#FFFFFF", border: "1px solid rgba(56,189,248,0.25)",
+                              borderRadius: 10, boxShadow: "0 16px 48px rgba(0,0,0,0.12)",
                               maxHeight: 200, overflowY: "auto", padding: "4px 0",
                             }}>
-                              <div style={{ padding: "6px 12px 4px", fontSize: 10, fontWeight: 700, color: "#6b7c93", textTransform: "uppercase", letterSpacing: 0.7 }}>
+                              <div style={{ padding: "6px 12px 4px", fontSize: 10, fontWeight: 700, color: "#86868B",}}>
                                 Contactos anteriores
                               </div>
                               {matches.map((email) => (
@@ -3272,7 +3402,7 @@ function openEditVacation() {
                                   style={{
                                     display: "block", width: "100%", textAlign: "left",
                                     padding: "7px 12px", background: "none", border: "none",
-                                    color: "#7dd3fc", fontSize: 12, cursor: "pointer",
+                                    color: "#0066CC", fontSize: 12, cursor: "pointer",
                                   }}
                                 >
                                   {email}
@@ -3293,7 +3423,7 @@ function openEditVacation() {
                           }}
                           style={{
                             padding: "0 14px", borderRadius: 8, border: "1px solid rgba(56,189,248,0.25)",
-                            background: "rgba(14,165,233,0.10)", color: "#7dd3fc",
+                            background: "rgba(14,165,233,0.10)", color: "#0066CC",
                             fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
                           }}
                         >
@@ -3761,107 +3891,40 @@ function openEditVacation() {
           </div>
         )}
 
-        {vacationDetailsOpen && selectedVacation && (
-          <div style={overlayStyle} className="modal-overlay">
-            <div
-              className={isMobile ? "modal-panel modal-panel-mobile" : "modal-panel"}
-              style={{
-                ...formModalStyle,
-                width: isMobile ? "100%" : 680,
-                height: isMobile ? "100%" : "auto",
-                maxHeight: isMobile ? "100%" : "88vh",
-                borderRadius: isMobile ? 0 : 16,
-              }}
+        {vacationDetailsOpen && selectedVacation && (() => {
+          const gente = getVacationEmployees(selectedVacation.id)
+          return (
+            <EventDrawer
+              onClose={() => setVacationDetailsOpen(false)}
+              label="Vacaciones"
+              tipo={TIPO.vacaciones}
+              title={formatVacationTitle(selectedVacation, vacationEmployees)}
+              date={rangoLargo(selectedVacation.start_date, selectedVacation.end_date)}
+              onEdit={canManageVacations ? openEditVacation : undefined}
+              menu={canManageVacations ? [{ label: "Borrar vacaciones", onClick: deleteVacation, danger: true }] : []}
             >
-              <div style={formModalHeaderStyle}>
-                <div>
-                  <h2 style={formModalTitleStyle}>
-                    🏖️ {formatVacationTitle(selectedVacation, vacationEmployees)}
-                  </h2>
-                  <p style={formModalMetaStyle}>
-                    {formatVacationRange(selectedVacation.start_date, selectedVacation.end_date)}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setVacationDetailsOpen(false)}
-                  style={formModalCloseStyle}
-                  aria-label="Cerrar"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div style={formModalBodyStyle}>
-                <div style={formModalColumnStyle}>
-                  <div style={formModalRowStyle}>
-                    <FormModalPreviewField
-                      label="Desde"
-                      value={formatVacationDate(selectedVacation.start_date)}
-                    />
-                    <FormModalPreviewField
-                      label="Hasta"
-                      value={formatVacationDate(selectedVacation.end_date)}
-                    />
-                  </div>
-
-                  <div style={formModalFieldStyle}>
-                    <span style={formModalLabelStyle}>
-                      Empleados ({getVacationEmployees(selectedVacation.id).length})
-                    </span>
-                    {getVacationEmployees(selectedVacation.id).length > 0 ? (
-                      <div style={formModalPillGridStyle}>
-                        {getVacationEmployees(selectedVacation.id).map((employee) => (
-                          <span key={employee.id} style={formModalVacationPillStyle}>
-                            {employeeDisplayName(employee)}
-                            <span style={formModalPillMetaStyle}>{employee.puesto}</span>
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={formModalValueStyle}>—</div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div style={formModalFooterStyle}>
-                <button
-                  onClick={() => setVacationDetailsOpen(false)}
-                  style={formModalSecondaryButtonStyle}
-                >
-                  Cerrar
-                </button>
-
-                {canManageVacations && (
-                  <button onClick={openEditVacation} style={formModalPrimaryButtonStyle}>
-                    Editar
-                  </button>
+              <DrawerSection title="Quién" hint={`${gente.length} ${gente.length === 1 ? "persona" : "personas"}`}>
+                {gente.length > 0 ? (
+                  <PeopleList
+                    people={gente.map((e: any) => ({ id: e.id, name: employeeDisplayName(e), detail: e.puesto, initials: inicialesDe(e) }))}
+                  />
+                ) : (
+                  <DrawerEmpty>Nadie asignado.</DrawerEmpty>
                 )}
+              </DrawerSection>
+            </EventDrawer>
+          )
+        })()}
 
-                {canManageVacations && (
-                  <button onClick={deleteVacation} style={formModalDangerButtonStyle}>
-                    Borrar
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Cumpleaños / Aniversario modal ── */}
+        {/* ── Cumpleaños / Aniversario ── */}
         {dateEventDetailsOpen && selectedDateEvent && (() => {
           const { type, employee, year } = selectedDateEvent
           const isBirthday = type === "birthday"
-          const emoji = isBirthday ? "🎂" : "🎉"
-          const color = isBirthday ? "#f59e0b" : "#14b8a6"
-          const nombre = employeeDisplayName(employee)
 
           let subtitle = ""
           if (isBirthday && employee.cumpleanos) {
             const [, month, day] = employee.cumpleanos.split("-")
-            const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
-            subtitle = `${parseInt(day)} de ${meses[parseInt(month) - 1]}`
+            subtitle = fechaLarga(`${year}-${month}-${day}`)
           } else if (!isBirthday && employee.fecha_ingreso) {
             const hireYear = parseInt(employee.fecha_ingreso.split("-")[0])
             const years = year - hireYear
@@ -3869,556 +3932,360 @@ function openEditVacation() {
           }
 
           return (
-            <div style={overlayStyle} className="modal-overlay">
-              <div style={{ ...formModalStyle, maxWidth: 360, borderRadius: 16 }} onClick={(e) => e.stopPropagation()}>
-                <div style={formModalHeaderStyle}>
-                  <div>
-                    <h2 style={formModalTitleStyle}>{emoji} {isBirthday ? "Cumpleaños" : "Aniversario"}</h2>
-                    <p style={formModalMetaStyle}>{year}</p>
-                  </div>
-                  <button onClick={() => { setDateEventDetailsOpen(false); setSelectedDateEvent(null) }} style={formModalCloseStyle} aria-label="Cerrar">×</button>
-                </div>
-                <div style={formModalBodyStyle}>
-                  <div style={formModalColumnStyle}>
-                    <div style={{ padding: "16px", borderRadius: 12, background: `rgba(${isBirthday ? "245,158,11" : "20,184,166"},0.08)`, border: `1px solid rgba(${isBirthday ? "245,158,11" : "20,184,166"},0.2)`, textAlign: "center" }}>
-                      <p style={{ margin: 0, fontSize: 32 }}>{emoji}</p>
-                      <p style={{ margin: "8px 0 4px", color: "#f8fafc", fontSize: 18, fontWeight: 700 }}>{nombre}</p>
-                      {employee.puesto && <p style={{ margin: 0, color: "#94a3b8", fontSize: 13 }}>{employee.puesto}</p>}
-                      <p style={{ margin: "12px 0 0", color, fontSize: 15, fontWeight: 600 }}>{subtitle}</p>
-                    </div>
-                  </div>
-                </div>
-                <div style={formModalFooterStyle}>
-                  <button onClick={() => { setDateEventDetailsOpen(false); setSelectedDateEvent(null) }} style={formModalSecondaryButtonStyle}>Cerrar</button>
-                </div>
-              </div>
-            </div>
+            <EventDrawer
+              onClose={() => { setDateEventDetailsOpen(false); setSelectedDateEvent(null) }}
+              label={isBirthday ? "Cumpleaños" : "Aniversario"}
+              tipo={isBirthday ? TIPO.cumple : TIPO.aniv}
+              overline={employee.puesto || undefined}
+              title={employeeDisplayName(employee)}
+              date={subtitle}
+            />
           )
         })()}
 
-        {juntaDetailsOpen && selectedJunta && (
-          <div style={overlayStyle} className="modal-overlay">
-            <div
-              className={isMobile ? "modal-panel modal-panel-mobile" : "modal-panel"}
-              style={{
-                ...formModalStyle,
-                width: isMobile ? "100%" : 520,
-                height: isMobile ? "100%" : "auto",
-                maxHeight: isMobile ? "100%" : "88vh",
-                borderRadius: isMobile ? 0 : 16,
-              }}
+        {juntaDetailsOpen && selectedJunta && (() => {
+          const cerrar = () => { setJuntaDetailsOpen(false); setSelectedJunta(null) }
+          const inicio = selectedJunta.hora_inicio ? String(selectedJunta.hora_inicio).slice(0, 5) : ""
+          const fin = selectedJunta.hora_fin ? String(selectedJunta.hora_fin).slice(0, 5) : ""
+          const asistentes = (juntaAttendeeMap[selectedJunta.id] || [])
+            .map((empId) => employees.find((e: any) => e.id === empId))
+            .filter(Boolean) as any[]
+          const externos: string[] = selectedJunta.external_emails || []
+          const total = asistentes.length + externos.length
+          const direccion = selectedJunta.direccion?.trim()
+          const mapsHref = selectedJunta.maps_link
+            || (direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}` : "")
+
+          return (
+            <EventDrawer
+              onClose={cerrar}
+              label={`Junta: ${selectedJunta.titulo || selectedJunta.tipo || ""}`}
+              tipo={TIPO.junta}
+              tags={selectedJunta.tipo && <span className="in-tag" style={tagGrisStyle}>{selectedJunta.tipo}</span>}
+              title={selectedJunta.titulo || selectedJunta.tipo}
+              date={fechaLarga(selectedJunta.fecha)}
+              actions={selectedJunta.link && (
+                <a href={selectedJunta.link} target="_blank" rel="noopener noreferrer" className="mac-cap">
+                  <Icon name="video" size={15} />
+                  Unirse
+                </a>
+              )}
+              onEdit={canManageJuntas ? () => {
+                setJuntaTipo(selectedJunta.tipo as "Brief" | "PPM" | "Junta Cliente" | "Junta Interna")
+                setJuntaTitulo(selectedJunta.titulo || "")
+                setJuntaDate(selectedJunta.fecha)
+                setJuntaStartTime(selectedJunta.hora_inicio || "09:00")
+                setJuntaEndTime(selectedJunta.hora_fin || "")
+                setJuntaNotas(selectedJunta.notas || "")
+                setJuntaLink(selectedJunta.link || "")
+                setJuntaDireccion(selectedJunta.direccion || "")
+                setJuntaMapsLink(selectedJunta.maps_link || "")
+                setJuntaAttendees(juntaAttendeeMap[selectedJunta.id] || [])
+                setJuntaExternalEmails(selectedJunta.external_emails || [])
+                setEntryMode("junta")
+                setJuntaDetailsOpen(false)
+                setModalOpen(true)
+              } : undefined}
+              menu={canManageJuntas ? [{ label: "Borrar junta", onClick: () => deleteJunta(selectedJunta.id), danger: true }] : []}
             >
-              <div style={formModalHeaderStyle}>
-                <div>
-                  <h2 style={formModalTitleStyle}>
-                    {selectedJunta.tipo === "Brief" ? "📋" : selectedJunta.tipo === "PPM" ? "🎬" : selectedJunta.tipo === "Junta Interna" ? "🏠" : selectedJunta.tipo === "Invitación por correo" ? "📧" : "🤝"}{" "}
-                    {selectedJunta.titulo || selectedJunta.tipo}
-                  </h2>
-                  <p style={formModalMetaStyle}>
-                    {formatVacationDate(selectedJunta.fecha)}
-                    {selectedJunta.hora_inicio ? ` · ${selectedJunta.hora_inicio}` : ""}
-                    {selectedJunta.hora_fin ? ` – ${selectedJunta.hora_fin}` : ""}
-                  </p>
-                </div>
+              <HeroTimes
+                label="Inicio"
+                value={inicio || "Todo el día"}
+                color={JUNTA_COLOR}
+                rows={fin ? [{ label: "Fin", value: fin }] : []}
+              />
 
-                <button
-                  onClick={() => { setJuntaDetailsOpen(false); setSelectedJunta(null) }}
-                  style={formModalCloseStyle}
-                  aria-label="Cerrar"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div style={formModalBodyStyle}>
-                <div style={formModalColumnStyle}>
-                  {selectedJunta.titulo && (
-                    <FormModalPreviewField label="Título" value={selectedJunta.titulo} />
-                  )}
-                  <div style={formModalRowStyle}>
-                    <FormModalPreviewField label="Tipo" value={selectedJunta.tipo} />
-                    <FormModalPreviewField label="Fecha" value={formatVacationDate(selectedJunta.fecha)} />
-                  </div>
-
-                  <div style={formModalRowStyle}>
-                    <FormModalPreviewField label="Hora inicio" value={selectedJunta.hora_inicio || "—"} />
-                    <FormModalPreviewField label="Hora fin" value={selectedJunta.hora_fin || "—"} />
-                  </div>
-
-                  {selectedJunta.link && (
-                    <div>
-                      <p style={formModalLabelStyle}>Liga de reunión</p>
-                      <a
-                        href={selectedJunta.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "7px 14px",
-                          borderRadius: 8,
-                          background: "rgba(8,145,178,0.12)",
-                          border: "1px solid rgba(8,145,178,0.30)",
-                          color: "#67e8f9",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          textDecoration: "none",
-                          marginTop: 4,
-                          wordBreak: "break-all",
-                        }}
-                      >
-                        🔗 Unirse a la reunión
-                      </a>
-                    </div>
-                  )}
-
-                  {selectedJunta.direccion && (
-                    <FormModalPreviewField label="Dirección" value={selectedJunta.direccion} multiline />
-                  )}
-
-                  {selectedJunta.maps_link && (
-                    <div>
-                      <p style={formModalLabelStyle}>Ubicación</p>
-                      <a
-                        href={selectedJunta.maps_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "7px 14px",
-                          borderRadius: 8,
-                          background: "rgba(16,185,129,0.12)",
-                          border: "1px solid rgba(16,185,129,0.30)",
-                          color: "#6ee7b7",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          textDecoration: "none",
-                          marginTop: 4,
-                          wordBreak: "break-all",
-                        }}
-                      >
-                        📍 Ver en Google Maps
-                      </a>
-                    </div>
-                  )}
-
-                  {selectedJunta.notas && (
-                    <FormModalPreviewField label="Notas" value={selectedJunta.notas} multiline />
-                  )}
-
-                  <div>
-                    <span style={formModalLabelStyle}>
-                      Asistentes ({(juntaAttendeeMap[selectedJunta.id] || []).length})
-                    </span>
-                    {(juntaAttendeeMap[selectedJunta.id] || []).length > 0 ? (
-                      <div style={{ ...formModalPillGridStyle, marginTop: 6 }}>
-                        {(juntaAttendeeMap[selectedJunta.id] || []).map((empId) => {
-                          const emp = employees.find((e: any) => e.id === empId)
-                          if (!emp) return null
-                          return (
-                            <span
-                              key={empId}
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 6,
-                                padding: "4px 8px",
-                                borderRadius: 6,
-                                background: "rgba(8,145,178,0.14)",
-                                border: "1px solid rgba(8,145,178,0.28)",
-                                color: "#f8fafc",
-                                fontSize: 12,
-                                fontWeight: 600,
-                              }}
-                            >
-                              {employeeDisplayName(emp)}
-                              <span style={{ color: "#67e8f9", fontWeight: 500 }}>{emp.puesto}</span>
-                            </span>
-                          )
-                        })}
+              <DrawerSection title="Dónde">
+                {selectedJunta.link || mapsHref ? (
+                  <div style={{ display: "grid", gap: 14 }}>
+                    {selectedJunta.link && (
+                      <div>
+                        <div style={tarjetaLugarStyle}>
+                          <div style={{ padding: "10px 14px 12px" }}>
+                            <p style={lugarNombreStyle}>{nombreDeReunion(selectedJunta.link)}</p>
+                            <p style={{ ...lugarDetalleStyle, wordBreak: "break-all" }}>{selectedJunta.link}</p>
+                          </div>
+                        </div>
+                        <div style={accionesStyle}>
+                          <a href={selectedJunta.link} target="_blank" rel="noopener noreferrer" className="mac-cap" style={accionStyle}>
+                            <span style={accionIconoStyle}><Icon name="video" size={14} /></span>
+                            Unirse a la reunión
+                          </a>
+                          <button type="button" className="mac-cap" style={accionStyle} onClick={() => copiarTexto(selectedJunta.link, "Liga copiada")}>
+                            <span style={accionIconoStyle}><Icon name="dup" size={14} /></span>
+                            Copiar liga
+                          </button>
+                        </div>
                       </div>
-                    ) : (
-                      <div style={formModalValueStyle}>—</div>
+                    )}
+                    {mapsHref && (
+                      <div>
+                        {direccion && (
+                          <div style={tarjetaLugarStyle}>
+                            <LocationMap query={direccion} />
+                            <div style={{ padding: "10px 14px 12px" }}>
+                              <p style={{ ...lugarNombreStyle, whiteSpace: "pre-wrap" }}>{direccion}</p>
+                            </div>
+                          </div>
+                        )}
+                        <div style={accionesStyle}>
+                          <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="mac-cap" style={accionStyle}>
+                            <span style={accionIconoStyle}><Icon name="map" size={14} /></span>
+                            Abrir en Maps
+                          </a>
+                          {direccion && (
+                            <button type="button" className="mac-cap" style={accionStyle} onClick={() => copiarTexto(direccion, "Dirección copiada")}>
+                              <span style={accionIconoStyle}><Icon name="dup" size={14} /></span>
+                              Copiar dirección
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
-
-                  {selectedJunta.external_emails && selectedJunta.external_emails.length > 0 && (
-                    <div>
-                      <span style={formModalLabelStyle}>
-                        Invitados externos ({selectedJunta.external_emails.length})
-                      </span>
-                      <div style={{ ...formModalPillGridStyle, marginTop: 6 }}>
-                        {selectedJunta.external_emails.map((email: string) => (
-                          <span
-                            key={email}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 6,
-                              padding: "4px 8px",
-                              borderRadius: 6,
-                              background: "rgba(148,163,184,0.14)",
-                              border: "1px solid rgba(148,163,184,0.28)",
-                              color: "#f8fafc",
-                              fontSize: 12,
-                              fontWeight: 600,
-                            }}
-                          >
-                            {email}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div style={formModalFooterStyle}>
-                <button
-                  onClick={() => { setJuntaDetailsOpen(false); setSelectedJunta(null) }}
-                  style={formModalSecondaryButtonStyle}
-                >
-                  Cerrar
-                </button>
-
-                {canManageJuntas && (
-                  <button
-                    onClick={() => {
-                      // Pre-fill form for editing
-                      setJuntaTipo(selectedJunta.tipo as "Brief" | "PPM" | "Junta Cliente" | "Junta Interna")
-                      setJuntaTitulo(selectedJunta.titulo || "")
-                      setJuntaDate(selectedJunta.fecha)
-                      setJuntaStartTime(selectedJunta.hora_inicio || "09:00")
-                      setJuntaEndTime(selectedJunta.hora_fin || "")
-                      setJuntaNotas(selectedJunta.notas || "")
-                      setJuntaLink(selectedJunta.link || "")
-                      setJuntaDireccion(selectedJunta.direccion || "")
-                      setJuntaMapsLink(selectedJunta.maps_link || "")
-                      setJuntaAttendees(juntaAttendeeMap[selectedJunta.id] || [])
-                      setJuntaExternalEmails(selectedJunta.external_emails || [])
-                      setEntryMode("junta")
-                      setJuntaDetailsOpen(false)
-                      setModalOpen(true)
-                    }}
-                    style={formModalPrimaryButtonStyle}
-                  >
-                    Editar
-                  </button>
+                ) : (
+                  <DrawerEmpty>Sin liga ni dirección.</DrawerEmpty>
                 )}
+              </DrawerSection>
 
-                {canManageJuntas && (
-                  <button
-                    onClick={() => deleteJunta(selectedJunta.id)}
-                    style={formModalDangerButtonStyle}
-                  >
-                    Borrar
-                  </button>
+              <DrawerSection title="Asistentes" hint={total ? `${total} ${total === 1 ? "persona" : "personas"}` : undefined}>
+                {total > 0 ? (
+                  <PeopleList
+                    people={[
+                      ...asistentes.map((e: any) => ({ id: e.id, name: employeeDisplayName(e), detail: e.puesto, initials: inicialesDe(e) })),
+                      ...externos.map((email) => ({ id: email, name: email, detail: "Invitado externo", icon: <Icon name="mail" size={14} /> })),
+                    ]}
+                  />
+                ) : (
+                  <DrawerEmpty>Sin asistentes.</DrawerEmpty>
                 )}
-              </div>
-            </div>
-          </div>
-        )}
+              </DrawerSection>
+
+              <DrawerSection title="Notas">
+                {selectedJunta.notas?.trim() ? (
+                  <div style={notaStyle}>{selectedJunta.notas}</div>
+                ) : (
+                  <DrawerEmpty>Sin notas.</DrawerEmpty>
+                )}
+              </DrawerSection>
+            </EventDrawer>
+          )
+        })()}
 
         {personalDetailsOpen && selectedPersonal && canPersonal && (
-          <div style={overlayStyle} className="modal-overlay">
-            <div
-              style={{ ...formModalStyle, maxWidth: 400, borderRadius: 16 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div style={formModalHeaderStyle}>
-                <div>
-                  <h2 style={formModalTitleStyle}>🔒 {selectedPersonal.titulo || "Personal"}</h2>
-                  <p style={formModalMetaStyle}>
-                    {formatVacationDate(selectedPersonal.fecha)}
-                    {selectedPersonal.all_day || !selectedPersonal.hora_inicio
-                      ? " · Todo el día"
-                      : ` · ${selectedPersonal.hora_inicio}${selectedPersonal.hora_fin ? ` – ${selectedPersonal.hora_fin}` : ""} hrs`}
-                  </p>
-                </div>
-                <button onClick={() => { setPersonalDetailsOpen(false); setSelectedPersonal(null) }} style={formModalCloseStyle} aria-label="Cerrar">×</button>
-              </div>
-              <div style={formModalBodyStyle}>
-                <div style={{ padding: "14px 16px", borderRadius: 12, background: "rgba(100,116,139,0.12)", border: "1px solid rgba(148,163,184,0.25)" }}>
-                  <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13 }}>🔒 Evento personal: solo tú lo ves.</p>
-                </div>
-                {selectedPersonal.notas && (
-                  <FormModalPreviewField label="Notas" value={selectedPersonal.notas} multiline />
-                )}
-              </div>
-              <div style={formModalFooterStyle}>
-                <button onClick={() => { setPersonalDetailsOpen(false); setSelectedPersonal(null) }} style={formModalSecondaryButtonStyle}>Cerrar</button>
-                <button onClick={openEditPersonal} style={formModalPrimaryButtonStyle}>Editar</button>
-                <button onClick={() => deletePersonal(selectedPersonal.id)} style={formModalDangerButtonStyle}>Borrar</button>
-              </div>
-            </div>
-          </div>
+          <EventDrawer
+            onClose={() => { setPersonalDetailsOpen(false); setSelectedPersonal(null) }}
+            label="Evento personal"
+            tipo={TIPO.personal}
+            tags={<span className="in-tag" style={tagGrisStyle}><Icon name="lock" size={11} />Solo tú lo ves</span>}
+            title={selectedPersonal.titulo || "Personal"}
+            date={fechaLarga(selectedPersonal.fecha)}
+            onEdit={openEditPersonal}
+            menu={[{ label: "Borrar evento", onClick: () => deletePersonal(selectedPersonal.id), danger: true }]}
+          >
+            <HeroTimes
+              label="Inicio"
+              value={selectedPersonal.all_day || !selectedPersonal.hora_inicio ? "Todo el día" : String(selectedPersonal.hora_inicio).slice(0, 5)}
+              color="#1D1D1F"
+              rows={!selectedPersonal.all_day && selectedPersonal.hora_fin ? [{ label: "Fin", value: String(selectedPersonal.hora_fin).slice(0, 5) }] : []}
+            />
+            {selectedPersonal.notas?.trim() && (
+              <DrawerSection title="Notas">
+                <div style={notaStyle}>{selectedPersonal.notas}</div>
+              </DrawerSection>
+            )}
+          </EventDrawer>
         )}
 
         {ensayoDetailsOpen && selectedEnsayo && (
-          <div style={overlayStyle} className="modal-overlay">
-            <div
-              style={{ ...formModalStyle, maxWidth: 400, borderRadius: 16 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div style={formModalHeaderStyle}>
-                <div>
-                  <h2 style={formModalTitleStyle}>🎭 {selectedEnsayo.titulo || "Ensayo"}</h2>
-                  <p style={formModalMetaStyle}>
-                    {formatVacationDate(selectedEnsayo.fecha)}
-                    {selectedEnsayo.all_day || !selectedEnsayo.hora_inicio
-                      ? " · Todo el día"
-                      : ` · ${selectedEnsayo.hora_inicio}${selectedEnsayo.hora_fin ? ` – ${selectedEnsayo.hora_fin}` : ""} hrs`}
-                  </p>
-                </div>
-                <button onClick={() => { setEnsayoDetailsOpen(false); setSelectedEnsayo(null) }} style={formModalCloseStyle} aria-label="Cerrar">×</button>
-              </div>
-              <div style={formModalBodyStyle}>
-                <div style={{ padding: "16px", borderRadius: 12, background: "rgba(219,39,119,0.08)", border: "1px solid rgba(219,39,119,0.2)", textAlign: "center" }}>
-                  <p style={{ margin: 0, fontSize: 32 }}>🎭</p>
-                  <p style={{ margin: "8px 0 4px", color: "#f8fafc", fontSize: 17, fontWeight: 700 }}>
-                    {selectedEnsayo.titulo || "Ensayo de la obra"}
-                  </p>
-                  <p style={{ margin: 0, color: "#f9a8d4", fontSize: 14, fontWeight: 600 }}>
-                    {selectedEnsayo.all_day || !selectedEnsayo.hora_inicio
-                      ? "Todo el día"
-                      : `${selectedEnsayo.hora_inicio}${selectedEnsayo.hora_fin ? ` – ${selectedEnsayo.hora_fin}` : ""} hrs`}
-                  </p>
-                </div>
-              </div>
-              <div style={formModalFooterStyle}>
-                <button onClick={() => { setEnsayoDetailsOpen(false); setSelectedEnsayo(null) }} style={formModalSecondaryButtonStyle}>Cerrar</button>
-                {canEdit && (
-                  <button onClick={openEditEnsayo} style={formModalPrimaryButtonStyle}>Editar</button>
-                )}
-                {canEdit && (
-                  <button onClick={() => deleteEnsayo(selectedEnsayo.id)} style={formModalDangerButtonStyle}>Borrar</button>
-                )}
-              </div>
-            </div>
-          </div>
+          <EventDrawer
+            onClose={() => { setEnsayoDetailsOpen(false); setSelectedEnsayo(null) }}
+            label="Ensayo"
+            tipo={TIPO.ensayo}
+            title={selectedEnsayo.titulo || "Ensayo de la obra"}
+            date={fechaLarga(selectedEnsayo.fecha)}
+            onEdit={canEdit ? openEditEnsayo : undefined}
+            menu={canEdit ? [{ label: "Borrar ensayo", onClick: () => deleteEnsayo(selectedEnsayo.id), danger: true }] : []}
+          >
+            <HeroTimes
+              label="Inicio"
+              value={selectedEnsayo.all_day || !selectedEnsayo.hora_inicio ? "Todo el día" : String(selectedEnsayo.hora_inicio).slice(0, 5)}
+              color={TIPO.ensayo.tinta}
+              rows={!selectedEnsayo.all_day && selectedEnsayo.hora_fin ? [{ label: "Fin", value: String(selectedEnsayo.hora_fin).slice(0, 5) }] : []}
+            />
+          </EventDrawer>
         )}
 
-        {detailsOpen && selectedShoot && (
-          <div style={overlayStyle} className="modal-overlay">
-            <DraggableModalPanel
-              enabled={!isMobile}
-              resetKey={selectedShoot.id}
-              className={
-                isMobile
-                  ? "modal-panel modal-panel-mobile"
-                  : "modal-panel modal-panel-draggable"
+        {detailsOpen && selectedShoot && (() => {
+          const inicio = selectedShoot.all_day ? "" : String(selectedShoot.start_time || "").slice(11, 16)
+          const fin = selectedShoot.all_day ? "" : String(selectedShoot.end_time || "").slice(11, 16)
+          const { startDate, endDate } = shootToDateRange(selectedShoot)
+          const personal = getShootEmployees(selectedShoot.id)
+          const tecnicos = getShootTechnicalResources(selectedShoot.id)
+          const total = personal.length + tecnicos.length
+          const subcarpeta = allSubfolders.find(
+            (subfolder) => subfolder.id === allProjects.find((project) => project.id === selectedShoot.project_id)?.subfolder_id
+          )?.name
+          const ruta = [subcarpeta, selectedShoot.project].filter(Boolean).join(" / ")
+          const lugar = selectedShoot.location?.trim()
+          const direccion = selectedShoot.address?.trim()
+          const destinoMaps = direccion || lugar || ""
+          const mapsHref = /^https?:\/\//i.test(destinoMaps)
+            ? destinoMaps
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destinoMaps)}`
+          const estatus = ESTATUS_LOOK[selectedShoot.status || "tentative"] || ESTATUS_LOOK.tentative
+          const notas = [
+            { titulo: "Para todo el equipo", texto: selectedShoot.public_notes, privado: false },
+            { titulo: "Producción", texto: selectedShoot.production_notes, privado: false },
+            ...(canEdit ? [{ titulo: "Solo admins", texto: selectedShoot.private_notes, privado: true }] : []),
+          ].filter((n) => n.texto && String(n.texto).trim())
+
+          return (
+            <EventDrawer
+              onClose={() => setDetailsOpen(false)}
+              label={`Llamado: ${selectedShoot.title || ""}`}
+              tipo={TIPO.llamado}
+              tags={
+                <>
+                  <span className="in-tag" style={{ color: estatus.color, background: estatus.fondo }}>{statusLabel(selectedShoot.status)}</span>
+                  {ruta && (
+                    <span className="in-tag" title={ruta} style={{ ...tagGrisStyle, flexShrink: 1 }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{ruta}</span>
+                    </span>
+                  )}
+                </>
               }
-              style={{
-                ...formModalStyle,
-                width: isMobile ? "100%" : 680,
-                height: isMobile ? "100%" : "auto",
-                maxHeight: isMobile ? "100%" : "88vh",
-                borderRadius: isMobile ? 0 : 16,
-              }}
+              overline={selectedShoot.client || "Sin cliente"}
+              title={selectedShoot.title}
+              date={rangoLargo(startDate, endDate)}
+              actions={
+                <>
+                  <button type="button" onClick={shareSelectedShoot} className="mac-cap">
+                    <Icon name="share" size={15} />
+                    WhatsApp
+                  </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      className="mac-cap"
+                      onClick={() => {
+                        setDupeDate(selectedShoot.start_time.slice(0, 10))
+                        // El selector de fecha va encima: se cierra el panel primero
+                        setDetailsOpen(false)
+                        setShowDupePicker(true)
+                      }}
+                    >
+                      <Icon name="dup" size={15} />
+                      Duplicar
+                    </button>
+                  )}
+                </>
+              }
+              onEdit={canEdit ? openEditShoot : undefined}
+              menu={canEdit ? [{ label: "Borrar llamado", onClick: deleteShoot, danger: true }] : []}
             >
-              <div
-                data-drag-handle
-                style={{
-                  ...formModalHeaderStyle,
-                  ...(!isMobile ? draggableModalHeaderStyle : {}),
-                }}
-              >
-                <div>
-                  <h2 style={formModalTitleStyle}>
-                    {statusEmoji(selectedShoot.status)} {selectedShoot.title}
-                  </h2>
-                  <p style={formModalMetaStyle}>
-                    {selectedShoot.client || "Sin cliente"} ·{" "}
-                    {allProjects.find((item) => item.id === selectedShoot.project_id)
-                      ? allSubfolders.find(
-                          (subfolder) =>
-                            subfolder.id ===
-                            allProjects.find(
-                              (project) => project.id === selectedShoot.project_id
-                            )?.subfolder_id
-                        )?.name || "Sin subcarpeta"
-                      : "Sin subcarpeta"}{" "}
-                    · {selectedShoot.project || "Sin proyecto"}
-                  </p>
-                </div>
+              <HeroTimes
+                label="Llamado general"
+                value={inicio || "Todo el día"}
+                color={LLAMADO_COLOR}
+                rows={[
+                  ...(selectedShoot.horario_avanzada ? [{ label: "Avanzada Retro", value: String(selectedShoot.horario_avanzada).trim() }] : []),
+                  ...(fin ? [{ label: "Fin estimado", value: fin }] : []),
+                ]}
+              />
 
-                <button
-                  onClick={() => setDetailsOpen(false)}
-                  style={formModalCloseStyle}
-                  aria-label="Cerrar"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div style={formModalBodyStyle}>
-                <div
-                  style={{
-                    ...formModalColumnsStyle,
-                    gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                  }}
-                >
-                  <div style={formModalColumnStyle}>
-                    <p style={formModalSectionLabelStyle}>Detalles</p>
-
-                    <div style={formModalRowStyle}>
-                      <FormModalPreviewField
-                        label="Cliente"
-                        value={selectedShoot.client}
-                      />
-                      <FormModalPreviewField
-                        label="Proyecto"
-                        value={selectedShoot.project}
-                      />
-                    </div>
-
-                    <FormModalPreviewField
-                      label="Locación"
-                      value={selectedShoot.location}
-                    />
-
-                    <FormModalPreviewField
-                      label="Dirección"
-                      value={selectedShoot.address}
-                    />
-                  </div>
-
-                  <div style={formModalColumnStyle}>
-                    <p style={formModalSectionLabelStyle}>Producción</p>
-
-                    <div style={formModalRowStyle}>
-                      <div style={formModalFieldStyle}>
-                        <span style={formModalLabelStyle}>Estado</span>
-                        <span style={formModalStatusBadgeStyle(selectedShoot.status)}>
-                          {statusLabel(selectedShoot.status)}
-                        </span>
+              <DrawerSection title="Locación">
+                {destinoMaps ? (
+                  <>
+                    <div style={tarjetaLugarStyle}>
+                      <LocationMap query={destinoMaps} />
+                      <div style={{ padding: "10px 14px 12px" }}>
+                        <p style={lugarNombreStyle}>{lugar || direccion}</p>
+                        {lugar && direccion && direccion !== lugar && (
+                          <p style={{ ...lugarDetalleStyle, overflowWrap: "anywhere" }}>{direccion}</p>
+                        )}
                       </div>
                     </div>
-
-                    <FormModalPreviewField
-                      label="Fechas"
-                      value={formatShootSchedule(selectedShoot)}
-                    />
-
-                    {selectedShoot.horario_avanzada && (
-                      <FormModalPreviewField
-                        label="Horario Avanzada (Retro)"
-                        value={selectedShoot.horario_avanzada}
-                      />
-                    )}
-
-                    <div style={formModalFieldStyle}>
-                      <span style={formModalLabelStyle}>
-                        Personal Retro ({getShootEmployees(selectedShoot.id).length})
-                      </span>
-                      {getShootEmployees(selectedShoot.id).length > 0 ? (
-                        <div style={formModalPillGridStyle}>
-                          {getShootEmployees(selectedShoot.id).map((employee) => (
-                            <span key={employee.id} style={formModalPillStyle}>
-                              {employeeDisplayName(employee)}
-                              <span style={formModalPillMetaStyle}>{employee.puesto}</span>
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <div style={formModalValueStyle}>—</div>
-                      )}
+                    <div style={accionesStyle}>
+                      <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="mac-cap" style={accionStyle}>
+                        <span style={accionIconoStyle}><Icon name="map" size={14} /></span>
+                        Abrir en Maps
+                      </a>
+                      <button type="button" className="mac-cap" style={accionStyle} onClick={() => copiarTexto(destinoMaps, "Dirección copiada")}>
+                        <span style={accionIconoStyle}><Icon name="dup" size={14} /></span>
+                        Copiar dirección
+                      </button>
                     </div>
-                  </div>
+                  </>
+                ) : (
+                  <DrawerEmpty>Sin locación todavía.</DrawerEmpty>
+                )}
+              </DrawerSection>
+
+              <DrawerSection title="Equipo" hint={total ? `${total} ${total === 1 ? "persona" : "personas"}` : undefined}>
+                <div className="mac-seg mac-seg-full" role="tablist" style={{ marginBottom: 8 }}>
+                  {([
+                    { key: "personal", label: "Personal Retro", n: personal.length },
+                    { key: "tecnicos", label: "Técnicos", n: tecnicos.length },
+                  ] as const).map((t) => (
+                    <button key={t.key} type="button" role="tab" aria-selected={detailCrewTab === t.key} onClick={() => setDetailCrewTab(t.key)}>
+                      {t.label}
+                      <span style={{ marginLeft: 4, color: "#A1A1A6", fontWeight: 400 }}>{t.n}</span>
+                    </button>
+                  ))}
                 </div>
-
-                <div style={formModalNotesBlockStyle}>
-                  <p style={formModalSectionLabelStyle}>Notas</p>
-                  <div
-                    style={{
-                      ...formModalNotesGridStyle,
-                      gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-                    }}
-                  >
-                    <FormModalPreviewField
-                      label="Públicas"
-                      value={selectedShoot.public_notes}
-                      multiline
+                {detailCrewTab === "personal" ? (
+                  personal.length > 0 ? (
+                    <PeopleList
+                      people={personal.map((e: any) => ({ id: e.id, name: employeeDisplayName(e), detail: e.puesto, initials: inicialesDe(e) }))}
                     />
+                  ) : (
+                    <DrawerEmpty>Nadie asignado todavía.</DrawerEmpty>
+                  )
+                ) : tecnicos.length > 0 ? (
+                  <PeopleList people={tecnicos.map((r: any) => ({ id: r.id, name: r.name, icon: <Icon name="box" size={14} /> }))} />
+                ) : (
+                  <DrawerEmpty>Sin técnicos asignados.</DrawerEmpty>
+                )}
+              </DrawerSection>
 
-                    {canEdit && (
-                      <FormModalPreviewField
-                        label="Privadas"
-                        value={selectedShoot.private_notes}
-                        multiline
-                      />
-                    )}
-
-                    <FormModalPreviewField
-                      label="Producción"
-                      value={selectedShoot.production_notes}
-                      multiline
-                    />
+              <DrawerSection title="Notas">
+                {notas.length > 0 ? (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {notas.map((n) => (
+                      <div key={n.titulo} style={notaStyle}>
+                        <p style={{ display: "flex", alignItems: "center", gap: 5, margin: "0 0 2px", color: "#6E6E73", fontSize: 12 }}>
+                          {n.privado && <Icon name="lock" size={12} />}
+                          {n.titulo}
+                        </p>
+                        {n.texto}
+                      </div>
+                    ))}
                   </div>
-                </div>
-              </div>
-
-              <div style={formModalFooterStyle}>
-                <button
-                  onClick={() => setDetailsOpen(false)}
-                  style={formModalSecondaryButtonStyle}
-                >
-                  Cerrar
-                </button>
-
-                <button
-                  onClick={shareSelectedShoot}
-                  style={formModalWhatsAppButtonStyle}
-                >
-                  {isMobile ? "WhatsApp" : "Compartir por WhatsApp"}
-                </button>
-
-                {canEdit && (
-                  <button
-                    onClick={() => {
-                      setDupeDate(selectedShoot.start_time.slice(0, 10))
-                      setShowDupePicker(true)
-                    }}
-                    style={formModalDuplicateButtonStyle}
-                  >
-                    Duplicar
-                  </button>
+                ) : (
+                  <DrawerEmpty>Sin notas.</DrawerEmpty>
                 )}
+              </DrawerSection>
+            </EventDrawer>
+          )
+        })()}
 
-                {canEdit && (
-                  <button onClick={openEditShoot} style={formModalPrimaryButtonStyle}>
-                    Editar
-                  </button>
-                )}
-
-                {canEdit && (
-                  <button onClick={deleteShoot} style={formModalDangerButtonStyle}>
-                    Borrar
-                  </button>
-                )}
-              </div>
-            </DraggableModalPanel>
-          </div>
-        )}
       {/* Mini-modal: selecciona fecha para duplicar */}
       {showDupePicker && selectedShoot && (
         <div
           style={{
             position: "fixed", inset: 0, zIndex: 1000001,
-            background: "rgba(2,6,23,0.72)",
+            background: "rgba(17,17,17,0.32)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "linear-gradient(160deg,#0d1b2e,#0f172a)",
-              border: "1px solid rgba(148,163,184,0.15)",
+              background: "#FFFFFF",
+              border: "1px solid rgba(0,0,0,0.11)",
               borderRadius: 16,
-              boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.13)",
               width: 320,
               overflow: "hidden",
             }}
@@ -4426,26 +4293,26 @@ function openEditVacation() {
             {/* Header */}
             <div style={{
               padding: "16px 18px 12px",
-              borderBottom: "1px solid rgba(148,163,184,0.10)",
+              borderBottom: "1px solid rgba(0,0,0,0.08)",
               display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
               <div>
-                <p style={{ color: "#7d8ca3", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 3 }}>
+                <p style={{ color: "#6E6E73", fontSize: 10, fontWeight: 700, marginBottom: 3 }}>
                   Duplicar llamado
                 </p>
-                <p style={{ color: "#e2e8f0", fontSize: 14, fontWeight: 600 }}>
+                <p style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600 }}>
                   {selectedShoot.title}
                 </p>
               </div>
               <button
                 onClick={() => { setShowDupePicker(false); setDupeDate("") }}
-                style={{ background: "none", border: "none", color: "#7d8ca3", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
+                style={{ background: "none", border: "none", color: "#6E6E73", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
               >×</button>
             </div>
 
             {/* Body */}
             <div style={{ padding: "20px 18px 16px" }}>
-              <p style={{ color: "#94a3b8", fontSize: 12, marginBottom: 10 }}>
+              <p style={{ color: "#6E6E73", fontSize: 12, marginBottom: 10 }}>
                 ¿En qué fecha quieres colocar el duplicado?
               </p>
               <input
@@ -4456,10 +4323,10 @@ function openEditVacation() {
                 style={{
                   width: "100%",
                   padding: "10px 12px",
-                  background: "rgba(15,23,42,0.6)",
-                  border: "1px solid rgba(148,163,184,0.20)",
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(0,0,0,0.14)",
                   borderRadius: 10,
-                  color: "#e2e8f0",
+                  color: "#1D1D1F",
                   fontSize: 15,
                   fontWeight: 500,
                   cursor: "pointer",
@@ -4468,7 +4335,7 @@ function openEditVacation() {
                 }}
                 onKeyDown={(e) => { if (e.key === "Enter" && dupeDate) duplicateShoot() }}
               />
-              <p style={{ color: "#6b7c93", fontSize: 11, marginTop: 8 }}>
+              <p style={{ color: "#86868B", fontSize: 11, marginTop: 8 }}>
                 Se copiará el llamado completo: equipo, recursos y todas las notas.
               </p>
             </div>
@@ -4476,7 +4343,7 @@ function openEditVacation() {
             {/* Footer */}
             <div style={{
               padding: "12px 18px",
-              borderTop: "1px solid rgba(148,163,184,0.10)",
+              borderTop: "1px solid rgba(0,0,0,0.08)",
               display: "flex", gap: 8, justifyContent: "flex-end",
             }}>
               <button
@@ -4506,41 +4373,41 @@ function openEditVacation() {
         <div
           style={{
             position: "fixed", inset: 0, zIndex: 1000002,
-            background: "rgba(2,6,23,0.80)",
+            background: "rgba(17,17,17,0.32)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "linear-gradient(160deg,#0d1b2e,#0f172a)",
-              border: "1px solid rgba(148,163,184,0.15)",
+              background: "#FFFFFF",
+              border: "1px solid rgba(0,0,0,0.11)",
               borderRadius: 16,
-              boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.13)",
               width: 340,
               overflow: "hidden",
             }}
           >
             <div style={{
               padding: "16px 18px 12px",
-              borderBottom: "1px solid rgba(148,163,184,0.10)",
+              borderBottom: "1px solid rgba(0,0,0,0.08)",
               display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
               <div>
-                <p style={{ color: "#34d399", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7, margin: 0 }}>
+                <p style={{ color: "#248A3D", fontSize: 10, fontWeight: 700, margin: 0 }}>
                   Nueva subcarpeta
                 </p>
-                <p style={{ color: "#e2e8f0", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
+                <p style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
                   Agregar a {allClients.find((c) => c.id === clientId)?.name || "cliente"}
                 </p>
               </div>
               <button
                 onClick={() => setShowAddSubfolder(false)}
-                style={{ background: "none", border: "none", color: "#7d8ca3", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
+                style={{ background: "none", border: "none", color: "#6E6E73", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
               >×</button>
             </div>
             <div style={{ padding: "20px 18px 16px" }}>
-              <p style={{ color: "#7d8ca3", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+              <p style={{ color: "#6E6E73", fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
                 Nombre de la subcarpeta
               </p>
               <input
@@ -4553,10 +4420,10 @@ function openEditVacation() {
                 style={{
                   width: "100%",
                   padding: "10px 12px",
-                  background: "rgba(15,23,42,0.6)",
-                  border: "1px solid rgba(148,163,184,0.20)",
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(0,0,0,0.14)",
                   borderRadius: 10,
-                  color: "#e2e8f0",
+                  color: "#1D1D1F",
                   fontSize: 14,
                   boxSizing: "border-box",
                   outline: "none",
@@ -4565,7 +4432,7 @@ function openEditVacation() {
             </div>
             <div style={{
               padding: "12px 18px",
-              borderTop: "1px solid rgba(148,163,184,0.10)",
+              borderTop: "1px solid rgba(0,0,0,0.08)",
               display: "flex", gap: 8, justifyContent: "flex-end",
             }}>
               <button onClick={() => setShowAddSubfolder(false)} style={formModalSecondaryButtonStyle}>
@@ -4592,41 +4459,41 @@ function openEditVacation() {
         <div
           style={{
             position: "fixed", inset: 0, zIndex: 1000002,
-            background: "rgba(2,6,23,0.80)",
+            background: "rgba(17,17,17,0.32)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "linear-gradient(160deg,#0d1b2e,#0f172a)",
-              border: "1px solid rgba(148,163,184,0.15)",
+              background: "#FFFFFF",
+              border: "1px solid rgba(0,0,0,0.11)",
               borderRadius: 16,
-              boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.13)",
               width: 340,
               overflow: "hidden",
             }}
           >
             <div style={{
               padding: "16px 18px 12px",
-              borderBottom: "1px solid rgba(148,163,184,0.10)",
+              borderBottom: "1px solid rgba(0,0,0,0.08)",
               display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
               <div>
-                <p style={{ color: "#60a5fa", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7, margin: 0 }}>
+                <p style={{ color: "#0066CC", fontSize: 10, fontWeight: 700, margin: 0 }}>
                   Nuevo proyecto
                 </p>
-                <p style={{ color: "#e2e8f0", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
+                <p style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
                   En {allSubfolders.find((s) => s.id === subfolderId)?.name || "subcarpeta"}
                 </p>
               </div>
               <button
                 onClick={() => setShowAddProject(false)}
-                style={{ background: "none", border: "none", color: "#7d8ca3", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
+                style={{ background: "none", border: "none", color: "#6E6E73", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
               >×</button>
             </div>
             <div style={{ padding: "20px 18px 16px" }}>
-              <p style={{ color: "#7d8ca3", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+              <p style={{ color: "#6E6E73", fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
                 Nombre del proyecto
               </p>
               <input
@@ -4639,10 +4506,10 @@ function openEditVacation() {
                 style={{
                   width: "100%",
                   padding: "10px 12px",
-                  background: "rgba(15,23,42,0.6)",
-                  border: "1px solid rgba(148,163,184,0.20)",
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(0,0,0,0.14)",
                   borderRadius: 10,
-                  color: "#e2e8f0",
+                  color: "#1D1D1F",
                   fontSize: 14,
                   boxSizing: "border-box",
                   outline: "none",
@@ -4651,7 +4518,7 @@ function openEditVacation() {
             </div>
             <div style={{
               padding: "12px 18px",
-              borderTop: "1px solid rgba(148,163,184,0.10)",
+              borderTop: "1px solid rgba(0,0,0,0.08)",
               display: "flex", gap: 8, justifyContent: "flex-end",
             }}>
               <button onClick={() => setShowAddProject(false)} style={formModalSecondaryButtonStyle}>
@@ -4678,17 +4545,17 @@ function openEditVacation() {
         <div
           style={{
             position: "fixed", inset: 0, zIndex: 1000002,
-            background: "rgba(2,6,23,0.80)",
+            background: "rgba(17,17,17,0.32)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "linear-gradient(160deg,#0d1b2e,#0f172a)",
-              border: "1px solid rgba(148,163,184,0.15)",
+              background: "#FFFFFF",
+              border: "1px solid rgba(0,0,0,0.11)",
               borderRadius: 16,
-              boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.13)",
               width: 340,
               overflow: "hidden",
             }}
@@ -4696,26 +4563,26 @@ function openEditVacation() {
             {/* Header */}
             <div style={{
               padding: "16px 18px 12px",
-              borderBottom: "1px solid rgba(148,163,184,0.10)",
+              borderBottom: "1px solid rgba(0,0,0,0.08)",
               display: "flex", alignItems: "center", justifyContent: "space-between",
             }}>
               <div>
-                <p style={{ color: "#a78bfa", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7, margin: 0 }}>
+                <p style={{ color: "#1D1D1F", fontSize: 10, fontWeight: 700, margin: 0 }}>
                   Nuevo cliente
                 </p>
-                <p style={{ color: "#e2e8f0", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
+                <p style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
                   Agregar al catálogo
                 </p>
               </div>
               <button
                 onClick={() => setShowAddClient(false)}
-                style={{ background: "none", border: "none", color: "#7d8ca3", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
+                style={{ background: "none", border: "none", color: "#6E6E73", fontSize: 20, cursor: "pointer", lineHeight: 1, padding: "0 2px" }}
               >×</button>
             </div>
 
             {/* Body */}
             <div style={{ padding: "20px 18px 16px" }}>
-              <p style={{ color: "#7d8ca3", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>
+              <p style={{ color: "#6E6E73", fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
                 Nombre del cliente
               </p>
               <input
@@ -4728,10 +4595,10 @@ function openEditVacation() {
                 style={{
                   width: "100%",
                   padding: "10px 12px",
-                  background: "rgba(15,23,42,0.6)",
-                  border: "1px solid rgba(148,163,184,0.20)",
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(0,0,0,0.14)",
                   borderRadius: 10,
-                  color: "#e2e8f0",
+                  color: "#1D1D1F",
                   fontSize: 14,
                   boxSizing: "border-box",
                   outline: "none",
@@ -4742,7 +4609,7 @@ function openEditVacation() {
             {/* Footer */}
             <div style={{
               padding: "12px 18px",
-              borderTop: "1px solid rgba(148,163,184,0.10)",
+              borderTop: "1px solid rgba(0,0,0,0.08)",
               display: "flex", gap: 8, justifyContent: "flex-end",
             }}>
               <button
@@ -4780,11 +4647,11 @@ function openEditVacation() {
           }}
         >
           <p style={eventTooltipTitleStyle}>{hoverTip.title}</p>
-          {hoverTip.time && <p style={eventTooltipTimeStyle}>🕑 {hoverTip.time}</p>}
+          {hoverTip.time && <p style={eventTooltipTimeStyle}>{hoverTip.time}</p>}
           {hoverTip.participants.length > 0 && (
             <div style={eventTooltipPeopleStyle}>
               <span style={eventTooltipPeopleLabelStyle}>
-                👥 {hoverTip.participants.length}
+                {hoverTip.participants.length}
               </span>
               <span style={eventTooltipPeopleNamesStyle}>
                 {hoverTip.participants.join(", ")}
@@ -4798,7 +4665,6 @@ function openEditVacation() {
     </div>
   )
 }
-
 
 function toDateInputValue(date: Date) {
   const year = date.getFullYear()
@@ -4883,28 +4749,6 @@ function shootToCalendarEventTimes(shoot: {
     start: startDate,
     end: addDaysToDateString(endDate, 1),
   }
-}
-
-function formatShootSchedule(shoot: {
-  start_time: string
-  end_time: string
-  all_day: boolean
-}) {
-  if (shoot.all_day) {
-    const { startDate, endDate } = shootToDateRange(shoot)
-    return formatVacationRange(startDate, endDate)
-  }
-
-  const startDate = datePartFromTimestamp(shoot.start_time)
-  const endDate = datePartFromTimestamp(shoot.end_time)
-  const startTime = timePartFromTimestamp(shoot.start_time)
-  const endTime = timePartFromTimestamp(shoot.end_time)
-
-  if (startDate === endDate) {
-    return `${formatVacationDate(startDate)} · ${startTime} – ${endTime}`
-  }
-
-  return `${formatVacationDate(startDate)} ${startTime} – ${formatVacationDate(endDate)} ${endTime}`
 }
 
 function selectionToDateRange(info: {
@@ -5004,9 +4848,9 @@ function buildShootWhatsAppMessage(
     : startDate.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false })
 
   const lines: string[] = [
-    "🎬 LLAMADO",
+    "LLAMADO",
     `*${shoot.title || "Sin título"}*`,
-    `📅 ${dateLabel} ·`,
+    `${dateLabel} ·`,
   ]
 
   if (shoot.horario_avanzada?.trim()) {
@@ -5018,21 +4862,21 @@ function buildShootWhatsAppMessage(
   }
 
   const clientProject = [shoot.client, shoot.project].filter(Boolean).join(" · ")
-  if (clientProject) lines.push(`🏢 ${clientProject}`)
+  if (clientProject) lines.push(`${clientProject}`)
 
   if (shoot.location?.trim()) {
-    lines.push(`📍 ${shoot.location.trim()}`)
+    lines.push(`${shoot.location.trim()}`)
   }
 
   if (shoot.address?.trim() && shoot.address.trim() !== shoot.location?.trim()) {
-    lines.push(`📌 ${shoot.address.trim()}`)
+    lines.push(`${shoot.address.trim()}`)
   }
 
   lines.push(`Estado: ${statusLabel(shoot.status)}`)
 
   if (employees.length > 0) {
     lines.push("")
-    lines.push("👥 CREW")
+    lines.push("CREW")
     for (const employee of employees) {
       lines.push(`• ${employeeDisplayName(employee)} — ${employee.puesto}`)
     }
@@ -5040,7 +4884,7 @@ function buildShootWhatsAppMessage(
 
   if (shoot.public_notes?.trim()) {
     lines.push("")
-    lines.push("📝 NOTAS")
+    lines.push("NOTAS")
     lines.push(shoot.public_notes.trim())
   }
 
@@ -5065,30 +4909,6 @@ function shareShootOnWhatsApp(message: string) {
   document.body.removeChild(link)
 }
 
-function FormModalPreviewField({
-  label,
-  value,
-  multiline = false,
-}: {
-  label: string
-  value?: string | null
-  multiline?: boolean
-}) {
-  return (
-    <div style={formModalFieldStyle}>
-      <span style={formModalLabelStyle}>{label}</span>
-      <div
-        style={{
-          ...formModalValueStyle,
-          ...(multiline ? formModalNoteValueStyle : {}),
-        }}
-      >
-        {value?.trim() || "—"}
-      </div>
-    </div>
-  )
-}
-
 function statusLabel(status: string) {
   if (status === "confirmed") return "Confirmado"
   if (status === "cancelled") return "Cancelado"
@@ -5096,48 +4916,32 @@ function statusLabel(status: string) {
   return "Tentativo"
 }
 
-function formModalStatusBadgeStyle(status: string): React.CSSProperties {
-  const color = getStatusColor(status)
-  return {
-    display: "inline-flex",
-    alignItems: "center",
-    width: "fit-content",
-    padding: "4px 8px",
-    borderRadius: 6,
-    fontSize: 12,
-    fontWeight: 600,
-    background: `${color}22`,
-    border: `1px solid ${color}44`,
-    color: "#f8fafc",
-  }
-}
-
 function roleBadgeStyle(role?: string): React.CSSProperties {
   const colors: Record<string, { bg: string; border: string; text: string }> = {
     admin: {
-      bg: "rgba(124,58,237,0.18)",
-      border: "rgba(167,139,250,0.28)",
-      text: "#ddd6fe",
+      bg: "rgba(0,0,0,0.05)",
+      border: "rgba(0,0,0,0.12)",
+      text: "#1D1D1F",
     },
     editor: {
       bg: "rgba(14,165,233,0.14)",
       border: "rgba(56,189,248,0.24)",
-      text: "#bae6fd",
+      text: "#0066CC",
     },
     editor_premium: {
       bg: "rgba(236,72,153,0.14)",
       border: "rgba(236,72,153,0.28)",
-      text: "#fbcfe8",
+      text: "#C93F5D",
     },
     finanzas: {
       bg: "rgba(245,158,11,0.14)",
       border: "rgba(245,158,11,0.28)",
-      text: "#fde68a",
+      text: "#8A5B00",
     },
     viewer: {
-      bg: "rgba(148,163,184,0.12)",
-      border: "rgba(148,163,184,0.22)",
-      text: "#cbd5e1",
+      bg: "rgba(0,0,0,0.05)",
+      border: "rgba(0,0,0,0.15)",
+      text: "#3A3A3C",
     },
   }
 
@@ -5167,35 +4971,19 @@ function Detail({ label, value }: { label: string; value: string }) {
   )
 }
 
-function statusEmoji(status: string) {
-  if (status === "confirmed") return "✅"
-  if (status === "cancelled") return "❌"
-  if (status === "wrap") return "🏁"
-  return "🟡"
-}
+// Colores que se guardan en la base según el estatus. Son los mismos que usa
+// producción: el calendario no los pinta, dibuja el estatus con su propio estilo.
 function getStatusColor(status: string) {
   if (status === "confirmed") return "#16a34a"
-
   if (status === "cancelled") return "#dc2626"
-
   if (status === "wrap") return "#64748b"
-
   return "#eab308"
 }
 
 const appShellStyle: React.CSSProperties = {
   display: "flex",
   minHeight: "100vh",
-  height: "auto",
-  overflow: "visible",
-  background: "transparent",
-  color: "#f8fafc",
-}
-
-const appShellMobileStyle: React.CSSProperties = {
-  height: "auto",
-  minHeight: "100vh",
-  overflow: "visible",
+  color: "#1D1D1F",
 }
 
 const mainStyle: React.CSSProperties = {
@@ -5203,119 +4991,105 @@ const mainStyle: React.CSSProperties = {
   minWidth: 0,
   display: "flex",
   flexDirection: "column",
-  overflow: "visible",
+  paddingLeft: 4,
+  fontSize: 13,
 }
 
-const mainMobileStyle: React.CSSProperties = {
-  overflow: "visible",
-  minHeight: "auto",
-}
-
-const pageContainerStyle: React.CSSProperties = {
-  maxWidth: 1180,
-  margin: "0 auto",
-  width: "100%",
+const toolbarStyle: React.CSSProperties = {
   display: "flex",
-  flexDirection: "column",
-  overflow: "visible",
-}
-
-const pageContainerMobileStyle: React.CSSProperties = {
-  flex: "none",
-  minHeight: "auto",
-  overflow: "visible",
-}
-
-const pageHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
   alignItems: "center",
-  gap: 12,
-  marginBottom: 8,
   flexWrap: "wrap",
-  flexShrink: 0,
+  gap: 8,
+  padding: "30px 20px 12px 22px",
 }
 
-const pageTitleStyle: React.CSSProperties = {
+const calTitleStyle: React.CSSProperties = {
   margin: 0,
-  lineHeight: 1.1,
-  letterSpacing: -0.5,
-  color: "#f8fafc",
-  fontSize: 22,
+  fontSize: 26,
+  letterSpacing: "-0.022em",
+  lineHeight: 1,
+  whiteSpace: "nowrap",
 }
 
-const pageSubtitleStyle: React.CSSProperties = {
-  margin: "3px 0 0",
-  color: "#7d8ca3",
-  fontSize: 12,
-}
-
-const filtersToolbarStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 6,
+const filtersStyle: React.CSSProperties = {
+  display: "flex",
   alignItems: "center",
-  padding: "6px 8px",
-  marginBottom: 8,
-  borderRadius: 12,
-  background: "rgba(15, 23, 42, 0.72)",
-  border: "1px solid rgba(148,163,184,0.14)",
-  boxShadow: "0 12px 40px rgba(0,0,0,0.16)",
-  flexShrink: 0,
+  flexWrap: "wrap",
+  gap: 4,
+  padding: "8px 20px 12px 18px",
 }
 
-const compactFilterSelectStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "6px 8px",
-  border: "1px solid rgba(148,163,184,0.14)",
-  borderRadius: 8,
-  background: "rgba(2,6,23,0.55)",
-  color: "#f8fafc",
-  outline: "none",
-  fontSize: 12,
-  lineHeight: 1.2,
-  minWidth: 0,
+const stackedMonthTitleStyle: React.CSSProperties = {
+  margin: "0 0 14px",
+  padding: "34px 22px 0",
+  fontSize: 22,
+  fontWeight: 700,
+  letterSpacing: "-0.022em",
 }
 
-const calendarPanelStyle: React.CSSProperties = {
-  background: "rgba(15, 23, 42, 0.72)",
-  border: "1px solid rgba(148,163,184,0.14)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
-  backdropFilter: "blur(16px)",
-  borderRadius: 16,
-  padding: "10px 12px 12px",
-  display: "flex",
-  flexDirection: "column",
-  overflow: "visible",
+// ── Panel de detalle ────────────────────────────────────────────────────────
+const tagGrisStyle: React.CSSProperties = {
+  background: "rgba(118,118,128,0.075)",
+  color: "#6E6E73",
+  fontWeight: 500,
 }
 
-const calendarPanelMobileStyle: React.CSSProperties = {
-  flex: "none",
-  minHeight: "auto",
-  overflow: "visible",
+const tarjetaLugarStyle: React.CSSProperties = {
+  borderRadius: 14,
+  overflow: "hidden",
+  background: "#F5F5F7",
 }
 
-const calendarPanelHeaderStyle: React.CSSProperties = {
-  marginBottom: 8,
-  flexShrink: 0,
-}
-
-const calendarShellStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  overflow: "visible",
-  minHeight: "auto",
-}
-
-const calendarShellMobileStyle: React.CSSProperties = {
-  flex: "none",
-  minHeight: "auto",
-  overflow: "visible",
-}
-
-const panelHintStyle: React.CSSProperties = {
+const lugarNombreStyle: React.CSSProperties = {
   margin: 0,
-  color: "#7d8ca3",
-  fontSize: 11,
+  fontSize: 13.5,
+  fontWeight: 600,
+}
+
+const lugarDetalleStyle: React.CSSProperties = {
+  margin: "1px 0 0",
+  color: "#6E6E73",
+  fontSize: 12.5,
+}
+
+const accionesStyle: React.CSSProperties = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 6,
+  marginTop: 10,
+}
+
+const accionStyle: React.CSSProperties = {
+  height: 26,
+  padding: "0 11px",
+  fontSize: 12.5,
+}
+
+const accionIconoStyle: React.CSSProperties = {
+  display: "inline-flex",
+  color: "#0071E3",
+}
+
+const notaStyle: React.CSSProperties = {
+  padding: "10px 14px 12px",
+  borderRadius: 14,
+  background: "#F5F5F7",
+  lineHeight: 1.45,
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
+}
+
+const sheetTitleStyle: React.CSSProperties = {
+  margin: "20px 14px 8px",
+  fontSize: 13,
+  color: "#6E6E73",
+}
+
+const sheetListStyle: React.CSSProperties = {
+  display: "grid",
+  borderRadius: 14,
+  overflow: "hidden",
+  background: "#F5F5F7",
 }
 
 // ── Tooltip de escritorio al pasar el mouse sobre un evento ──────────────────
@@ -5325,9 +5099,9 @@ const eventTooltipStyle: React.CSSProperties = {
   maxWidth: 280,
   padding: "10px 12px",
   borderRadius: 10,
-  background: "rgba(15, 23, 42, 0.97)",
-  border: "1px solid rgba(148,163,184,0.22)",
-  boxShadow: "0 14px 40px rgba(0,0,0,0.45)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.15)",
+  boxShadow: "0 14px 40px rgba(0,0,0,0.1)",
   backdropFilter: "blur(8px)",
   pointerEvents: "none",
   animation: "modal-overlay-in 0.12s ease-out both",
@@ -5335,7 +5109,7 @@ const eventTooltipStyle: React.CSSProperties = {
 
 const eventTooltipTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#f8fafc",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 700,
   lineHeight: 1.3,
@@ -5343,7 +5117,7 @@ const eventTooltipTitleStyle: React.CSSProperties = {
 
 const eventTooltipTimeStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#cbd5e1",
+  color: "#3A3A3C",
   fontSize: 12,
   fontWeight: 500,
 }
@@ -5351,142 +5125,29 @@ const eventTooltipTimeStyle: React.CSSProperties = {
 const eventTooltipPeopleStyle: React.CSSProperties = {
   marginTop: 6,
   paddingTop: 6,
-  borderTop: "1px solid rgba(148,163,184,0.16)",
+  borderTop: "1px solid rgba(0,0,0,0.12)",
   display: "flex",
   gap: 6,
 }
 
 const eventTooltipPeopleLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 700,
   flexShrink: 0,
 }
 
 const eventTooltipPeopleNamesStyle: React.CSSProperties = {
-  color: "#e2e8f0",
+  color: "#1D1D1F",
   fontSize: 11.5,
   fontWeight: 500,
   lineHeight: 1.35,
 }
 
-// ── Lista de eventos del día (vista móvil estilo iPhone) ────────────────────
-const mobileDayListStyle: React.CSSProperties = {
-  marginTop: 14,
-  paddingTop: 14,
-  borderTop: "1px solid rgba(148,163,184,0.14)",
-}
-
-const mobileDayListHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 10,
-  marginBottom: 8,
-}
-
-const mobileDayListDateStyle: React.CSSProperties = {
-  color: "#e2e8f0",
-  fontSize: 14,
-  fontWeight: 700,
-  textTransform: "capitalize",
-}
-
-const mobileDayAddBtnStyle: React.CSSProperties = {
-  padding: "5px 12px",
-  borderRadius: 999,
-  border: "1px solid rgba(167,139,250,0.35)",
-  background: "rgba(124,58,237,0.15)",
-  color: "#a78bfa",
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: "pointer",
-  flexShrink: 0,
-}
-
-const mobileDayEmptyStyle: React.CSSProperties = {
-  margin: "6px 0 4px",
-  color: "#7d8ca3",
-  fontSize: 13,
-}
-
-const mobileDayEventRowStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  width: "100%",
-  padding: "9px 6px",
-  background: "transparent",
-  border: "none",
-  borderBottom: "1px solid rgba(148,163,184,0.08)",
-  cursor: "pointer",
-  textAlign: "left",
-}
-
-const mobileDayEventBarStyle: React.CSSProperties = {
-  width: 4,
-  alignSelf: "stretch",
-  minHeight: 30,
-  borderRadius: 4,
-  flexShrink: 0,
-}
-
-const mobileDayEventTitleStyle: React.CSSProperties = {
-  flex: 1,
-  color: "#e2e8f0",
-  fontSize: 14,
-  fontWeight: 600,
-  lineHeight: 1.3,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-}
-
-const mobileDayEventTimeStyle: React.CSSProperties = {
-  color: "#94a3b8",
-  fontSize: 12,
-  fontWeight: 500,
-  whiteSpace: "nowrap",
-  flexShrink: 0,
-}
-
-const ghostButtonStyle: React.CSSProperties = {
-  padding: "6px 10px",
-  background: "transparent",
-  color: "#94a3b8",
-  border: "1px solid rgba(148,163,184,0.16)",
-  borderRadius: 8,
-  cursor: "pointer",
-  fontWeight: 500,
-  fontSize: 12,
-  whiteSpace: "nowrap",
-  height: 32,
-}
-
-// Corte entre un mes y el siguiente en la vista apilada: línea separadora + aire
-const stackedMonthBlockStyle: React.CSSProperties = {
-  marginTop: 34,
-  paddingTop: 28,
-  borderTop: "2px solid rgba(167,139,250,0.22)",
-}
-
-// Banda del mes, en el mismo idioma visual que las cabeceras de sección de Matriz
-const stackedMonthTitleStyle: React.CSSProperties = {
-  margin: "0 0 14px",
-  padding: "10px 16px",
-  background: "linear-gradient(90deg, rgba(124,58,237,0.32), rgba(30,58,138,0.12), transparent)",
-  borderLeft: "3px solid #a78bfa",
-  borderRadius: 8,
-  color: "#ede9fe",
-  fontSize: 14,
-  fontWeight: 700,
-  textTransform: "uppercase",
-  letterSpacing: 1.8,
-}
-
 const overlayStyle: React.CSSProperties = {
   position: "fixed",
   inset: 0,
-  background: "rgba(0,0,0,0.72)",
+  background: "rgba(17,17,17,0.32)",
   zIndex: 999999,
   display: "flex",
   alignItems: "center",
@@ -5496,7 +5157,7 @@ const overlayStyle: React.CSSProperties = {
 
 const peekOverlayStyle: React.CSSProperties = {
   ...overlayStyle,
-  background: "rgba(0,0,0,0.16)",
+  background: "#FFFFFF",
   pointerEvents: "none",
 }
 
@@ -5504,12 +5165,12 @@ const modalStyle: React.CSSProperties = {
   maxWidth: "calc(100vw - 32px)",
   maxHeight: "92vh",
   overflowY: "auto",
-  background: "linear-gradient(180deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98))",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   borderRadius: 24,
   padding: 24,
-  border: "1px solid rgba(148,163,184,0.18)",
-  boxShadow: "0 30px 120px rgba(0,0,0,0.62)",
+  border: "1px solid rgba(0,0,0,0.13)",
+  boxShadow: "0 30px 120px rgba(0,0,0,0.14)",
 }
 
 const modalHeaderStyle: React.CSSProperties = {
@@ -5529,31 +5190,29 @@ const modalTitleStyle: React.CSSProperties = {
 const iconButtonStyle: React.CSSProperties = {
   width: 40,
   height: 40,
-  borderRadius: 14,
-  border: "1px solid rgba(255,255,255,0.14)",
-  background: "rgba(255,255,255,0.08)",
-  color: "white",
+  borderRadius: 999,
+  border: "1px solid rgba(0,0,0,0.14)",
+  background: "#F5F5F7",
+  color: "#1D1D1F",
   fontSize: 24,
   cursor: "pointer",
 }
 
 const sectionTitleStyle: React.CSSProperties = {
   margin: "24px 0 8px",
-  color: "#c4b5fd",
+  color: "#3A3A3C",
   fontSize: 13,
   fontWeight: 800,
-  textTransform: "uppercase",
-  letterSpacing: 1,
 }
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: 13,
   marginTop: 8,
-  border: "1px solid rgba(148,163,184,0.28)",
+  border: "1px solid rgba(0,0,0,0.19)",
   borderRadius: 12,
-  background: "rgba(15,23,42,0.88)",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   outline: "none",
 }
 
@@ -5565,7 +5224,7 @@ const textareaStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = {
   display: "block",
   marginTop: 14,
-  color: "#cbd5e1",
+  color: "#3A3A3C",
   fontSize: 13,
 }
 
@@ -5573,8 +5232,8 @@ const checkRowStyle: React.CSSProperties = {
   marginTop: 18,
   padding: 12,
   borderRadius: 14,
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
 }
 
 const stickyActionsStyle: React.CSSProperties = {
@@ -5582,31 +5241,30 @@ const stickyActionsStyle: React.CSSProperties = {
   bottom: -24,
   margin: "24px -24px -24px",
   padding: 18,
-  background: "linear-gradient(180deg, rgba(2,6,23,0.80), rgba(2,6,23,0.98))",
-  borderTop: "1px solid rgba(148,163,184,0.16)",
+  background: "#FFFFFF",
+  borderTop: "1px solid rgba(0,0,0,0.12)",
 }
 
 const primaryButton: React.CSSProperties = {
   marginTop: 0,
   width: "100%",
   padding: 14,
-  background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
-  color: "white",
+  background: "#0071E3",
+  color: "#FFFFFF",
   border: "none",
-  borderRadius: 14,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 800,
-  boxShadow: "0 16px 40px rgba(124,58,237,0.28)",
 }
 
 const secondaryButton: React.CSSProperties = {
   marginTop: 10,
   width: "100%",
   padding: 13,
-  background: "rgba(255,255,255,0.08)",
-  color: "#f8fafc",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: 14,
+  background: "#F5F5F7",
+  color: "#1D1D1F",
+  border: "1px solid rgba(0,0,0,0.14)",
+  borderRadius: 999,
   cursor: "pointer",
 }
 
@@ -5619,28 +5277,28 @@ const detailGridStyle: React.CSSProperties = {
 const detailCardStyle: React.CSSProperties = {
   borderRadius: 16,
   padding: 12,
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
 }
 
 const detailLabelStyle: React.CSSProperties = {
   margin: 0,
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
 const detailValueStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#f8fafc",
+  color: "#1D1D1F",
   fontWeight: 700,
 }
 
 const noteBoxStyle: React.CSSProperties = {
   padding: 12,
   borderRadius: 14,
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  color: "#cbd5e1",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
+  color: "#3A3A3C",
 }
 
 const resourceListStyle: React.CSSProperties = {
@@ -5654,9 +5312,9 @@ const resourceListStyle: React.CSSProperties = {
 const resourcePillStyle: React.CSSProperties = {
   padding: "8px 10px",
   borderRadius: 999,
-  background: "rgba(124,58,237,0.24)",
-  border: "1px solid rgba(167,139,250,0.24)",
-  color: "#ddd6fe",
+  background: "rgba(0,0,0,0.08)",
+  border: "1px solid rgba(0,0,0,0.12)",
+  color: "#1D1D1F",
 }
 
 const formModalStyle: React.CSSProperties = {
@@ -5664,10 +5322,10 @@ const formModalStyle: React.CSSProperties = {
   flexDirection: "column",
   maxWidth: "calc(100vw - 28px)",
   overflow: "hidden",
-  background: "rgba(15, 23, 42, 0.96)",
-  color: "#f8fafc",
-  border: "1px solid rgba(148,163,184,0.14)",
-  boxShadow: "0 24px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04) inset",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
+  border: "1px solid rgba(0,0,0,0.1)",
+  boxShadow: "0 24px 80px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0) inset",
   backdropFilter: "blur(20px)",
 }
 
@@ -5677,7 +5335,7 @@ const formModalHeaderStyle: React.CSSProperties = {
   alignItems: "flex-start",
   gap: 12,
   padding: "14px 16px 12px",
-  borderBottom: "1px solid rgba(148,163,184,0.10)",
+  borderBottom: "1px solid rgba(0,0,0,0.08)",
 }
 
 const formModalTitleStyle: React.CSSProperties = {
@@ -5690,18 +5348,18 @@ const formModalTitleStyle: React.CSSProperties = {
 
 const formModalMetaStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
 const formModalCloseStyle: React.CSSProperties = {
   width: 28,
   height: 28,
-  borderRadius: 8,
-  border: "1px solid rgba(255,255,255,0.08)",
-  background: "rgba(255,255,255,0.04)",
-  color: "#94a3b8",
-  fontSize: 18,
+  borderRadius: 14,
+  border: "none",
+  background: "rgba(118,118,128,0.12)",
+  color: "#3A3A3C",
+  fontSize: 17,
   lineHeight: 1,
   cursor: "pointer",
   flexShrink: 0,
@@ -5732,11 +5390,9 @@ const formModalColumnStyle: React.CSSProperties = {
 
 const formModalSectionLabelStyle: React.CSSProperties = {
   margin: "0 0 2px",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: 0.6,
 }
 
 const formModalFieldStyle: React.CSSProperties = {
@@ -5747,7 +5403,7 @@ const formModalFieldStyle: React.CSSProperties = {
 
 const formModalLabelStyle: React.CSSProperties = {
   margin: 0,
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -5761,10 +5417,10 @@ const formModalRowStyle: React.CSSProperties = {
 const formModalInputStyle: React.CSSProperties = {
   width: "100%",
   padding: "7px 10px",
-  border: "1px solid rgba(148,163,184,0.14)",
+  border: "1px solid rgba(0,0,0,0.1)",
   borderRadius: 8,
-  background: "rgba(2,6,23,0.55)",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -5775,7 +5431,7 @@ const formModalSelectStyle: React.CSSProperties = {
   appearance: "none",
   WebkitAppearance: "none",
   backgroundImage:
-    "linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%)",
+    "linear-gradient(45deg, transparent 50%, #6E6E73 50%), linear-gradient(135deg, #6E6E73 50%, transparent 50%)",
   backgroundPosition: "calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px)",
   backgroundSize: "5px 5px, 5px 5px",
   backgroundRepeat: "no-repeat",
@@ -5784,13 +5440,13 @@ const formModalSelectStyle: React.CSSProperties = {
 
 const formModalHintStyle: React.CSSProperties = {
   margin: "0 0 4px",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 12,
   lineHeight: 1.45,
 }
 
 const formModalLinkStyle: React.CSSProperties = {
-  color: "#a78bfa",
+  color: "#1D1D1F",
   textDecoration: "none",
   fontWeight: 600,
 }
@@ -5814,7 +5470,7 @@ const formModalInlineCheckStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 6,
-  color: "#cbd5e1",
+  color: "#3A3A3C",
   fontSize: 12,
   cursor: "pointer",
   minHeight: 32,
@@ -5825,14 +5481,14 @@ const formModalColorInputStyle: React.CSSProperties = {
   height: 32,
   padding: 2,
   borderRadius: 8,
-  border: "1px solid rgba(148,163,184,0.14)",
-  background: "rgba(2,6,23,0.55)",
+  border: "1px solid rgba(0,0,0,0.1)",
+  background: "#FFFFFF",
   cursor: "pointer",
 }
 
 const formModalNotesBlockStyle: React.CSSProperties = {
   paddingTop: 12,
-  borderTop: "1px solid rgba(148,163,184,0.08)",
+  borderTop: "1px solid rgba(0,0,0,0.07)",
 }
 
 const formModalNotesGridStyle: React.CSSProperties = {
@@ -5849,154 +5505,59 @@ const formModalFooterStyle: React.CSSProperties = {
   flexWrap: "wrap",
   gap: 8,
   padding: "12px 16px",
-  borderTop: "1px solid rgba(148,163,184,0.10)",
-  background: "rgba(2,6,23,0.72)",
+  borderTop: "1px solid rgba(0,0,0,0.08)",
+  background: "#FFFFFF",
 }
 
 const formModalPrimaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "linear-gradient(135deg, #7c3aed, #6366f1)",
-  color: "white",
+  background: "#0071E3",
+  color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(124,58,237,0.22)",
 }
 
 const formModalSecondaryButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#94a3b8",
-  border: "1px solid rgba(148,163,184,0.16)",
-  borderRadius: 8,
+  color: "#6E6E73",
+  border: "1px solid rgba(0,0,0,0.12)",
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,
-}
-
-const formModalWhatsAppButtonStyle: React.CSSProperties = {
-  padding: "8px 14px",
-  background: "rgba(37, 211, 102, 0.14)",
-  color: "#bbf7d0",
-  border: "1px solid rgba(37, 211, 102, 0.28)",
-  borderRadius: 8,
-  cursor: "pointer",
-  fontWeight: 600,
-  fontSize: 13,
-}
-
-const formModalDuplicateButtonStyle: React.CSSProperties = {
-  padding: "8px 14px",
-  background: "rgba(56,189,248,0.10)",
-  color: "#7dd3fc",
-  border: "1px solid rgba(56,189,248,0.25)",
-  borderRadius: 8,
-  cursor: "pointer",
-  fontWeight: 600,
-  fontSize: 13,
-}
-
-const formModalValueStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "7px 10px",
-  border: "1px solid rgba(148,163,184,0.10)",
-  borderRadius: 8,
-  background: "rgba(2,6,23,0.35)",
-  color: "#e2e8f0",
-  fontSize: 13,
-  lineHeight: 1.35,
-  minHeight: 32,
-  display: "flex",
-  alignItems: "center",
-  wordBreak: "break-word",
-}
-
-const formModalNoteValueStyle: React.CSSProperties = {
-  minHeight: 56,
-  alignItems: "flex-start",
-  whiteSpace: "pre-wrap",
-}
-
-const formModalPillGridStyle: React.CSSProperties = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 6,
-}
-
-const formModalPillStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "4px 8px",
-  borderRadius: 6,
-  background: "rgba(124,58,237,0.16)",
-  border: "1px solid rgba(167,139,250,0.22)",
-  color: "#f8fafc",
-  fontSize: 12,
-  fontWeight: 600,
-}
-
-const formModalPillMetaStyle: React.CSSProperties = {
-  color: "#a78bfa",
-  fontWeight: 500,
-}
-
-const formModalVacationPillStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "4px 8px",
-  borderRadius: 6,
-  background: "rgba(147,51,234,0.18)",
-  border: "1px solid rgba(167,139,250,0.28)",
-  color: "#f8fafc",
-  fontSize: 12,
-  fontWeight: 600,
 }
 
 const entryModeSwitchWrapStyle: React.CSSProperties = {
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
-  gap: 8,
-  padding: 4,
-  borderRadius: 10,
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(148,163,184,0.12)",
+  padding: 2,
+  borderRadius: 9,
+  background: "rgba(118,118,128,0.12)",
   marginBottom: 14,
 }
 
 const entryModeSwitchButtonStyle: React.CSSProperties = {
   flex: "1 1 auto",
   whiteSpace: "nowrap",
-  padding: "8px 12px",
-  borderRadius: 8,
-  border: "1px solid transparent",
+  height: 28,
+  padding: "0 12px",
+  borderRadius: 7,
+  border: "none",
   background: "transparent",
-  color: "#94a3b8",
+  color: "#1D1D1F",
   fontSize: 13,
-  fontWeight: 600,
+  fontWeight: 400,
   cursor: "pointer",
 }
 
 const entryModeSwitchActiveStyle: React.CSSProperties = {
-  background: "rgba(124,58,237,0.18)",
-  border: "1px solid rgba(167,139,250,0.24)",
-  color: "#f8fafc",
-  boxShadow: "inset 0 0 0 1px rgba(167,139,250,0.08)",
-}
-
-const formModalDangerButtonStyle: React.CSSProperties = {
-  padding: "8px 14px",
-  background: "linear-gradient(135deg, #dc2626, #991b1b)",
-  color: "white",
-  border: "none",
-  borderRadius: 8,
-  cursor: "pointer",
+  background: "#FFFFFF",
   fontWeight: 600,
-  fontSize: 13,
-  boxShadow: "0 8px 24px rgba(220,38,38,0.22)",
+  boxShadow: "0 0.5px 1.5px rgba(0,0,0,0.14), 0 0 0 0.5px rgba(0,0,0,0.04)",
 }
 
 const compactModalStyle: React.CSSProperties = {
@@ -6004,10 +5565,10 @@ const compactModalStyle: React.CSSProperties = {
   maxHeight: "92vh",
   overflowY: "auto",
   background:
-    "linear-gradient(180deg, rgba(15,23,42,0.98), rgba(2,6,23,0.98))",
-  color: "#f8fafc",
-  border: "1px solid rgba(148,163,184,0.18)",
-  boxShadow: "0 40px 140px rgba(0,0,0,0.7)",
+    "#FFFFFF",
+  color: "#1D1D1F",
+  border: "1px solid rgba(0,0,0,0.13)",
+  boxShadow: "0 40px 140px rgba(0,0,0,0.14)",
   backdropFilter: "blur(24px)",
   padding: 18,
 }
@@ -6019,7 +5580,7 @@ const compactHeaderStyle: React.CSSProperties = {
   alignItems: "flex-start",
   paddingBottom: 14,
   marginBottom: 14,
-  borderBottom: "1px solid rgba(148,163,184,0.14)",
+  borderBottom: "1px solid rgba(0,0,0,0.1)",
 }
 
 const compactTitleStyle: React.CSSProperties = {
@@ -6031,17 +5592,17 @@ const compactTitleStyle: React.CSSProperties = {
 
 const compactMutedStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
 const compactCloseButtonStyle: React.CSSProperties = {
   width: 36,
   height: 36,
-  borderRadius: 12,
-  border: "1px solid rgba(255,255,255,0.12)",
-  background: "rgba(255,255,255,0.07)",
-  color: "white",
+  borderRadius: 999,
+  border: "1px solid rgba(0,0,0,0.14)",
+  background: "#F5F5F7",
+  color: "#1D1D1F",
   fontSize: 22,
   cursor: "pointer",
 }
@@ -6058,22 +5619,19 @@ const compactGridStyle: React.CSSProperties = {
 }
 
 const compactCardStyle: React.CSSProperties = {
-  background: "rgba(255,255,255,0.045)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 18,
   padding: 14,
-  boxShadow: "0 18px 50px rgba(0,0,0,0.18)",
 }
 
 const compactSectionHeaderStyle: React.CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
-  color: "#c4b5fd",
+  color: "#3A3A3C",
   fontSize: 12,
   fontWeight: 800,
-  textTransform: "uppercase",
-  letterSpacing: 1.2,
   marginBottom: 10,
 }
 
@@ -6081,10 +5639,10 @@ const compactInputStyle: React.CSSProperties = {
   width: "100%",
   padding: "11px 12px",
   marginTop: 0,
-  border: "1px solid rgba(148,163,184,0.18)",
+  border: "1px solid rgba(0,0,0,0.13)",
   borderRadius: 14,
-  background: "rgba(2,6,23,0.62)",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 14,
 }
@@ -6103,19 +5661,17 @@ const compactCheckStyle: React.CSSProperties = {
   marginTop: 10,
   padding: "10px 12px",
   borderRadius: 14,
-  background: "rgba(255,255,255,0.045)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  color: "#cbd5e1",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
+  color: "#3A3A3C",
   fontSize: 13,
 }
 
 const compactFieldLabelStyle: React.CSSProperties = {
   margin: "10px 0 6px",
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 12,
   fontWeight: 700,
-  textTransform: "uppercase",
-  letterSpacing: 0.8,
 }
 
 const compactFooterStyle: React.CSSProperties = {
@@ -6126,30 +5682,29 @@ const compactFooterStyle: React.CSSProperties = {
   display: "grid",
   gap: 10,
   background:
-    "linear-gradient(180deg, rgba(2,6,23,0.72), rgba(2,6,23,0.98))",
-  borderTop: "1px solid rgba(148,163,184,0.14)",
+    "#FFFFFF",
+  borderTop: "1px solid rgba(0,0,0,0.1)",
   backdropFilter: "blur(18px)",
 }
 
 const compactPrimaryButtonStyle: React.CSSProperties = {
   width: "100%",
   padding: 13,
-  background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
-  color: "white",
+  background: "#0071E3",
+  color: "#FFFFFF",
   border: "none",
   borderRadius: 16,
   cursor: "pointer",
   fontWeight: 800,
   fontSize: 14,
-  boxShadow: "0 16px 40px rgba(124,58,237,0.28)",
 }
 
 const compactSecondaryButtonStyle: React.CSSProperties = {
   width: "100%",
   padding: 12,
-  background: "rgba(255,255,255,0.08)",
-  color: "#f8fafc",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "#F5F5F7",
+  color: "#1D1D1F",
+  border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 16,
   cursor: "pointer",
   fontWeight: 700,
@@ -6165,8 +5720,8 @@ const compactProducerCardStyle: React.CSSProperties = {
   borderRadius: 20,
   padding: 16,
   background:
-    "linear-gradient(135deg, rgba(124,58,237,0.22), rgba(14,165,233,0.12))",
-  border: "1px solid rgba(167,139,250,0.24)",
+    "rgba(0,0,0,0.05)",
+  border: "1px solid rgba(0,0,0,0.12)",
 }
 
 const compactProducerNameStyle: React.CSSProperties = {
@@ -6201,8 +5756,8 @@ const compactMiniGridStyle: React.CSSProperties = {
 const compactDetailCardStyle: React.CSSProperties = {
   borderRadius: 16,
   padding: 12,
-  background: "rgba(255,255,255,0.045)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
   display: "grid",
   gap: 5,
 }
@@ -6216,8 +5771,8 @@ const compactResourceGridStyle: React.CSSProperties = {
 const compactResourceCardStyle: React.CSSProperties = {
   borderRadius: 16,
   padding: 12,
-  background: "rgba(124,58,237,0.16)",
-  border: "1px solid rgba(167,139,250,0.22)",
+  background: "rgba(0,0,0,0.05)",
+  border: "1px solid rgba(0,0,0,0.12)",
   display: "grid",
   gap: 4,
 }
@@ -6230,21 +5785,7 @@ const compactNotesGridStyle: React.CSSProperties = {
 const compactNoteStyle: React.CSSProperties = {
   borderRadius: 16,
   padding: 12,
-  background: "rgba(255,255,255,0.045)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
 }
 
-const importIcsBtnStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "6px 13px",
-  borderRadius: 9,
-  border: "1px solid rgba(8,145,178,0.35)",
-  background: "rgba(8,145,178,0.10)",
-  color: "#67e8f9",
-  fontSize: 12,
-  fontWeight: 600,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-}

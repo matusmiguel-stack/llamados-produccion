@@ -1,19 +1,48 @@
 @import "tailwindcss";
 
+/* ── Tema ──────────────────────────────────────────────────────────────────
+   Estilo Mac: ventana blanca, barra lateral clara y flotante, letra del sistema
+   de Apple, azul para acciones y rojo para "hoy". Los colores de cada pantalla
+   siguen escritos en línea; estos tokens son la referencia para lo nuevo. */
+:root {
+  --accent: #0071E3;
+  --accent-tint: #E6F0FC;
+  --red: #FF3B30;
+  --label: #1D1D1F;
+  --label-2: #6E6E73;
+  --label-3: #A1A1A6;
+  --sep: rgba(0, 0, 0, 0.085);
+  --sep-2: rgba(0, 0, 0, 0.055);
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-2: rgba(118, 118, 128, 0.075);
+  --window: #FFFFFF;
+  --group: #F5F5F7;
+  --side: #F1F1F4;
+
+  /* Letra del sistema: San Francisco en Mac y iPhone, Segoe en Windows. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  /* Dinero, horas y códigos usan la misma letra con cifras tabulares */
+  --font-mono: var(--font-sans);
+  --font-display: var(--font-sans);
+}
+
 html,
 body {
   margin: 0;
   min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  background:
-    radial-gradient(circle at top left, rgba(124, 58, 237, 0.18), transparent 32%),
-    radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 28%),
-    #05070d;
-  color: #f8fafc;
-  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: var(--window);
+  color: var(--label);
+  font-family: var(--font-sans);
+  letter-spacing: -0.003em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* clip (y no hidden) recorta lo que se salga de lado sin volver a html/body un
+   contenedor con scroll propio: así la barra lateral puede quedarse fija. */
+html,
+body {
+  overflow-x: clip;
 }
 
 * {
@@ -26,24 +55,20 @@ textarea,
 select,
 button {
   font-family: inherit;
+  letter-spacing: inherit;
 }
 
-/* Dinero, horas y códigos RS: mono real con dígitos de ancho fijo, para que
-   las columnas alineen. Sustituye al `monospace` genérico (Courier en Windows). */
+/* Dinero, horas y códigos RS: cifras de ancho fijo para que las columnas alineen. */
 .tabular,
 [data-num] {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Títulos de página: recogen la voz cursiva del wordmark de Retro. Solo en
-   los <h1>, nunca en tablas ni formularios. Peso 500 para que la Bodoni no se
-   afine sobre el fondo oscuro. Los estilos inline siguen mandando el tamaño. */
+/* Títulos de página. Los estilos inline siguen mandando el tamaño. */
 h1 {
-  font-family: var(--font-display), Georgia, serif;
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-style: normal;
+  font-weight: 700 !important;
+  letter-spacing: -0.022em;
 }
 
 /* ── Foco visible ───────────────────────────────────────────────────────────
@@ -52,9 +77,8 @@ h1 {
    teclado sin tocar esas 55 líneas. Solo aplica a :focus-visible, así que
    el clic con mouse no dibuja el anillo. */
 :focus-visible {
-  outline: 2px solid #a78bfa !important;
-  outline-offset: 2px !important;
-  border-radius: 4px;
+  outline: 3px solid rgba(0, 113, 227, 0.45) !important;
+  outline-offset: 1px !important;
 }
 
 input,
@@ -62,6 +86,11 @@ textarea,
 select,
 button {
   font-size: 16px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #A1A1A6;
 }
 
 /* Ocultar flechas de inputs numéricos */
@@ -75,6 +104,10 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* ── Calendario (FullCalendar) ─────────────────────────────────────────────
+   Rejilla abierta, sin caja: solo líneas finas. Número del día a la derecha y
+   hoy en círculo rojo. Los eventos son cápsulas de 20px. Estas reglas también
+   las usan Post producción y Diseño. */
 .calendar-shell {
   display: flex;
   flex-direction: column;
@@ -86,14 +119,12 @@ input[type="number"] {
   flex: none;
   min-height: auto;
   background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  color: #e2e8f0;
-  /* La vista de meses apilados pinta estas variables sobre la cuadrícula; por
-     defecto son blancas y rompen el tema oscuro. */
+  color: var(--label);
   --fc-page-bg-color: transparent;
-  --fc-neutral-bg-color: rgba(255, 255, 255, 0.02);
+  --fc-neutral-bg-color: transparent;
+  --fc-border-color: var(--sep-2);
+  --fc-today-bg-color: transparent;
+  --fc-now-indicator-color: var(--red);
 }
 
 .calendar-shell .fc-view-harness {
@@ -108,307 +139,407 @@ input[type="number"] {
   height: auto !important;
 }
 
-.calendar-shell .fc-dayGridMonth-view .fc-scrollgrid {
-  overflow: visible;
-}
-
-/* Botón "months" activo (es un customButton, FullCalendar no le pone la clase) */
-.calendar-shell-stacked .fc-stackMonths-button {
-  background: rgba(124, 58, 237, 0.85) !important;
-  border-color: rgba(124, 58, 237, 0.9) !important;
-  color: #fff !important;
-}
-
 .calendar-shell .fc-daygrid-more-link {
   display: none !important;
 }
 
-.calendar-shell .fc-theme-standard td,
-.calendar-shell .fc-theme-standard th {
-  border-color: rgba(148, 163, 184, 0.10);
+/* Fuera el marco: quedan las líneas entre días y entre semanas */
+.calendar-shell .fc-theme-standard .fc-scrollgrid {
+  border: none;
+  overflow: visible;
 }
 
-.calendar-shell .fc-theme-standard .fc-scrollgrid {
-  border-color: rgba(148, 163, 184, 0.10);
-  border-radius: 12px;
-  overflow: hidden;
+.calendar-shell .fc-theme-standard td,
+.calendar-shell .fc-theme-standard th {
+  border-color: var(--sep-2);
+}
+
+.calendar-shell .fc-scrollgrid > tbody > tr > td,
+.calendar-shell .fc-scrollgrid > thead > tr > th {
+  border-right: none;
+}
+
+.calendar-shell .fc-dayGridMonth-view .fc-scrollgrid-section > td {
+  border-bottom: none;
+}
+
+.calendar-shell .fc-dayGridMonth-view td.fc-daygrid-day:first-child {
+  border-left: none;
+}
+
+.calendar-shell .fc-dayGridMonth-view td.fc-daygrid-day:last-child {
+  border-right: none;
+}
+
+.calendar-shell .fc-scrollgrid-section-header > th {
+  border-bottom: 1px solid var(--sep);
 }
 
 .calendar-shell .fc-col-header-cell {
-  background: rgba(255, 255, 255, 0.03);
+  border: none;
+  text-align: right;
+  background: transparent;
 }
 
 .calendar-shell .fc-col-header-cell-cushion {
-  padding: 10px 4px;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  text-decoration: none;
-}
-
-.calendar-shell .fc-daygrid-day-number,
-.calendar-shell .fc-timegrid-axis-cushion,
-.calendar-shell .fc-timegrid-slot-label-cushion {
-  color: #94a3b8;
+  display: block;
+  padding: 0 10px 6px;
+  color: var(--label-2);
   font-size: 12px;
+  font-weight: 400;
   text-decoration: none;
+  text-transform: capitalize;
 }
 
 .calendar-shell .fc-daygrid-day-number {
-  padding: 8px 10px;
+  padding: 0;
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  cursor: pointer;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.calendar-shell .fc-daygrid-day-number:hover {
+  color: var(--accent);
+}
+
+.calendar-shell .fc-daygrid-day-top {
+  height: 33px;
+  align-items: center;
+  padding: 4px 3px 0 0;
+}
+
+.calendar-shell .fc-day-sat .fc-daygrid-day-number,
+.calendar-shell .fc-day-sun .fc-daygrid-day-number {
+  color: var(--label-2);
+}
+
+.calendar-shell .fc-daygrid-day.fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.calendar-shell .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
+  color: var(--label-3);
 }
 
 .calendar-shell .fc-daygrid-day.fc-day-today {
-  background: rgba(124, 58, 237, 0.14);
-  box-shadow: inset 0 0 0 1.5px rgba(167, 139, 250, 0.45);
+  background: transparent;
 }
 
-.calendar-shell .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 26px;
-  margin: 4px 6px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #7c3aed;
-  color: #ffffff !important;
-  font-weight: 700;
-  box-shadow: 0 0 12px rgba(124, 58, 237, 0.55);
-}
-
+.calendar-shell .fc-daygrid-day.fc-day-today .fc-daygrid-day-number,
 .calendar-shell .fc-daygrid-day.fc-day-today .fc-daygrid-day-number:hover {
-  background: #8b5cf6;
-  color: #ffffff;
-}
-
-.calendar-shell .fc-timegrid-col.fc-day-today .fc-timegrid-col-frame,
-.calendar-shell .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
-  color: #ddd6fe;
+  justify-content: center;
+  padding: 0 6px;
+  background: var(--red);
+  color: #FFFFFF;
   font-weight: 700;
 }
 
 .calendar-shell .fc-daygrid-day-frame {
-  min-height: 72px;
+  min-height: 96px;
 }
 
-.calendar-shell .fc-daygrid-day:hover {
-  background: rgba(255, 255, 255, 0.02);
+.calendar-shell .fc-daygrid-day-events {
+  margin-bottom: 6px;
 }
 
-.calendar-shell .fc-toolbar {
-  margin-bottom: 14px !important;
+.calendar-shell .fc-highlight {
+  background: rgba(0, 113, 227, 0.07) !important;
+}
+
+/* El renglón de "Todo el día" de semana y día usa las mismas celdas */
+.calendar-shell .fc-timegrid .fc-daygrid-day-top {
+  display: none;
+}
+
+.calendar-shell .fc-timegrid .fc-daygrid-day-frame {
+  min-height: 28px;
+  padding-top: 3px;
+}
+
+/* Calendario principal: la rejilla llena la ventana hasta abajo */
+.calendar-fill .fc-dayGridMonth-view .fc-daygrid-day-frame {
+  min-height: max(104px, calc((100vh - 150px) / var(--semanas, 5)));
+}
+
+/* ── Barra de Post producción y Diseño (botones propios de FullCalendar) ── */
+.calendar-shell .fc-toolbar.fc-header-toolbar {
+  margin-bottom: 14px;
   gap: 10px;
 }
 
 .calendar-shell .fc-toolbar-title {
-  font-size: 16px !important;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  color: #f8fafc;
+  font-size: 22px !important;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  color: var(--label);
+}
+
+.calendar-shell .fc-toolbar-title::first-letter {
+  text-transform: uppercase;
 }
 
 .calendar-shell .fc-button {
-  padding: 7px 11px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  border-radius: 8px !important;
-  color: #cbd5e1 !important;
-  font-size: 12px !important;
+  height: 28px;
+  padding: 0 12px !important;
+  background: var(--fill-2) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  color: var(--label) !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
+  line-height: 1 !important;
+  text-transform: none !important;
   box-shadow: none !important;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .calendar-shell .fc-button:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #f8fafc !important;
+  background: var(--fill) !important;
 }
 
-.calendar-shell .fc-button:focus {
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.25) !important;
+.calendar-shell .fc-button .fc-icon {
+  font-size: 1.2em;
 }
 
-.calendar-shell .fc-button-active,
-.calendar-shell .fc-button-active:hover {
-  background: linear-gradient(135deg, rgba(124, 58, 237, 0.85), rgba(99, 102, 241, 0.75)) !important;
-  border-color: rgba(167, 139, 250, 0.35) !important;
-  color: #ffffff !important;
+.calendar-shell .fc-button-group {
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
 }
 
-.calendar-shell .fc-button-primary:not(:disabled).fc-button-active:focus,
-.calendar-shell .fc-button-primary:not(:disabled):active:focus {
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.25) !important;
-}
-
-.calendar-shell .fc-event {
-  border: none !important;
+.calendar-shell .fc-button-group > .fc-button {
+  height: 24px;
+  background: transparent !important;
   border-radius: 7px !important;
-  padding: 3px 6px !important;
-  font-size: 11px !important;
+}
+
+.calendar-shell .fc-button-group > .fc-button.fc-button-active {
+  background: #FFFFFF !important;
   font-weight: 600 !important;
-  line-height: 1.35 !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* ── Eventos ─────────────────────────────────────────────────────────────── */
+.calendar-shell .fc-event {
+  border-width: 0 !important;
+  border-radius: 5px !important;
+  box-shadow: none;
+  font-size: 11.5px !important;
+  cursor: pointer;
+}
+
+/* El aire entre eventos va en el contenedor que FullCalendar mide, para que
+   también separe lo que queda debajo de una tira de varios días */
+.calendar-shell .fc-daygrid-event-harness {
+  padding-bottom: 2px;
+}
+
+.calendar-shell .fc-daygrid-event-harness > .fc-daygrid-event.fc-event-start {
+  margin-left: 5px;
+}
+
+.calendar-shell .fc-daygrid-event-harness > .fc-daygrid-event.fc-event-end {
+  margin-right: 5px;
+}
+
+.calendar-shell .fc-daygrid-event.fc-h-event {
+  height: 20px;
+  margin-top: 0;
+  padding: 0 7px !important;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-shell .fc-daygrid-event .fc-event-main,
+.calendar-shell .fc-daygrid-event .fc-event-main-frame {
+  height: 20px;
+  align-items: center;
+  border-color: inherit;
+}
+
+.calendar-shell .fc-daygrid-event .fc-event-main {
+  overflow: hidden;
+}
+
+.calendar-shell .fc-event .fc-event-time {
+  flex-shrink: 0;
+  margin-right: 5px;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.calendar-shell .fc-event .fc-event-title {
+  padding: 0;
+  font-weight: 500;
+  text-overflow: ellipsis;
 }
 
 .calendar-shell .fc-event:hover {
-  filter: brightness(1.06);
+  filter: brightness(0.96);
 }
 
-.calendar-shell .fc-daygrid-event {
-  margin-top: 3px;
+/* Tentativo: rayado. Es la convención de los eventos por confirmar. */
+.calendar-shell .fc-event.ev-tent {
+  background: repeating-linear-gradient(135deg, #E3EEFC 0 4px, #FFFFFF 4px 7px) !important;
+  box-shadow: inset 0 0 0 1px #0071E3;
 }
 
-.calendar-shell .fc-daygrid-dot-event .fc-event-title {
+.calendar-shell .fc-event.ev-cancel .fc-event-title {
+  text-decoration: line-through;
+}
+
+/* Todo el día: tira suave con texto en su color */
+.calendar-shell .fc-event.ev-tint .fc-event-title {
   font-weight: 600;
 }
 
-.calendar-shell .fc-highlight {
-  background: rgba(124, 58, 237, 0.14) !important;
+/* Ensayos y personales: sin fondo, con un punto de su color */
+.calendar-shell .fc-daygrid-event.ev-dot {
+  background: transparent !important;
+  padding-left: 6px !important;
 }
 
-.calendar-shell .fc-dayGridMonth-view .fc-daygrid-day-number {
-  cursor: pointer;
-  border-radius: 6px;
-  padding: 1px 5px;
-  transition: color 0.15s ease, background 0.15s ease;
+.calendar-shell .fc-daygrid-event.ev-dot .fc-event-main-frame::before {
+  content: "";
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-right: 5px;
+  border: 3.5px solid;
+  border-color: inherit;
+  border-radius: 50%;
 }
 
-.calendar-shell .fc-dayGridMonth-view .fc-daygrid-day-number:hover {
-  color: #ede9fe;
-  background: rgba(124, 58, 237, 0.18);
+.calendar-shell .fc-daygrid-event.ev-dot .fc-event-time {
+  color: var(--label-2);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.calendar-shell .fc-daygrid-event.ev-dot:hover {
+  background: var(--fill-2) !important;
+  filter: none;
+}
+
+/* Evento abierto en el panel: anillo de su color */
+.calendar-shell .fc-event.ev-sel {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #0071E3 !important;
+}
+
+.calendar-shell .fc-event.ev-sel.ev-junta {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #0B8A80 !important;
+}
+
+/* ── Semana y día ────────────────────────────────────────────────────────── */
+.calendar-shell .fc-timegrid-axis-cushion,
+.calendar-shell .fc-timegrid-slot-label-cushion {
+  color: var(--label-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-shell .fc-timegrid-slot {
-  height: 2.6em;
+  height: 2.1em;
 }
 
-.calendar-shell .fc-timegrid-col.fc-day-today {
-  background: rgba(124, 58, 237, 0.05);
+.calendar-shell .fc-timegrid-slot-minor {
+  border-top: none !important;
 }
 
-.calendar-shell .fc-scrollgrid-section > * {
-  border-color: rgba(148, 163, 184, 0.10);
+.calendar-shell .fc-timegrid .fc-col-header-cell {
+  text-align: center;
 }
 
-.calendar-shell .fc-list-event:hover td {
-  background: rgba(255, 255, 255, 0.03);
+.calendar-shell .fc-timegrid .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
+  color: var(--red);
+  font-weight: 700;
 }
 
+.calendar-shell .fc-timegrid-event {
+  border-radius: 6px !important;
+  padding: 1px 3px;
+}
+
+.calendar-shell .fc-timegrid-event .fc-event-main {
+  padding: 2px 4px;
+}
+
+.calendar-shell .fc-timegrid-event.ev-dot,
+.calendar-shell .fc-timegrid-event.ev-tint {
+  border-left-width: 3px !important;
+}
+
+.calendar-shell .fc-timegrid .fc-scrollgrid-section-body > td,
+.calendar-shell .fc-timegrid .fc-scrollgrid-section > td {
+  border-bottom: none;
+}
+
+/* ── Post producción y Diseño en teléfono: números y barritas de color ───── */
 @media (max-width: 768px) {
-  body {
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .calendar-shell-mobile {
-    overflow: visible;
-    flex: none;
-    min-height: auto;
-  }
-
-  .calendar-shell-mobile .fc,
-  .calendar-shell-mobile .fc-view-harness {
-    flex: none;
-    min-height: auto;
-  }
-
-  .calendar-shell-mobile .fc-dayGridMonth-view .fc-scroller,
-  .calendar-shell-mobile .fc-dayGridMonth-view .fc-scroller-liquid-absolute {
-    overflow: visible !important;
-    position: static !important;
-    height: auto !important;
-  }
-
-  /* ── Rejilla estilo iPhone: solo números + barritas de color, sin recuadros ── */
-
-  /* Fuera el marco/caja exterior y las esquinas redondeadas */
-  .calendar-shell-mobile .fc-theme-standard .fc-scrollgrid {
-    border: none !important;
-    border-radius: 0 !important;
-  }
-
-  /* Sin líneas verticales; solo una separación horizontal tenue entre semanas */
   .calendar-shell-mobile .fc-theme-standard td,
   .calendar-shell-mobile .fc-theme-standard th {
     border-left: none !important;
     border-right: none !important;
     border-top: none !important;
-    border-bottom-color: rgba(148, 163, 184, 0.10) !important;
+    border-bottom-color: var(--sep-2) !important;
   }
 
-  /* Cabecera de días (D L M M J V S) sin caja de fondo */
-  .calendar-shell-mobile .fc-col-header-cell {
-    background: transparent !important;
-    border-bottom: none !important;
+  .calendar-shell-mobile .fc-col-header-cell,
+  .calendar-shell-mobile .fc-col-header-cell-cushion {
+    text-align: center;
   }
+
   .calendar-shell-mobile .fc-col-header-cell-cushion {
     padding: 6px 2px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
-  /* Hoy: sin recuadro de fondo, solo el número marcado */
-  .calendar-shell-mobile .fc-daygrid-day.fc-day-today {
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  /* Celdas compactas: número centrado arriba, poca altura */
   .calendar-shell-mobile .fc-daygrid-day-frame {
     min-height: 46px;
   }
+
   .calendar-shell-mobile .fc-daygrid-day-top {
     justify-content: center;
-  }
-  .calendar-shell-mobile .fc-daygrid-day-number {
-    padding: 5px 0 2px !important;
-    font-size: 15px;
-    font-weight: 500;
-    color: #e2e8f0;
+    padding: 4px 0 0;
   }
 
-  /* Barritas de color sin texto, centradas bajo el número (como en iPhone).
-     El texto/detalle se lee en la lista de abajo al picar el día. */
+  .calendar-shell-mobile .fc-daygrid-day-number {
+    justify-content: center;
+    font-size: 15px;
+  }
+
   .calendar-shell-mobile .fc-daygrid-day-events {
     margin-top: 1px;
     padding: 0 7px;
     min-height: 0 !important;
   }
 
-  .calendar-shell-mobile .fc-daygrid-event-harness {
-    margin-bottom: 2px !important;
-  }
-
-  .calendar-shell-mobile .fc-daygrid-day-bottom {
-    display: none !important;
-  }
-
-  .calendar-shell-mobile .fc-daygrid-event {
-    height: 4px;
-    min-height: 4px;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 3px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  /* Las barritas son solo indicadores visuales: no interceptan el tap, así
-     picar en cualquier parte del día (incluidas las barritas) selecciona el
-     día y despliega la lista de abajo, en vez de abrir el evento. */
   .calendar-shell-mobile .fc-daygrid-event-harness,
   .calendar-shell-mobile .fc-daygrid-event {
     pointer-events: none !important;
   }
 
+  .calendar-shell-mobile .fc-daygrid-event.fc-h-event {
+    height: 4px;
+    min-height: 4px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 3px !important;
+  }
+
   .calendar-shell-mobile .fc-daygrid-event .fc-event-main,
   .calendar-shell-mobile .fc-daygrid-event .fc-event-title,
-  .calendar-shell-mobile .fc-daygrid-event .fc-event-title-container,
   .calendar-shell-mobile .fc-daygrid-event .fc-event-time {
     font-size: 0 !important;
     line-height: 0 !important;
@@ -416,32 +547,8 @@ input[type="number"] {
     color: transparent !important;
   }
 
-  /* Ocultar el enlace "+N más": la lista de abajo ya muestra todo */
-  .calendar-shell-mobile .fc-daygrid-more-link {
+  .calendar-shell-mobile .fc-daygrid-day-bottom {
     display: none !important;
-  }
-
-  /* Día seleccionado (que no sea hoy): círculo relleno como en iPhone */
-  .calendar-shell-mobile .fc-daygrid-day.is-mobile-selected:not(.fc-day-today) .fc-daygrid-day-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    height: 28px;
-    margin: 2px auto;
-    padding: 0 !important;
-    border-radius: 999px;
-    background: rgba(226, 232, 240, 0.16);
-    color: #ffffff !important;
-    font-weight: 700;
-  }
-
-  /* Hoy: círculo relleno centrado (sobrescribe el estilo de escritorio) */
-  .calendar-shell-mobile .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-    margin: 2px auto;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 !important;
   }
 
   .calendar-shell .fc-header-toolbar {
@@ -458,14 +565,793 @@ input[type="number"] {
   }
 
   .calendar-shell .fc-toolbar-title {
-    font-size: 15px !important;
     text-align: center;
   }
+}
 
-  .calendar-shell .fc-button {
-    padding: 6px 8px !important;
-    font-size: 11px !important;
+/* ── Piezas comunes estilo Mac ─────────────────────────────────────────────
+   Cápsulas, control segmentado, buscador, menú desplegable y casillas. */
+.mac-cap {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--fill-2);
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mac-cap:hover {
+  background: var(--fill);
+}
+
+.mac-cap-round {
+  width: 28px;
+  padding: 0;
+}
+
+.mac-cap-blue {
+  background: var(--accent);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.mac-cap-blue:hover {
+  background: #0066CC;
+}
+
+.mac-cap[aria-pressed="true"],
+.mac-cap[aria-expanded="true"] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.mac-cap svg {
+  flex: none;
+}
+
+.mac-group {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--fill-2);
+}
+
+.mac-group .mac-cap {
+  background: none;
+}
+
+.mac-group .mac-cap-round {
+  width: 30px;
+}
+
+.mac-group .mac-cap:hover {
+  background: var(--fill);
+}
+
+.mac-seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+}
+
+.mac-seg button {
+  height: 24px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--label);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mac-seg button[aria-pressed="true"],
+.mac-seg button[aria-selected="true"] {
+  background: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.mac-seg-full {
+  display: flex;
+  width: 100%;
+}
+
+.mac-seg-full button {
+  flex: 1;
+}
+
+.mac-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 190px;
+  height: 28px;
+}
+
+.mac-search > svg {
+  position: absolute;
+  left: 10px;
+  color: var(--label-2);
+  pointer-events: none;
+}
+
+.mac-search > input {
+  width: 100%;
+  height: 28px;
+  padding: 0 10px 0 30px;
+  border: none;
+  border-radius: 14px;
+  background: var(--fill-2);
+  color: var(--label);
+  font-size: 13px;
+}
+
+/* Barra de herramientas: a la derecha, y si no cabe baja de renglón sin perder la orilla */
+.mac-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.mac-toolbar-right > .mac-search {
+  flex: 0 1 190px;
+  min-width: 110px;
+}
+
+@media (max-width: 1180px) {
+  .solo-ancho {
+    display: none;
   }
+
+  .mac-toolbar-right > .mac-search {
+    flex-basis: 120px;
+    min-width: 80px;
+  }
+}
+
+@media (max-width: 1360px) {
+  .mac-chk {
+    padding: 0 5px 0 4px !important;
+    gap: 5px !important;
+  }
+}
+
+.mac-popup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mac-popup > select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 26px;
+  max-width: 170px;
+  padding: 0 24px 0 10px;
+  border: none;
+  border-radius: 7px;
+  background: var(--fill-2);
+  color: var(--label);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.mac-popup > select:hover {
+  background: var(--fill);
+}
+
+.mac-popup > svg {
+  position: absolute;
+  right: 8px;
+  color: var(--label-2);
+  pointer-events: none;
+}
+
+.mac-popups-menu .mac-popup,
+.mac-popups-menu .mac-popup > select {
+  width: 100%;
+  max-width: none;
+}
+
+/* El aviso de notificaciones puede no pintar nada: sin contenido, sin hueco */
+.solo-con-contenido:empty {
+  display: none;
+}
+
+/* Los mismos menús en la hoja del celular: uno por renglón, ancho completo */
+.mac-popups-full {
+  display: grid;
+  gap: 8px;
+}
+
+.mac-popups-full .mac-popup > select {
+  width: 100%;
+  max-width: none;
+  height: 44px;
+  padding: 0 34px 0 14px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+
+.mac-popups-full .mac-popup > svg {
+  right: 14px;
+}
+
+.mac-chk {
+  height: 26px;
+  padding: 0 9px 0 6px;
+  border: none;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  color: var(--label);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mac-chk:hover {
+  background: var(--fill-2);
+}
+
+.mac-chk i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+}
+
+.mac-chk i::after {
+  content: "";
+  width: 7px;
+  height: 4px;
+  border: 1.8px solid #FFFFFF;
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.mac-chk b {
+  font-weight: 400;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-chk[aria-pressed="false"] {
+  color: var(--label-2);
+}
+
+.mac-chk[aria-pressed="false"] i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--c);
+}
+
+.mac-chk[aria-pressed="false"] i::after {
+  display: none;
+}
+
+.mac-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 220px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 40px rgba(0, 0, 0, 0.16);
+}
+
+.mac-menu > button {
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: var(--label);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mac-menu > button:hover:not(:disabled) {
+  background: var(--accent);
+  color: #FFFFFF !important;
+}
+
+.mac-menu > button:disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+
+.mac-menu > hr {
+  margin: 5px 10px;
+  border: none;
+  border-top: 1px solid var(--sep);
+}
+
+.mac-menu > p {
+  margin: 0;
+  padding: 5px 10px;
+  color: var(--label-2);
+  font-size: 12px;
+}
+
+/* ── Barra lateral ───────────────────────────────────────────────────────── */
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--label);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.side-item > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.side-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.side-item[aria-current="page"],
+.side-item[data-on="true"] {
+  background: rgba(0, 0, 0, 0.075);
+  font-weight: 600;
+}
+
+.side-item > span:nth-of-type(1) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-search::placeholder {
+  color: var(--label-2);
+}
+
+/* Menú "Más" del celular: los mismos renglones, del tamaño de un dedo */
+.mac-sheet-menu .side-item {
+  height: 44px;
+  font-size: 16px;
+  gap: 12px;
+}
+
+.mac-sheet-menu .side-search {
+  height: 38px !important;
+  border-radius: 11px !important;
+  font-size: 16px !important;
+}
+
+.mac-sheet-menu .side-search-kbd {
+  display: none;
+}
+
+/* ── Proyectos: carpetas como en el Finder ───────────────────────────────── */
+.finder-item {
+  min-width: 0;
+  padding: 10px 6px 8px;
+  border: none;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  color: var(--label);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.finder-icon {
+  width: 96px;
+  height: 78px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.finder-name {
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.finder-meta {
+  max-width: 100%;
+  margin-top: 1px;
+  color: var(--label-2);
+  font-size: 11.5px;
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.finder-item[data-sel="true"] .finder-icon {
+  background: rgba(0, 0, 0, 0.065);
+}
+
+.finder-item[data-sel="true"] .finder-name {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.finder-row {
+  width: 100%;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  color: var(--label);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.finder-row-name {
+  flex: 1.4;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder-row-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label-2);
+}
+
+.finder-row-date {
+  width: 110px;
+  flex-shrink: 0;
+  color: var(--label-2);
+  text-align: right;
+}
+
+.finder-row[data-sel="true"] {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.finder-row[data-sel="true"] .finder-row-meta,
+.finder-row[data-sel="true"] .finder-row-date {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ── Celular: barra de pestañas y hojas ──────────────────────────────────── */
+.tabbar {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: max(14px, calc(env(safe-area-inset-bottom) - 8px));
+  z-index: 9000;
+  height: 64px;
+  padding: 0 6px;
+  border-radius: 32px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  background: rgba(250, 250, 252, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 10px 34px rgba(0, 0, 0, 0.14);
+}
+
+.tabbar > a,
+.tabbar > button {
+  position: relative;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  color: var(--label);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabbar > [aria-current="page"],
+.tabbar > [data-on="true"] {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* En celular el contenido deja libre el espacio de la barra de pestañas */
+@media (max-width: 767px) {
+  .tabbar ~ main,
+  .tabbar ~ div > main {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.mac-sheet-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 999990;
+  background: rgba(0, 0, 0, 0.24);
+  animation: modal-overlay-in 0.16s ease-out both;
+}
+
+.mac-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: #FFFFFF;
+  animation: sheet-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mac-sheet::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: 3px;
+  background: rgba(60, 60, 67, 0.3);
+}
+
+/* ── Panel de detalle ──────────────────────────────────────────────────────
+   Flota a la derecha con esquinas redondas; en celular es una hoja que sube. */
+@keyframes drawer-in {
+  from {
+    transform: translateX(calc(100% + 8px));
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(0, 0, 0, 0.07);
+  animation: modal-overlay-in 0.16s ease-out both;
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #FFFFFF;
+  color: var(--label);
+  font-size: 13px;
+  line-height: 1.38;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 24px 70px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.06);
+  animation: drawer-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (max-width: 767px) {
+  .drawer-overlay {
+    background: rgba(0, 0, 0, 0.24);
+  }
+
+  .drawer-panel {
+    top: max(14px, env(safe-area-inset-top));
+    right: 0;
+    bottom: 0;
+    width: 100vw !important;
+    border-radius: 22px 22px 0 0;
+    animation-name: sheet-up;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-overlay,
+  .drawer-panel,
+  .mac-sheet,
+  .mac-sheet-veil {
+    animation: none;
+  }
+}
+
+/* Piezas del panel de detalle */
+.in-tag {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.in-tag > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.in-hero {
+  margin-top: 18px;
+  border-radius: 14px;
+  background: var(--group);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+}
+
+.in-hero > .main-t {
+  grid-row: 1 / span 2;
+  padding: 14px 16px;
+  border-right: 1px solid var(--sep-2);
+}
+
+.in-hero > .main-t:only-child {
+  grid-column: 1 / -1;
+  border-right: none;
+}
+
+.in-hero .lab {
+  font-size: 12px;
+  color: var(--label-2);
+}
+
+.in-hero .big {
+  margin-top: 2px;
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.in-hero > .row {
+  padding: 11px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.in-hero > .row + .row {
+  border-top: 1px solid var(--sep-2);
+}
+
+.in-hero > .row:nth-child(2):last-child {
+  grid-row: 1 / span 2;
+  align-items: center;
+}
+
+.in-hero > .row b {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.in-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--group);
+}
+
+.in-list > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+.in-list > li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  border-top: 1px solid var(--sep-2);
+}
+
+.in-mono {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #A9AEB9, #868B96);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 @keyframes modal-overlay-in {
@@ -535,8 +1421,8 @@ input[type="number"] {
 }
 
 @keyframes pulse-live {
-  0%, 100% { opacity: 1; box-shadow: 0 0 6px #34d399; }
-  50%       { opacity: 0.5; box-shadow: 0 0 2px #34d399; }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 3px rgba(31, 138, 85, 0.18); }
+  50%       { opacity: 0.5; box-shadow: 0 0 0 1px rgba(31, 138, 85, 0.12); }
 }
 
 /* Alarma roja de tareas vencidas (badge junto a "Mis Tareas") */
@@ -549,7 +1435,7 @@ input[type="number"] {
    (nació en el menú lateral, ahora es global). */
 html {
   scrollbar-width: thin;                                  /* Firefox — se hereda a los hijos */
-  scrollbar-color: rgba(148, 163, 184, 0.28) transparent; /* thumb / track */
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent; /* thumb / track */
 }
 *::-webkit-scrollbar {
   width: 8px;
@@ -560,14 +1446,14 @@ html {
 }
 *::-webkit-scrollbar-thumb {
   /* El borde transparente + background-clip deja el pulgar delgado y con aire */
-  background: rgba(148, 163, 184, 0.24);
+  background: rgba(0, 0, 0, 0.16);
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
   transition: background 0.15s ease;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(167, 139, 250, 0.55); /* acento violeta al pasar el cursor */
+  background: rgba(0, 0, 0, 0.32);
   background-clip: padding-box;
 }
 *::-webkit-scrollbar-corner {
@@ -591,7 +1477,7 @@ html {
   table.egresos-table thead { display: none; }
   table.egresos-table tbody tr {
     padding: 12px 12px 10px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-bottom: 1px solid var(--sep-2) !important;
   }
   table.egresos-table td {
     padding: 4px 0 !important;
@@ -601,12 +1487,10 @@ html {
   table.egresos-table tbody td::before {
     display: block;
     margin-bottom: 2px;
-    color: #6b7c93;
+    color: var(--label-3);
     font-family: inherit;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    font-size: 11.5px;
+    font-weight: 600;
   }
   table.egresos-table tbody td:nth-child(1)::before { content: "Sección"; }
   table.egresos-table tbody td:nth-child(2) { font-size: 14px !important; font-weight: 600; }
@@ -624,3 +1508,4 @@ html {
   }
   table.egresos-table tfoot td:empty { display: none; }
 }
+

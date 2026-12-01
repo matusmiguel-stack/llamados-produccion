@@ -217,13 +217,13 @@ export default function TasksPage() {
         onLogout={logout}
       />
 
-      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#f1f5f9", marginBottom: 4 }}>
+      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
+        <div style={{ maxWidth: 640 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1D1D1F", marginBottom: 4 }}>
             Mis Tareas
           </h1>
-          <p style={{ fontSize: 13, color: "#7d8ca3", marginBottom: 28 }}>
-            Tus tareas privadas y las que te comparten 👥
+          <p style={{ fontSize: 13, color: "#6E6E73", marginBottom: 28 }}>
+            Tus tareas privadas y las que te comparten
           </p>
 
           {/* Nueva tarea */}
@@ -249,7 +249,7 @@ export default function TasksPage() {
                 />
               </div>
               <button onClick={() => setShowNewShares(!showNewShares)} style={{ ...ghostButtonStyle, textAlign: "left" }}>
-                👥 {newShares.length > 0
+                {newShares.length > 0
                   ? `Compartida con ${newShares.map(nameOf).join(", ")}`
                   : "Compartir con… (opcional)"}
               </button>
@@ -270,8 +270,8 @@ export default function TasksPage() {
           {/* Vencidas */}
           {overdue.length > 0 && (
             <section style={{ ...panelStyle, borderColor: "rgba(239,68,68,0.35)", marginTop: 20 }}>
-              <p style={{ ...panelTitleStyle, color: "#f87171" }}>
-                ⚠ Vencidas ({overdue.length})
+              <p style={{ ...panelTitleStyle, color: "#D70015" }}>
+                Vencidas ({overdue.length})
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {overdue.map(task => (
@@ -306,7 +306,7 @@ export default function TasksPage() {
               Pendientes ({upcoming.length})
             </p>
             {upcoming.length === 0 ? (
-              <p style={emptyStyle}>Sin tareas pendientes 🎉</p>
+              <p style={emptyStyle}>Sin tareas pendientes</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {upcoming.map(task => (
@@ -410,12 +410,12 @@ function SharePicker({ users, selfId, selected, onToggle }: {
               <span key={id} style={{
                 display: "inline-flex", alignItems: "center", gap: 5,
                 padding: "3px 10px", borderRadius: 999,
-                background: "rgba(124,58,237,0.18)", border: "1px solid rgba(167,139,250,0.4)",
-                color: "#c4b5fd", fontSize: 12, fontWeight: 600,
+                background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.2)",
+                color: "#3A3A3C", fontSize: 12, fontWeight: 600,
               }}>
                 {displayName(u)}
                 <button type="button" onClick={() => onToggle(id)}
-                  style={{ background: "none", border: "none", color: "#c4b5fd", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}>×</button>
+                  style={{ background: "none", border: "none", color: "#3A3A3C", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}>×</button>
               </span>
             )
           })}
@@ -444,9 +444,9 @@ function SharePicker({ users, selfId, selected, onToggle }: {
         {open && filtered.length > 0 && (
           <div style={{
             position: "absolute", top: "100%", left: 0, right: 0, zIndex: 100,
-            background: "#0f172a", border: "1px solid rgba(148,163,184,0.2)",
+            background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)",
             borderRadius: 10, marginTop: 4, maxHeight: 200, overflowY: "auto",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.09)",
           }}>
             {filtered.map(u => (
               <button
@@ -456,14 +456,14 @@ function SharePicker({ users, selfId, selected, onToggle }: {
                 style={{
                   display: "block", width: "100%", textAlign: "left",
                   padding: "8px 12px", background: "none", border: "none",
-                  color: "#e2e8f0", fontSize: 13, cursor: "pointer",
-                  borderBottom: "1px solid rgba(148,163,184,0.08)",
+                  color: "#1D1D1F", fontSize: 13, cursor: "pointer",
+                  borderBottom: "1px solid rgba(0,0,0,0.07)",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(148,163,184,0.08)")}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.07)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "none")}
               >
                 <span style={{ fontWeight: 500 }}>{displayName(u)}</span>
-                <span style={{ color: "#7d8ca3", marginLeft: 6, fontSize: 11 }}>· {u.email}</span>
+                <span style={{ color: "#6E6E73", marginLeft: 6, fontSize: 11 }}>· {u.email}</span>
               </button>
             ))}
           </div>
@@ -503,7 +503,7 @@ function TaskRow({
             </div>
             <input type="time" value={editTime} onChange={e => setEditTime(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
           </div>
-          <p style={{ margin: "4px 0 0", fontSize: 11, color: "#7d8ca3" }}>👥 Compartir con:</p>
+          <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>Compartir con:</p>
           <SharePicker
             users={users}
             selfId={selfId}
@@ -525,29 +525,29 @@ function TaskRow({
         {task.completed ? "✓" : ""}
       </button>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 14, fontWeight: 500, color: task.completed ? "#64748b" : "#e2e8f0", textDecoration: task.completed ? "line-through" : "none", margin: 0 }}>
+        <p style={{ fontSize: 14, fontWeight: 500, color: task.completed ? "#86868B" : "#1D1D1F", textDecoration: task.completed ? "line-through" : "none", margin: 0 }}>
           {task.title}
         </p>
-        <p style={{ fontSize: 12, color: overdue ? "#f87171" : "#64748b", margin: "2px 0 0" }}>
-          {overdue ? "⚠ " : ""}{formatDueLabel(task)}
+        <p style={{ fontSize: 12, color: overdue ? "#D70015" : "#86868B", margin: "2px 0 0" }}>
+          {formatDueLabel(task)}
           {!esMia && (
-            <span style={{ color: "#38bdf8" }}> · 👥 de {ownerName}</span>
+            <span style={{ color: "#0066CC" }}> · de {ownerName}</span>
           )}
           {esMia && sharedNames.length > 0 && (
-            <span style={{ color: "#a78bfa" }} title={sharedNames.join(", ")}>
-              {" "}· 👥 con {sharedNames.length === 1 ? sharedNames[0] : `${sharedNames.length} personas`}
+            <span style={{ color: "#1D1D1F" }} title={sharedNames.join(", ")}>
+              {" "}· con {sharedNames.length === 1 ? sharedNames[0] : `${sharedNames.length} personas`}
             </span>
           )}
           {task.completed && task.completed_by && (
-            <span style={{ color: "#34d399" }}> · ✓ por {completedByName}</span>
+            <span style={{ color: "#248A3D" }}> · ✓ por {completedByName}</span>
           )}
         </p>
       </div>
       {!task.completed && esMia && (
-        <button onClick={onEdit} style={iconButtonStyle} title="Editar">✏</button>
+        <button onClick={onEdit} style={iconButtonStyle} title="Editar" aria-label="Editar">✎</button>
       )}
       {esMia && (
-        <button onClick={onDelete} style={{ ...iconButtonStyle, color: "#f87171" }} title="Borrar">×</button>
+        <button onClick={onDelete} style={{ ...iconButtonStyle, color: "#D70015" }} title="Borrar">×</button>
       )}
     </div>
   )
@@ -557,60 +557,59 @@ function TaskRow({
 
 const appShellStyle: React.CSSProperties = {
   display: "flex", minHeight: "100vh",
-  background: "#05070d", fontFamily: "var(--font-sans)",
+  background: "#FFFFFF", fontFamily: "var(--font-sans)",
 }
 
 const panelStyle: React.CSSProperties = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(148,163,184,0.1)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.08)",
   borderRadius: 12, padding: 16,
 }
 
 const panelTitleStyle: React.CSSProperties = {
-  fontSize: 12, fontWeight: 700, color: "#94a3b8",
-  textTransform: "uppercase", letterSpacing: "0.05em",
+  fontSize: 12, fontWeight: 700, color: "#6E6E73",
   marginBottom: 12,
 }
 
 const inputStyle: React.CSSProperties = {
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(148,163,184,0.2)",
+  background: "#FFFFFF",
+  border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 8, padding: "8px 12px",
-  color: "#f1f5f9", fontSize: 14, width: "100%", boxSizing: "border-box",
+  color: "#1D1D1F", fontSize: 14, width: "100%", boxSizing: "border-box",
 }
 
 const primaryButtonStyle: React.CSSProperties = {
-  background: "rgba(124,58,237,0.25)",
-  border: "1px solid rgba(124,58,237,0.4)",
-  borderRadius: 8, padding: "8px 16px",
-  color: "#a78bfa", fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "#0071E3",
+  border: "1px solid transparent",
+  borderRadius: 999, padding: "8px 16px",
+  color: "#FFFFFF", fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 
 const ghostButtonStyle: React.CSSProperties = {
   background: "transparent",
-  border: "1px solid rgba(148,163,184,0.2)",
-  borderRadius: 8, padding: "6px 12px",
-  color: "#94a3b8", fontSize: 13, cursor: "pointer",
+  border: "1px solid rgba(0,0,0,0.14)",
+  borderRadius: 999, padding: "6px 12px",
+  color: "#6E6E73", fontSize: 13, cursor: "pointer",
 }
 
 const iconButtonStyle: React.CSSProperties = {
   background: "transparent", border: "none",
-  color: "#94a3b8", cursor: "pointer", fontSize: 16, padding: "2px 6px",
+  color: "#6E6E73", cursor: "pointer", fontSize: 16, padding: "2px 6px",
 }
 
 const taskRowStyle: React.CSSProperties = {
   display: "flex", alignItems: "flex-start", gap: 10,
-  padding: "10px 0", borderBottom: "1px solid rgba(148,163,184,0.07)",
+  padding: "10px 0", borderBottom: "1px solid rgba(0,0,0,0.06)",
 }
 
 const emptyStyle: React.CSSProperties = {
-  fontSize: 13, color: "#6b7c93", textAlign: "center", padding: "12px 0",
+  fontSize: 13, color: "#86868B", textAlign: "center", padding: "12px 0",
 }
 
 const checkboxStyle = (checked: boolean): React.CSSProperties => ({
   width: 20, height: 20, borderRadius: 6, flexShrink: 0,
-  border: checked ? "2px solid #4ade80" : "2px solid rgba(148,163,184,0.3)",
+  border: checked ? "2px solid #248A3D" : "2px solid rgba(0,0,0,0.2)",
   background: checked ? "rgba(74,222,128,0.15)" : "transparent",
-  cursor: "pointer", fontSize: 13, color: "#4ade80",
+  cursor: "pointer", fontSize: 13, color: "#248A3D",
   display: "flex", alignItems: "center", justifyContent: "center",
 })

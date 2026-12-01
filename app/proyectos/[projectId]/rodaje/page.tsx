@@ -75,8 +75,8 @@ export default function RodajePage() {
         onLogout={logout}
       />
 
-      <main style={{ flex: 1, minWidth: 0, padding: esMovil ? "76px 12px 40px" : "28px 32px 60px" }}>
-        <div style={{ maxWidth: 980, margin: "0 auto" }}>
+      <main style={{ flex: 1, minWidth: 0, padding: esMovil ? "calc(20px + env(safe-area-inset-top)) 16px 40px" : "30px 24px 60px" }}>
+        <div style={{ maxWidth: 980 }}>
           <header style={{ marginBottom: 16 }}>
             <Link href={regreso} style={{ ...boton, textDecoration: "none", marginBottom: 14 }}>
               ← {ROLES_PROYECTO.includes(rol) ? "Volver al proyecto" : "Inicio"}

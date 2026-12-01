@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { Icon } from "./Icons"
 
 export type CalendarSearchItem = {
   id: string
@@ -25,11 +26,14 @@ function formatearFecha(dateStr: string): string {
 export function CalendarSearch({
   items,
   onSelect,
-  placeholder = "Buscar…",
+  placeholder = "Buscar",
+  large = false,
 }: {
   items: CalendarSearchItem[]
   onSelect: (item: CalendarSearchItem) => void
   placeholder?: string
+  /** Campo alto y de ancho completo, para la hoja del celular */
+  large?: boolean
 }) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
@@ -44,7 +48,8 @@ export function CalendarSearch({
   }, [items, query])
 
   return (
-    <div style={{ position: "relative", flex: "1 1 220px", minWidth: 160 }}>
+    <div className="mac-search" style={large ? { width: "100%", height: 42 } : undefined}>
+      <Icon name="search" size={14} />
       <input
         type="text"
         value={query}
@@ -53,34 +58,26 @@ export function CalendarSearch({
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         placeholder={placeholder}
         aria-label="Buscar en el calendario"
-        style={{
-          width: "100%",
-          padding: "6px 10px",
-          borderRadius: 8,
-          background: "rgba(255,255,255,0.05)",
-          border: "1px solid rgba(148,163,184,0.2)",
-          color: "#f8fafc",
-          fontSize: 12,
-        }}
+        style={large ? { height: 42, fontSize: 16 } : undefined}
       />
       {open && query.trim() && (
         <div
           style={{
             position: "absolute",
-            top: "calc(100% + 4px)",
-            left: 0,
+            top: "calc(100% + 6px)",
             right: 0,
-            zIndex: 40,
-            maxHeight: 320,
+            width: large ? "100%" : 300,
+            zIndex: 60,
+            maxHeight: 340,
             overflowY: "auto",
-            background: "#0b1220",
-            border: "1px solid rgba(148,163,184,0.2)",
-            borderRadius: 10,
-            boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
+            padding: 5,
+            background: "#FFFFFF",
+            borderRadius: 12,
+            boxShadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 12px 40px rgba(0,0,0,0.16)",
           }}
         >
           {results.length === 0 ? (
-            <div style={{ padding: "10px 12px", color: "#64748b", fontSize: 12 }}>Sin resultados</div>
+            <div style={{ padding: "10px 12px", color: "#86868B", fontSize: 12 }}>Sin resultados</div>
           ) : (
             results.map((it) => (
               <button
@@ -96,14 +93,14 @@ export function CalendarSearch({
                   padding: "8px 12px",
                   background: "transparent",
                   border: "none",
-                  borderBottom: "1px solid rgba(148,163,184,0.08)",
+                  borderRadius: 7,
                   cursor: "pointer",
                 }}
               >
-                <div style={{ color: "#f8fafc", fontSize: 13, fontWeight: 600 }}>{it.title}</div>
-                <div style={{ color: "#7d8ca3", fontSize: 11, marginTop: 2 }}>
+                <div style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 600 }}>{it.title}</div>
+                <div style={{ color: "#6E6E73", fontSize: 11, marginTop: 2 }}>
                   {formatearFecha(it.date)}
-                  {it.subtitle ? ` · ${it.subtitle}` : ""}
+                  {it.subtitle ? `, ${it.subtitle}` : ""}
                 </div>
               </button>
             ))

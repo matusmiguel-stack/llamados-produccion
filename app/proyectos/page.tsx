@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase"
 import { requireSessionProfile } from "../../lib/session-profile"
 import { AppSidebar } from "../../components/AppSidebar"
 import { employeeDisplayName } from "../../lib/employee-dates"
+import { Icon, MacDocument, MacFolder } from "../../components/Icons"
 
 type Client = {
   id: string
@@ -68,6 +69,19 @@ export default function ProyectosPage() {
 
   const [view, setView] = useState<DriveView>({ level: "root" })
   const [selectedItem, setSelectedItem] = useState<SelectedItem>(null)
+  // Carpetas de las que se regresó, para el botón de adelante
+  const [adelante, setAdelante] = useState<DriveView[]>([])
+  const [buscar, setBuscar] = useState("")
+  const [orden, setOrden] = useState<"nombre" | "fecha">("nombre")
+  const [menuAcciones, setMenuAcciones] = useState(false)
+  const [comoLista, setComoLista] = useState(false)
+  useEffect(() => {
+    try { setComoLista(localStorage.getItem("proyectos.lista") === "1") } catch {}
+  }, [])
+  function cambiarVista(lista: boolean) {
+    setComoLista(lista)
+    try { localStorage.setItem("proyectos.lista", lista ? "1" : "0") } catch {}
+  }
   const [showCreatePanel, setShowCreatePanel] = useState(false)
   const [showRenamePanel, setShowRenamePanel] = useState(false)
   const [showMovePanel, setShowMovePanel] = useState(false)
@@ -252,6 +266,7 @@ export default function ProyectosPage() {
   }
 
   function goBack() {
+    setAdelante((prev) => [...prev, view])
     if (view.level === "subfolder") {
       goToClient(view.clientId)
       return
@@ -262,11 +277,21 @@ export default function ProyectosPage() {
     }
   }
 
+  function goForward() {
+    const destino = adelante[adelante.length - 1]
+    if (!destino) return
+    setAdelante((prev) => prev.slice(0, -1))
+    if (destino.level === "client") goToClient(destino.clientId)
+    else if (destino.level === "subfolder") goToSubfolder(destino.clientId, destino.subfolderId)
+  }
+
   function openProject(projectId: string) {
     router.push(`/proyectos/${projectId}`)
   }
 
   function openItem(type: "client" | "subfolder", id: string) {
+    setAdelante([])
+    setBuscar("")
     if (type === "client") {
       goToClient(id)
       return
@@ -646,32 +671,74 @@ export default function ProyectosPage() {
         ? "Esta carpeta no tiene subcarpetas. Crea una para organizar proyectos."
         : "Esta subcarpeta no tiene proyectos todavía."
 
-  const gridItems =
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+  const todosLosItems =
     view.level === "root"
       ? clients.map((client) => ({
           type: "client" as const,
           id: client.id,
           name: client.name,
-          meta: `${countSubfolders(client.id)} subcarpeta${countSubfolders(client.id) === 1 ? "" : "s"} · ${countProjectsInClient(client.id)} proyecto${countProjectsInClient(client.id) === 1 ? "" : "s"}`,
-          openable: true,
+          meta: `${plural(countSubfolders(client.id), "subcarpeta", "subcarpetas")}, ${plural(countProjectsInClient(client.id), "proyecto", "proyectos")}`,
+          creado: client.created_at,
         }))
       : view.level === "client"
         ? visibleSubfolders.map((subfolder) => ({
             type: "subfolder" as const,
             id: subfolder.id,
             name: subfolder.name,
-            meta: `${countProjectsInSubfolder(subfolder.id)} proyecto${countProjectsInSubfolder(subfolder.id) === 1 ? "" : "s"}`,
-            openable: true,
+            meta: plural(countProjectsInSubfolder(subfolder.id), "proyecto", "proyectos"),
+            creado: subfolder.created_at,
           }))
         : visibleProjects.map((project) => ({
             type: "project" as const,
             id: project.id,
             name: projectDisplayName(project),
-            meta:
-              project.description?.trim() ||
-              "Abrir módulos del proyecto",
-            openable: true,
+            meta: project.description?.trim() || project.responsable || "",
+            creado: project.created_at,
           }))
+
+  const normalizar = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  const gridItems = todosLosItems
+    .filter((item) => !buscar.trim() || normalizar(item.name).includes(normalizar(buscar.trim())))
+    .sort((a, b) =>
+      orden === "fecha"
+        ? String(b.creado || "").localeCompare(String(a.creado || ""))
+        : a.name.localeCompare(b.name, "es", { numeric: true })
+    )
+
+  const titulo =
+    view.level === "root" ? "Proyectos" : view.level === "client" ? currentClient?.name : currentSubfolder?.name
+  const resumen = [
+    view.level === "root"
+      ? plural(gridItems.length, "cliente", "clientes")
+      : view.level === "client"
+        ? plural(gridItems.length, "subcarpeta", "subcarpetas")
+        : plural(gridItems.length, "proyecto", "proyectos"),
+    ...(selectedItem ? ["1 seleccionado"] : []),
+  ].join(", ")
+
+  const ruta = (
+    <nav aria-label="Ruta de carpetas" style={rutaStyle}>
+      <button type="button" onClick={goToRoot} style={rutaItemStyle}>Proyectos</button>
+      {currentClient && (
+        <>
+          <Icon name="right" size={11} />
+          {view.level === "client" ? (
+            <span style={{ color: "#1D1D1F" }}>{currentClient.name}</span>
+          ) : (
+            <button type="button" onClick={() => goToClient(currentClient.id)} style={rutaItemStyle}>{currentClient.name}</button>
+          )}
+        </>
+      )}
+      {currentSubfolder && (
+        <>
+          <Icon name="right" size={11} />
+          <span style={{ color: "#1D1D1F" }}>{currentSubfolder.name}</span>
+        </>
+      )}
+    </nav>
+  )
 
   return (
     <div style={appShellStyle}>
@@ -686,95 +753,123 @@ export default function ProyectosPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
-        <div style={pageContainerStyle}>
-          <header style={pageHeaderStyle}>
-            <div>
-              <p style={eyebrowStyle}>Admin</p>
-              <h1 style={pageTitleStyle}>Proyectos</h1>
-              <p style={pageSubtitleStyle}>
-                {clients.length} cliente{clients.length === 1 ? "" : "s"} ·{" "}
-                {subfolders.length} subcarpeta{subfolders.length === 1 ? "" : "s"} ·{" "}
-                {projects.length} proyecto{projects.length === 1 ? "" : "s"}
-              </p>
-            </div>
-          </header>
+      <main style={isMobile ? { ...mainStyle, paddingLeft: 0, paddingTop: "env(safe-area-inset-top)" } : mainStyle}>
+        <div style={isMobile ? { ...toolbarStyle, padding: "12px 16px 0" } : toolbarStyle}>
+          <div style={{ display: "inline-flex", gap: 2 }}>
+            <button
+              type="button"
+              onClick={goBack}
+              disabled={view.level === "root"}
+              style={{ ...flechaStyle, color: view.level === "root" ? "#C7C7CC" : "#3A3A3C" }}
+              aria-label="Atrás"
+            >
+              <Icon name="left" size={17} stroke={1.8} />
+            </button>
+            <button
+              type="button"
+              onClick={goForward}
+              disabled={adelante.length === 0}
+              style={{ ...flechaStyle, color: adelante.length === 0 ? "#C7C7CC" : "#3A3A3C" }}
+              aria-label="Adelante"
+            >
+              <Icon name="right" size={17} stroke={1.8} />
+            </button>
+          </div>
+          <h1 style={tituloStyle}>{titulo}</h1>
+          <div style={{ flex: 1, minWidth: 8 }} />
 
-          <section style={drivePanelStyle}>
-            <div style={driveToolbarStyle}>
-              <div style={driveNavStyle}>
-                {view.level !== "root" && (
-                  <button onClick={goBack} style={backButtonStyle} aria-label="Regresar">
-                    ←
-                  </button>
-                )}
+          <div className="mac-seg" role="group" aria-label="Vista">
+            <button type="button" aria-pressed={!comoLista} aria-label="Íconos" title="Íconos" style={{ padding: "0 10px" }} onClick={() => cambiarVista(false)}>
+              <Icon name="grid" size={15} />
+            </button>
+            <button type="button" aria-pressed={comoLista} aria-label="Lista" title="Lista" style={{ padding: "0 10px" }} onClick={() => cambiarVista(true)}>
+              <Icon name="list" size={15} />
+            </button>
+          </div>
 
-                <nav style={breadcrumbStyle} aria-label="Ruta de carpetas">
-                  <button
-                    type="button"
-                    onClick={goToRoot}
-                    style={{
-                      ...breadcrumbItemStyle,
-                      ...(view.level === "root" ? breadcrumbActiveStyle : {}),
-                    }}
-                  >
-                    Proyectos
-                  </button>
-
-                  {currentClient && (
-                    <>
-                      <span style={breadcrumbDividerStyle}>/</span>
-                      <button
-                        type="button"
-                        onClick={() => goToClient(currentClient.id)}
-                        style={{
-                          ...breadcrumbItemStyle,
-                          ...(view.level === "client" ? breadcrumbActiveStyle : {}),
-                        }}
-                      >
-                        {currentClient.name}
-                      </button>
-                    </>
-                  )}
-
-                  {currentSubfolder && (
-                    <>
-                      <span style={breadcrumbDividerStyle}>/</span>
-                      <span style={breadcrumbCurrentStyle}>{currentSubfolder.name}</span>
-                    </>
-                  )}
-                </nav>
-              </div>
-
-              {!soloLectura && <div style={driveActionsStyle}>
-                {selectedItem && (
-                  <>
-                    <button onClick={openRenamePanel} style={secondaryButtonStyle}>
+          {!soloLectura && !isMobile && (
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                className="mac-cap mac-cap-round"
+                aria-label="Acciones"
+                aria-expanded={menuAcciones}
+                onClick={() => setMenuAcciones((v) => !v)}
+              >
+                <Icon name="more" size={15} />
+              </button>
+              {menuAcciones && (
+                <>
+                  <div style={{ position: "fixed", inset: 0, zIndex: 59 }} onClick={() => setMenuAcciones(false)} />
+                  <div className="mac-menu">
+                    {!selectedItem && <p>Elige una carpeta o proyecto</p>}
+                    <button type="button" disabled={!selectedItem} onClick={() => { setMenuAcciones(false); if (selectedItem) handleItemDoubleClick(selectedItem.type, selectedItem.id) }}>
+                      <Icon name="folder" size={15} />
+                      Abrir
+                    </button>
+                    <button type="button" disabled={!selectedItem} onClick={() => { setMenuAcciones(false); openRenamePanel() }}>
+                      <Icon name="edit" size={15} />
                       Renombrar
                     </button>
-                    {selectedItem.type === "project" && (
-                      <button onClick={openMovePanel} style={secondaryButtonStyle}>
-                        Mover
-                      </button>
-                    )}
-                    <button onClick={handleDeleteSelected} style={dangerButtonStyle}>
+                    <button type="button" disabled={selectedItem?.type !== "project"} onClick={() => { setMenuAcciones(false); openMovePanel() }}>
+                      <Icon name="move" size={15} />
+                      Mover proyecto
+                    </button>
+                    <hr />
+                    <button type="button" disabled={!selectedItem} style={selectedItem ? { color: "#D70015" } : undefined} onClick={() => { setMenuAcciones(false); handleDeleteSelected() }}>
+                      <Icon name="trash" size={15} />
                       Borrar
                     </button>
-                  </>
-                )}
-
-                <button onClick={openCreatePanel} style={primaryButtonStyle}>
-                  + {createLabel}
-                </button>
-              </div>}
+                  </div>
+                </>
+              )}
             </div>
+          )}
 
-            <p style={driveHintStyle}>
-              {isMobile
-                ? "Toca una carpeta para abrirla."
-                : "Doble clic en una carpeta para abrirla."}
-            </p>
+          <label className="mac-search" style={isMobile ? { width: "100%", height: 38, order: 9 } : undefined}>
+            <Icon name="search" size={14} />
+            <input
+              type="text"
+              value={buscar}
+              onChange={(e) => setBuscar(e.target.value)}
+              placeholder="Buscar"
+              aria-label="Buscar en esta carpeta"
+              style={isMobile ? { height: 38, fontSize: 16 } : undefined}
+            />
+          </label>
 
+          {!soloLectura && (
+            <button
+              type="button"
+              className={isMobile ? "mac-cap mac-cap-blue mac-cap-round" : "mac-cap mac-cap-blue"}
+              style={isMobile ? { width: 38, height: 38, borderRadius: 19 } : undefined}
+              onClick={openCreatePanel}
+              aria-label={createLabel}
+            >
+              <Icon name="plus" size={isMobile ? 19 : 15} stroke={2} />
+              {!isMobile && createLabel}
+            </button>
+          )}
+        </div>
+
+        <div style={isMobile ? { ...subbarraStyle, padding: "10px 16px 4px" } : subbarraStyle}>
+          {view.level === "root"
+            ? isMobile ? "Toca una carpeta para abrirla" : "Doble clic para abrir una carpeta"
+            : ruta}
+          <div style={{ flex: 1 }} />
+          <span className="mac-popup">
+            <select aria-label="Orden" value={orden} onChange={(e) => setOrden(e.target.value as "nombre" | "fecha")}>
+              <option value="nombre">Ordenar por nombre</option>
+              <option value="fecha">Ordenar por fecha</option>
+            </select>
+            <Icon name="updown" size={11} stroke={1.9} />
+          </span>
+        </div>
+
+        <div
+          style={{ flex: 1, padding: isMobile ? "8px 8px 0" : "16px 22px 16px" }}
+          onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null) }}
+        >
             {showCreatePanel && (
               <div style={inlinePanelStyle}>
                 <p style={inlinePanelTitleStyle}>{createLabel}</p>
@@ -1004,60 +1099,68 @@ export default function ProyectosPage() {
             )}
 
             {gridItems.length === 0 ? (
-              <div style={emptyStateStyle}>{emptyMessage}</div>
-            ) : (
-              <div
-                style={{
-                  ...driveGridStyle,
-                  gridTemplateColumns: isMobile
-                    ? "repeat(auto-fill, minmax(128px, 1fr))"
-                    : "repeat(auto-fill, minmax(156px, 1fr))",
-                }}
-              >
-                {gridItems.map((item) => {
-                  const isSelected =
-                    selectedItem?.type === item.type && selectedItem.id === item.id
-
+              <div style={emptyStateStyle}>{buscar.trim() ? `Nada con "${buscar.trim()}" en esta carpeta.` : emptyMessage}</div>
+            ) : comoLista ? (
+              <div role="list">
+                {gridItems.map((item, i) => {
+                  const isSelected = selectedItem?.type === item.type && selectedItem.id === item.id
                   return (
                     <button
                       key={`${item.type}-${item.id}`}
                       type="button"
-                      style={{
-                        ...driveItemStyle,
-                        ...(isSelected ? driveItemSelectedStyle : {}),
-                      }}
+                      role="listitem"
+                      className="finder-row"
+                      data-sel={isSelected}
+                      style={{ background: !isSelected && i % 2 === 1 ? "#F5F5F7" : undefined, height: isMobile ? 44 : 30 }}
                       onClick={() => handleItemClick(item.type, item.id)}
                       onDoubleClick={() => handleItemDoubleClick(item.type, item.id)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleItemDoubleClick(item.type, item.id) } }}
                     >
-                      <span
-                        style={
-                          item.type === "project"
-                            ? projectIconWrapStyle
-                            : item.type === "subfolder"
-                              ? subfolderIconWrapStyle
-                              : clientIconWrapStyle
-                        }
-                      >
-                        {item.type === "project" ? (
-                          <ProjectIcon />
-                        ) : item.type === "subfolder" ? (
-                          <SubfolderIcon />
-                        ) : (
-                          <FolderIcon />
-                        )}
+                      {item.type === "project" ? <MacDocument size={22} /> : <MacFolder id={`l-${item.id}`} size={22} />}
+                      <span className="finder-row-name">{item.name}</span>
+                      {!isMobile && <span className="finder-row-meta">{item.meta}</span>}
+                      {!isMobile && <span className="finder-row-date">{item.creado ? new Date(item.creado).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : ""}</span>}
+                      {isMobile && <span style={{ color: "#C7C7CC", display: "inline-flex" }}><Icon name="right" size={14} /></span>}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  alignContent: "start",
+                  gap: isMobile ? "8px 0" : "10px 8px",
+                  gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(auto-fill, minmax(176px, 1fr))",
+                }}
+                onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null) }}
+              >
+                {gridItems.map((item) => {
+                  const isSelected = selectedItem?.type === item.type && selectedItem.id === item.id
+                  return (
+                    <button
+                      key={`${item.type}-${item.id}`}
+                      type="button"
+                      className="finder-item"
+                      data-sel={isSelected}
+                      title={item.meta || undefined}
+                      onClick={() => handleItemClick(item.type, item.id)}
+                      onDoubleClick={() => handleItemDoubleClick(item.type, item.id)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleItemDoubleClick(item.type, item.id) } }}
+                    >
+                      <span className="finder-icon">
+                        {item.type === "project" ? <MacDocument /> : <MacFolder id={item.id} />}
                       </span>
-                      <span style={driveItemNameStyle}>{item.name}</span>
-                      <span style={driveItemMetaStyle}>{item.meta}</span>
-                      {item.openable && !isMobile && (
-                        <span style={driveItemHintStyle}>Doble clic para abrir</span>
-                      )}
+                      <span className="finder-name">{item.name}</span>
+                      <span className="finder-meta">{isMobile && item.type === "client" ? item.meta.split(", ")[1] : item.meta}</span>
                     </button>
                   )
                 })}
               </div>
             )}
-          </section>
         </div>
+
+        {!isMobile && <div style={statusStyle}>{resumen}</div>}
       </main>
     </div>
   )
@@ -1078,49 +1181,6 @@ function Field({
   )
 }
 
-function FolderIcon() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V7.5Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        fill="rgba(245,158,11,0.18)"
-      />
-    </svg>
-  )
-}
-
-function SubfolderIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 8.5A1.5 1.5 0 0 1 5.5 7H10l1.5 1.5H18.5A1.5 1.5 0 0 1 20 10v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17V8.5Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        fill="rgba(20,184,166,0.18)"
-      />
-    </svg>
-  )
-}
-
-function ProjectIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M8 4h8l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M16 4v4h4" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M8 13h8M8 17h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 const appShellStyle: React.CSSProperties = {
   display: "flex",
   minHeight: "100vh",
@@ -1129,140 +1189,86 @@ const appShellStyle: React.CSSProperties = {
 const mainStyle: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
+  minHeight: "100vh",
+  display: "flex",
+  flexDirection: "column",
+  paddingLeft: 4,
+  fontSize: 13,
 }
 
-const pageContainerStyle: React.CSSProperties = {
-  maxWidth: 1100,
-  margin: "0 auto",
+const toolbarStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: 8,
+  padding: "30px 20px 0 22px",
 }
 
-const pageHeaderStyle: React.CSSProperties = {
-  marginBottom: 18,
-}
-
-const eyebrowStyle: React.CSSProperties = {
+const tituloStyle: React.CSSProperties = {
   margin: 0,
-  color: "#a78bfa",
-  fontSize: 11,
-  textTransform: "uppercase",
-  letterSpacing: 1.2,
-  fontWeight: 700,
-}
-
-const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#f8fafc",
-  fontSize: 28,
-  letterSpacing: -0.6,
+  fontSize: 22,
+  letterSpacing: "-0.022em",
   lineHeight: 1.1,
 }
 
-const pageSubtitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#7d8ca3",
-  fontSize: 13,
-}
-
-const drivePanelStyle: React.CSSProperties = {
-  background: "rgba(15, 23, 42, 0.72)",
-  border: "1px solid rgba(148,163,184,0.14)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
-  backdropFilter: "blur(16px)",
-  borderRadius: 16,
-  padding: "16px 18px",
-  minHeight: 420,
-}
-
-const driveToolbarStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "flex-start",
-  justifyContent: "space-between",
-  gap: 12,
-  flexWrap: "wrap",
-  marginBottom: 10,
-}
-
-const driveNavStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  minWidth: 0,
-  flex: 1,
-}
-
-const backButtonStyle: React.CSSProperties = {
-  width: 36,
-  height: 36,
-  borderRadius: 10,
-  border: "1px solid rgba(148,163,184,0.16)",
-  background: "rgba(255,255,255,0.04)",
-  color: "#e2e8f0",
+const flechaStyle: React.CSSProperties = {
+  width: 28,
+  height: 28,
+  border: "none",
+  borderRadius: 7,
+  background: "none",
+  display: "grid",
+  placeItems: "center",
   cursor: "pointer",
-  fontSize: 16,
-  flexShrink: 0,
 }
 
-const breadcrumbStyle: React.CSSProperties = {
+const subbarraStyle: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: 6,
-  flexWrap: "wrap",
-  minWidth: 0,
+  padding: "18px 22px 6px",
+  fontSize: 12.5,
+  color: "#6E6E73",
 }
 
-const breadcrumbItemStyle: React.CSSProperties = {
-  border: "none",
-  background: "transparent",
-  color: "#94a3b8",
-  cursor: "pointer",
-  fontSize: 13,
-  fontWeight: 500,
-  padding: "4px 6px",
-  borderRadius: 6,
-}
-
-const breadcrumbActiveStyle: React.CSSProperties = {
-  color: "#f8fafc",
-  background: "rgba(124,58,237,0.12)",
-}
-
-const breadcrumbDividerStyle: React.CSSProperties = {
-  color: "#6b7c93",
-  fontSize: 12,
-}
-
-const breadcrumbCurrentStyle: React.CSSProperties = {
-  color: "#f8fafc",
-  fontSize: 13,
-  fontWeight: 600,
-  padding: "4px 6px",
-}
-
-const driveActionsStyle: React.CSSProperties = {
+const rutaStyle: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  gap: 8,
   flexWrap: "wrap",
-  justifyContent: "flex-end",
+  gap: 4,
 }
 
-const driveHintStyle: React.CSSProperties = {
-  margin: "0 0 14px",
-  color: "#7d8ca3",
-  fontSize: 12,
+const rutaItemStyle: React.CSSProperties = {
+  padding: 0,
+  border: "none",
+  background: "none",
+  color: "#6E6E73",
+  fontSize: 12.5,
+  cursor: "pointer",
+}
+
+const statusStyle: React.CSSProperties = {
+  position: "sticky",
+  bottom: 0,
+  margin: "0 14px",
+  padding: "8px 0 18px",
+  borderTop: "1px solid rgba(0,0,0,0.055)",
+  background: "#FFFFFF",
+  textAlign: "center",
+  fontSize: 11.5,
+  color: "#6E6E73",
 }
 
 const inlinePanelStyle: React.CSSProperties = {
-  marginBottom: 14,
-  padding: "12px 14px",
-  borderRadius: 12,
-  border: "1px solid rgba(148,163,184,0.14)",
-  background: "rgba(2,6,23,0.35)",
+  margin: "6px 0 16px",
+  padding: "14px 16px",
+  borderRadius: 14,
+  background: "#F5F5F7",
 }
 
 const inlinePanelTitleStyle: React.CSSProperties = {
   margin: "0 0 10px",
-  color: "#e2e8f0",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
 }
@@ -1286,7 +1292,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -1294,10 +1300,10 @@ const fieldLabelStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "8px 10px",
-  border: "1px solid rgba(148,163,184,0.16)",
+  border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
-  background: "rgba(2,6,23,0.55)",
-  color: "#f8fafc",
+  background: "#FFFFFF",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -1308,7 +1314,7 @@ const selectStyle: React.CSSProperties = {
   appearance: "none",
   WebkitAppearance: "none",
   backgroundImage:
-    "linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%)",
+    "linear-gradient(45deg, transparent 50%, #6E6E73 50%), linear-gradient(135deg, #6E6E73 50%, transparent 50%)",
   backgroundPosition: "calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px)",
   backgroundSize: "5px 5px, 5px 5px",
   backgroundRepeat: "no-repeat",
@@ -1317,128 +1323,41 @@ const selectStyle: React.CSSProperties = {
 
 const moveHintStyle: React.CSSProperties = {
   margin: "0 0 10px",
-  color: "#94a3b8",
+  color: "#6E6E73",
   fontSize: 12,
   lineHeight: 1.5,
 }
 
 const moveHintStrongStyle: React.CSSProperties = {
-  color: "#e2e8f0",
+  color: "#1D1D1F",
   fontWeight: 600,
 }
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "linear-gradient(135deg, #7c3aed, #6366f1)",
-  color: "white",
+  background: "#0071E3",
+  color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(124,58,237,0.22)",
 }
 
 const secondaryButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
-  background: "rgba(255,255,255,0.04)",
-  color: "#cbd5e1",
-  border: "1px solid rgba(148,163,184,0.16)",
-  borderRadius: 8,
+  background: "rgba(118,118,128,0.1)",
+  color: "#3A3A3C",
+  border: "1px solid transparent",
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,
 }
 
-const dangerButtonStyle: React.CSSProperties = {
-  ...secondaryButtonStyle,
-  color: "#fca5a5",
-  border: "1px solid rgba(248,113,113,0.24)",
-}
-
 const emptyStateStyle: React.CSSProperties = {
   padding: "56px 16px",
   textAlign: "center",
-  color: "#7d8ca3",
+  color: "#6E6E73",
   fontSize: 13,
-}
-
-const driveGridStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 12,
-}
-
-const driveItemStyle: React.CSSProperties = {
-  display: "grid",
-  justifyItems: "center",
-  gap: 8,
-  padding: "16px 12px",
-  borderRadius: 14,
-  border: "1px solid rgba(148,163,184,0.10)",
-  background: "rgba(255,255,255,0.02)",
-  cursor: "pointer",
-  textAlign: "center",
-  transition: "background 0.15s ease, border-color 0.15s ease, transform 0.15s ease",
-}
-
-const driveItemSelectedStyle: React.CSSProperties = {
-  background: "rgba(124,58,237,0.10)",
-  border: "1px solid rgba(167,139,250,0.28)",
-  boxShadow: "0 10px 30px rgba(124,58,237,0.12)",
-}
-
-const clientIconWrapStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 56,
-  height: 56,
-  borderRadius: 14,
-  color: "#fbbf24",
-  background: "rgba(245,158,11,0.10)",
-  border: "1px solid rgba(251,191,36,0.16)",
-}
-
-const subfolderIconWrapStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 52,
-  height: 52,
-  borderRadius: 13,
-  color: "#5eead4",
-  background: "rgba(20,184,166,0.10)",
-  border: "1px solid rgba(45,212,191,0.16)",
-}
-
-const projectIconWrapStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 48,
-  height: 48,
-  borderRadius: 12,
-  color: "#93c5fd",
-  background: "rgba(59,130,246,0.10)",
-  border: "1px solid rgba(96,165,250,0.16)",
-}
-
-const driveItemNameStyle: React.CSSProperties = {
-  color: "#f8fafc",
-  fontSize: 13,
-  fontWeight: 600,
-  lineHeight: 1.35,
-  wordBreak: "break-word",
-}
-
-const driveItemMetaStyle: React.CSSProperties = {
-  color: "#7d8ca3",
-  fontSize: 11,
-  lineHeight: 1.4,
-  wordBreak: "break-word",
-}
-
-const driveItemHintStyle: React.CSSProperties = {
-  color: "#6b7c93",
-  fontSize: 10,
 }
