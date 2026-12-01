@@ -103,11 +103,11 @@ const emptyForm: IngresoForm = {
 // ─── Status config ────────────────────────────────────────────────────────────
 
 const ESTATUS: Record<Estatus, { label: string; color: string; bg: string; border: string }> = {
-  en_produccion:    { label: "En Producción",       color: "#A86B00", bg: "rgba(245,158,11,0.15)", border: "rgba(251,191,36,0.25)" },
-  facturado:        { label: "Facturado",            color: "#131313", bg: "rgba(0,0,0,0.05)", border: "rgba(0,0,0,0.12)" },
+  en_produccion:    { label: "En Producción",       color: "#B25000", bg: "rgba(245,158,11,0.15)", border: "rgba(251,191,36,0.25)" },
+  facturado:        { label: "Facturado",            color: "#1D1D1F", bg: "rgba(0,0,0,0.05)", border: "rgba(0,0,0,0.12)" },
   por_cobrar:       { label: "Por Cobrar",           color: "#C2410C", bg: "rgba(249,115,22,0.15)", border: "rgba(251,146,60,0.25)" },
   factorado:        { label: "Factorado",            color: "#C93F5D", bg: "rgba(236,72,153,0.12)", border: "rgba(244,114,182,0.25)" },
-  pagado:           { label: "Pagado",               color: "#1F8A55", bg: "rgba(16,185,129,0.15)", border: "rgba(74,222,128,0.25)" },
+  pagado:           { label: "Pagado",               color: "#248A3D", bg: "rgba(16,185,129,0.15)", border: "rgba(74,222,128,0.25)" },
 }
 
 // Día desde el que la app emite complementos de pago (antes se hacían en Orderly)
@@ -1027,11 +1027,11 @@ export default function IngresosPage() {
 
         {/* ── Global summary ── */}
         <div style={summaryRowStyle}>
-          <SummaryCard label="Total vendido"  value={globalVendido}   color="#131313" valueWithIva={globalVendidoConIva} />
-          <SummaryCard label="Cobrado"         value={globalCobrado}   color="#1F8A55" valueWithIva={globalCobradoConIva} />
+          <SummaryCard label="Total vendido"  value={globalVendido}   color="#1D1D1F" valueWithIva={globalVendidoConIva} />
+          <SummaryCard label="Cobrado"         value={globalCobrado}   color="#248A3D" valueWithIva={globalCobradoConIva} />
           <SummaryCard label="Por cobrar"      value={globalPendiente} color="#C2410C" valueWithIva={globalPendienteConIva} />
           {globalOverdue > 0 && (
-            <SummaryCard label="Pagos vencidos" value={globalOverdue} color="#C2362B" />
+            <SummaryCard label="Pagos vencidos" value={globalOverdue} color="#D70015" />
           )}
         </div>
 
@@ -1051,19 +1051,19 @@ export default function IngresosPage() {
         {/* ── Empresa summary ── */}
         <div style={empresaSummaryStyle}>
           <span style={empresaSumItemStyle}>
-            <span style={{ color: "#737373" }}>Vendido:</span>{" "}
-            <span style={{ color: "#141414", fontWeight: 600 }}>{fmt(totalVendido)}</span>
-            <span style={{ color: "#737373", fontSize: 11 }}>{" "}· c/IVA {fmt(totalVendidoConIva)}</span>
+            <span style={{ color: "#6E6E73" }}>Vendido:</span>{" "}
+            <span style={{ color: "#1D1D1F", fontWeight: 600 }}>{fmt(totalVendido)}</span>
+            <span style={{ color: "#6E6E73", fontSize: 11 }}>{" "}· c/IVA {fmt(totalVendidoConIva)}</span>
           </span>
           <span style={empresaSumItemStyle}>
-            <span style={{ color: "#737373" }}>Cobrado:</span>{" "}
-            <span style={{ color: "#1F8A55", fontWeight: 600 }}>{fmt(totalCobrado)}</span>
-            <span style={{ color: "#737373", fontSize: 11 }}>{" "}· c/IVA {fmt(totalCobradoConIva)}</span>
+            <span style={{ color: "#6E6E73" }}>Cobrado:</span>{" "}
+            <span style={{ color: "#248A3D", fontWeight: 600 }}>{fmt(totalCobrado)}</span>
+            <span style={{ color: "#6E6E73", fontSize: 11 }}>{" "}· c/IVA {fmt(totalCobradoConIva)}</span>
           </span>
           <span style={empresaSumItemStyle}>
-            <span style={{ color: "#737373" }}>Pendiente:</span>{" "}
+            <span style={{ color: "#6E6E73" }}>Pendiente:</span>{" "}
             <span style={{ color: "#C2410C", fontWeight: 600 }}>{fmt(totalPendiente)}</span>
-            <span style={{ color: "#737373", fontSize: 11 }}>{" "}· c/IVA {fmt(totalPendienteConIva)}</span>
+            <span style={{ color: "#6E6E73", fontSize: 11 }}>{" "}· c/IVA {fmt(totalPendienteConIva)}</span>
           </span>
         </div>
 
@@ -1095,10 +1095,10 @@ export default function IngresosPage() {
 
         {/* ── Table ── */}
         {loading ? (
-          <p style={{ color: "#737373", padding: "32px 0", textAlign: "center" }}>Cargando…</p>
+          <p style={{ color: "#6E6E73", padding: "32px 0", textAlign: "center" }}>Cargando…</p>
         ) : rows.length === 0 ? (
           <div style={emptyStyle}>
-            <p style={{ color: "#858585", fontSize: 14 }}>
+            <p style={{ color: "#86868B", fontSize: 14 }}>
               No hay ingresos registrados{filtroEstatus !== "todos" ? " con este estatus" : ""}.
             </p>
             <button onClick={openCreate} style={{ ...newBtnStyle, marginTop: 12 }}>+ Agregar primero</button>
@@ -1108,7 +1108,7 @@ export default function IngresosPage() {
           // llegar a los botones: cada ingreso se muestra como tarjeta.
           <div style={{ display: "grid", gap: 10 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ color: "#737373", fontSize: 12, flexShrink: 0 }}>Ordenar por</span>
+              <span style={{ color: "#6E6E73", fontSize: 12, flexShrink: 0 }}>Ordenar por</span>
               <select
                 value={sortKey || "cliente"}
                 onChange={(e) => { setSortKey(e.target.value); setSortDir("asc") }}
@@ -1153,10 +1153,10 @@ export default function IngresosPage() {
                   </div>
 
                   <div style={{ minWidth: 0 }}>
-                    <p style={{ margin: 0, color: "#262626", fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>{clienteLabel(r)}</p>
-                    <p style={{ margin: "2px 0 0", fontSize: 13, color: "#6B6B6B", overflowWrap: "anywhere" }}>
+                    <p style={{ margin: 0, color: "#1D1D1F", fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>{clienteLabel(r)}</p>
+                    <p style={{ margin: "2px 0 0", fontSize: 13, color: "#6E6E73", overflowWrap: "anywhere" }}>
                       {(r.project_id || r.liquidacion_project_id) ? (
-                        <Link href={`/proyectos/${r.project_id || r.liquidacion_project_id}`} style={{ color: "#131313", textDecoration: "none" }}>
+                        <Link href={`/proyectos/${r.project_id || r.liquidacion_project_id}`} style={{ color: "#1D1D1F", textDecoration: "none" }}>
                           {proyectoLabel(r)}
                         </Link>
                       ) : (
@@ -1166,12 +1166,12 @@ export default function IngresosPage() {
                   </div>
 
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ color: "#141414", fontSize: 18, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(r.subtotal)}</span>
-                    <span style={{ color: "#131313", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>c/IVA {fmt(r.subtotal + r.iva)}</span>
+                    <span style={{ color: "#1D1D1F", fontSize: 18, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(r.subtotal)}</span>
+                    <span style={{ color: "#1D1D1F", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>c/IVA {fmt(r.subtotal + r.iva)}</span>
                   </div>
 
                   <div style={mobileMetaGridStyle}>
-                    <MobileMeta label="Fecha pago" value={fmtDateField(r.fecha_pago || r.fecha_aprox_pago || null)} color={r.fecha_pago ? "#1F8A55" : isOverdue ? "#C2362B" : undefined} />
+                    <MobileMeta label="Fecha pago" value={fmtDateField(r.fecha_pago || r.fecha_aprox_pago || null)} color={r.fecha_pago ? "#248A3D" : isOverdue ? "#D70015" : undefined} />
                     <MobileMeta label="Mes cierre" value={r.mes_cierre || "—"} />
                     <MobileMeta label="Factura" value={facturaLinks(r)} />
                     <MobileMeta label="ODC" value={r.odc || "—"} />
@@ -1187,7 +1187,7 @@ export default function IngresosPage() {
                       <button onClick={() => openPayModal(r)} style={{ ...marcarPagoBtnStyle, ...mobileActionStyle }}>✓ Marcar Pago</button>
                     )}
                     {r.estatus === "facturado" && r.factura_uuid && facAmbiente[r.empresa] && (
-                      <button onClick={() => openRefacturar(r)} style={{ ...cancelarCfdiBtnStyle, color: "#3F3F3F", borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", ...mobileActionStyle }}>Refacturar</button>
+                      <button onClick={() => openRefacturar(r)} style={{ ...cancelarCfdiBtnStyle, color: "#3A3A3C", borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", ...mobileActionStyle }}>Refacturar</button>
                     )}
                     {r.facturapi_id && r.estatus !== "pagado" && (
                       <button onClick={() => setCancelModal({ row: r, label: proyectoLabel(r), motivo: "02", sustituidaPor: "" })} style={{ ...cancelarCfdiBtnStyle, ...mobileActionStyle }}>⊘ Cancelar factura</button>
@@ -1197,7 +1197,7 @@ export default function IngresosPage() {
                     )}
                     <button onClick={() => openEdit(r)} style={{ ...actionBtnStyle, ...mobileActionStyle, marginLeft: "auto", minWidth: 36 }} aria-label="Editar">✎</button>
                     {(isAdmin || !r.project_id) && (
-                      <button onClick={() => handleDelete(r.id)} style={{ ...actionBtnStyle, ...mobileActionStyle, color: "#C2362B", minWidth: 36 }} aria-label="Borrar">✕</button>
+                      <button onClick={() => handleDelete(r.id)} style={{ ...actionBtnStyle, ...mobileActionStyle, color: "#D70015", minWidth: 36 }} aria-label="Borrar">✕</button>
                     )}
                   </div>
                 </div>
@@ -1205,10 +1205,10 @@ export default function IngresosPage() {
             })}
 
             <div style={{ ...mobileCardStyle, background: "#FFFFFF" }}>
-              <span style={{ color: "#737373", fontSize: 12 }}>{rows.length} registro{rows.length !== 1 ? "s" : ""}</span>
+              <span style={{ color: "#6E6E73", fontSize: 12 }}>{rows.length} registro{rows.length !== 1 ? "s" : ""}</span>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ color: "#141414", fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(rows.reduce((s, r) => s + r.subtotal, 0))}</span>
-                <span style={{ color: "#131313", fontSize: 12, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>c/IVA {fmt(rows.reduce((s, r) => s + r.subtotal + r.iva, 0))}</span>
+                <span style={{ color: "#1D1D1F", fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(rows.reduce((s, r) => s + r.subtotal, 0))}</span>
+                <span style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>c/IVA {fmt(rows.reduce((s, r) => s + r.subtotal + r.iva, 0))}</span>
               </div>
             </div>
           </div>
@@ -1229,7 +1229,7 @@ export default function IngresosPage() {
                         ...thStyle,
                         cursor: key ? "pointer" : "default",
                         userSelect: "none",
-                        color: key && sortKey === key ? "#131313" : thStyle.color,
+                        color: key && sortKey === key ? "#1D1D1F" : thStyle.color,
                         ...(idx <= 2 ? stickyStyle(idx, STICKY_HEADER_BG, true, isMobile) : {}),
                       }}
                       onClick={key ? () => toggleSort(key) : undefined}
@@ -1263,12 +1263,12 @@ export default function IngresosPage() {
                           )}
                         </div>
                       </td>
-                      <td style={{ ...tdStyle, ...stickyStyle(1, rowBg, false, isMobile), fontWeight: 600, color: "#262626", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={clienteLabel(r)}>{clienteLabel(r)}</td>
+                      <td style={{ ...tdStyle, ...stickyStyle(1, rowBg, false, isMobile), fontWeight: 600, color: "#1D1D1F", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={clienteLabel(r)}>{clienteLabel(r)}</td>
                       <td style={{ ...tdStyle, ...stickyStyle(2, rowBg, false, isMobile), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {(r.project_id || r.liquidacion_project_id) ? (
                           <Link
                             href={`/proyectos/${r.project_id || r.liquidacion_project_id}`}
-                            style={{ color: "#131313", textDecoration: "none" }}
+                            style={{ color: "#1D1D1F", textDecoration: "none" }}
                             title={proyectoLabel(r)}
                           >
                             {proyectoLabel(r)}
@@ -1277,22 +1277,22 @@ export default function IngresosPage() {
                           proyectoLabel(r)
                         )}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#141414", whiteSpace: "nowrap" }}>
+                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#1D1D1F", whiteSpace: "nowrap" }}>
                         {fmt(r.subtotal)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#737373", whiteSpace: "nowrap" }}>
+                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#6E6E73", whiteSpace: "nowrap" }}>
                         {fmt(r.iva)}
                       </td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#131313", fontWeight: 600, whiteSpace: "nowrap" }}>
+                      <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#1D1D1F", fontWeight: 600, whiteSpace: "nowrap" }}>
                         {fmt(r.subtotal + r.iva)}
                       </td>
-                      <td style={{ ...tdStyle, color: r.fecha_pago ? "#1F8A55" : isOverdue ? "#C2362B" : "#8A8A8A", whiteSpace: "nowrap", fontWeight: isOverdue ? 600 : undefined }}>
+                      <td style={{ ...tdStyle, color: r.fecha_pago ? "#248A3D" : isOverdue ? "#D70015" : "#86868B", whiteSpace: "nowrap", fontWeight: isOverdue ? 600 : undefined }}>
                         {fmtDateField(r.fecha_pago || r.fecha_aprox_pago || null)}
                       </td>
-                      <td style={{ ...tdStyle, color: "#737373", fontSize: 11, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{facturaLinks(r)}</td>
-                      <td style={{ ...tdStyle, color: "#737373", fontSize: 11 }}>{r.odc || "—"}</td>
-                      <td style={{ ...tdStyle, color: "#6B6B6B", fontSize: 12, whiteSpace: "nowrap" }}>{responsableLabel(r.responsable)}</td>
-                      <td style={{ ...tdStyle, color: "#737373", whiteSpace: "nowrap" }}>{r.mes_cierre || "—"}</td>
+                      <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 11, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{facturaLinks(r)}</td>
+                      <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 11 }}>{r.odc || "—"}</td>
+                      <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 12, whiteSpace: "nowrap" }}>{responsableLabel(r.responsable)}</td>
+                      <td style={{ ...tdStyle, color: "#6E6E73", whiteSpace: "nowrap" }}>{r.mes_cierre || "—"}</td>
                       <td style={{ ...tdStyle, whiteSpace: "nowrap", textAlign: "right" }}>
                         {/* Facturar pide el XML y el PDF, y saca el número del CFDI */}
                         {r.estatus !== "facturado" && r.estatus !== "pagado" && (
@@ -1306,7 +1306,7 @@ export default function IngresosPage() {
                           </button>
                         )}
                         {r.estatus === "facturado" && r.factura_uuid && facAmbiente[r.empresa] && (
-                          <button onClick={() => openRefacturar(r)} style={{ ...cancelarCfdiBtnStyle, color: "#3F3F3F", borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)" }} title="Refacturar: timbrar una factura nueva que sustituye a esta (relación 04) y cancelar esta con motivo 01">
+                          <button onClick={() => openRefacturar(r)} style={{ ...cancelarCfdiBtnStyle, color: "#3A3A3C", borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)" }} title="Refacturar: timbrar una factura nueva que sustituye a esta (relación 04) y cancelar esta con motivo 01">
 
                           </button>
                         )}
@@ -1323,7 +1323,7 @@ export default function IngresosPage() {
                         <button onClick={() => openEdit(r)} style={actionBtnStyle}>✎</button>
                         {/* Borrar: admin cualquiera; finanzas solo ingresos manuales (sin proyecto) */}
                         {(isAdmin || !r.project_id) && (
-                          <button onClick={() => handleDelete(r.id)} style={{ ...actionBtnStyle, color: "#C2362B" }}>✕</button>
+                          <button onClick={() => handleDelete(r.id)} style={{ ...actionBtnStyle, color: "#D70015" }}>✕</button>
                         )}
                       </td>
                     </tr>
@@ -1332,16 +1332,16 @@ export default function IngresosPage() {
               </tbody>
               <tfoot>
                 <tr style={{ borderTop: "1px solid rgba(0,0,0,0.1)" }}>
-                  <td colSpan={3} style={{ ...tdStyle, color: "#737373", fontSize: 12, paddingTop: 10 }}>
+                  <td colSpan={3} style={{ ...tdStyle, color: "#6E6E73", fontSize: 12, paddingTop: 10 }}>
                     {rows.length} registro{rows.length !== 1 ? "s" : ""}
                   </td>
-                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#141414", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#1D1D1F", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                     {fmt(rows.reduce((s, r) => s + r.subtotal, 0))}
                   </td>
-                  <td style={{ ...tdStyle, textAlign: "right", color: "#737373", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                  <td style={{ ...tdStyle, textAlign: "right", color: "#6E6E73", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                     {fmt(rows.reduce((s, r) => s + r.iva, 0))}
                   </td>
-                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#131313", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#1D1D1F", paddingTop: 10, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                     {fmt(rows.reduce((s, r) => s + r.subtotal + r.iva, 0))}
                   </td>
                   <td colSpan={6} />
@@ -1375,11 +1375,11 @@ export default function IngresosPage() {
         <div style={overlayStyle}>
           <div style={{ ...modalStyle(isMobile), maxWidth: 420 }} onClick={e => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#141414" }}>Complemento de pago</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>Complemento de pago</h2>
               <button onClick={() => setComplementoModal(null)} style={closeBtnStyle}>✕</button>
             </div>
             <div style={modalBodyStyle}>
-              <p style={{ margin: 0, fontSize: 13, color: "#6B6B6B", lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 13, color: "#6E6E73", lineHeight: 1.5 }}>
                 {complementoModal.label} · factura {complementoModal.row.numero_factura} (PPD)<br />
                 Pagado el {fmtDateField(complementoModal.row.fecha_pago)} por {fmt(complementoModal.row.subtotal + complementoModal.row.iva)} con IVA
               </p>
@@ -1389,10 +1389,10 @@ export default function IngresosPage() {
                 </select>
               </FormField>
               <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setComplementoModal(null)} disabled={emitiendo} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer" }}>
+                <button onClick={() => setComplementoModal(null)} disabled={emitiendo} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer" }}>
                   Cancelar
                 </button>
-                <button onClick={confirmarComplemento} disabled={emitiendo} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(56,189,248,0.4)", background: "rgba(56,189,248,0.12)", color: "#1D6FB8", fontSize: 13, fontWeight: 700, cursor: emitiendo ? "not-allowed" : "pointer", opacity: emitiendo ? 0.6 : 1 }}>
+                <button onClick={confirmarComplemento} disabled={emitiendo} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(56,189,248,0.4)", background: "rgba(56,189,248,0.12)", color: "#0066CC", fontSize: 13, fontWeight: 700, cursor: emitiendo ? "not-allowed" : "pointer", opacity: emitiendo ? 0.6 : 1 }}>
                   {emitiendo ? "Emitiendo…" : "Emitir complemento"}
                 </button>
               </div>
@@ -1406,11 +1406,11 @@ export default function IngresosPage() {
         <div style={overlayStyle}>
           <div style={{ ...modalStyle(isMobile), maxWidth: 420 }} onClick={e => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#141414" }}>Cancelar factura {cancelModal.row.numero_factura}</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>Cancelar factura {cancelModal.row.numero_factura}</h2>
               <button onClick={() => setCancelModal(null)} style={closeBtnStyle}>✕</button>
             </div>
             <div style={modalBodyStyle}>
-              <p style={{ margin: 0, fontSize: 13, color: "#6B6B6B", lineHeight: 1.5 }}>{cancelModal.label}</p>
+              <p style={{ margin: 0, fontSize: 13, color: "#6E6E73", lineHeight: 1.5 }}>{cancelModal.label}</p>
               <FormField label="Motivo">
                 <MotivoCancelacionFields
                   motivo={cancelModal.motivo}
@@ -1419,15 +1419,15 @@ export default function IngresosPage() {
                   selectStyle={inputStyle}
                 />
               </FormField>
-              <p style={{ margin: 0, fontSize: 11, color: "#8A8A8A", lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 11, color: "#86868B", lineHeight: 1.5 }}>
                 Se cancela ante el SAT y el ingreso regresa a “En Producción” para volver a facturarlo. Si fue una factura parcial, la línea de Liquidación se queda como está.
                 {" "}Para cambiar la factura por otra nueva usa mejor Refacturar: timbra la nueva y cancela esta con motivo 01 en un solo paso.
               </p>
               <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setCancelModal(null)} disabled={cancelando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer" }}>
+                <button onClick={() => setCancelModal(null)} disabled={cancelando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer" }}>
                   No cancelar
                 </button>
-                <button onClick={confirmarCancelacion} disabled={cancelando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(248,113,113,0.4)", background: "rgba(248,113,113,0.12)", color: "#C2362B", fontSize: 13, fontWeight: 700, cursor: cancelando ? "not-allowed" : "pointer", opacity: cancelando ? 0.6 : 1 }}>
+                <button onClick={confirmarCancelacion} disabled={cancelando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(248,113,113,0.4)", background: "rgba(248,113,113,0.12)", color: "#D70015", fontSize: 13, fontWeight: 700, cursor: cancelando ? "not-allowed" : "pointer", opacity: cancelando ? 0.6 : 1 }}>
                   {cancelando ? "Cancelando…" : "⊘ Cancelar factura"}
                 </button>
               </div>
@@ -1441,11 +1441,11 @@ export default function IngresosPage() {
         <div style={overlayStyle}>
           <div style={{ ...modalStyle(isMobile), maxWidth: facModo === "timbrar" ? 540 : 420 }} onClick={e => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#141414" }}>{facturarModal.refacturar ? `Refacturar ${facturarModal.refacturar.numero || ""}`.trim() : "Facturar"}</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>{facturarModal.refacturar ? `Refacturar ${facturarModal.refacturar.numero || ""}`.trim() : "Facturar"}</h2>
               <button onClick={() => setFacturarModal(null)} style={closeBtnStyle}>✕</button>
             </div>
             <div style={modalBodyStyle}>
-              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#6B6B6B", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#6E6E73", lineHeight: 1.5 }}>
                 {facturarModal.label}
               </p>
               {/* Timbrar en la app (Facturapi) o subir el XML/PDF hechos fuera */}
@@ -1453,7 +1453,7 @@ export default function IngresosPage() {
                 {([["timbrar", "Timbrar en la app"], ["subir", "Subir XML y PDF"]] as const).map(([k, t]) => (
                   <button key={k} onClick={() => setFacModo(k)} style={{
                     ...secondaryBtnStyle, flex: 1, padding: "8px 10px", fontSize: 12,
-                    ...(facModo === k ? { background: "rgba(0,0,0,0.05)", borderColor: "rgba(0,0,0,0.2)", color: "#3F3F3F" } : {}),
+                    ...(facModo === k ? { background: "rgba(0,0,0,0.05)", borderColor: "rgba(0,0,0,0.2)", color: "#3A3A3C" } : {}),
                   }}>{t}</button>
                 ))}
               </div>
@@ -1477,19 +1477,19 @@ export default function IngresosPage() {
                   parcialSlot={facturarModal.refacturar ? null : 
                   <>
                   {/* ── Facturación parcial ── */}
-                  <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#262626", fontWeight: 600 }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#1D1D1F", fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={facParcial}
                       onChange={e => setFacParcial(e.target.checked)}
-                      style={{ accentColor: "#131313", width: 15, height: 15 }}
+                      style={{ accentColor: "#0071E3", width: 15, height: 15 }}
                     />
                     Facturar parcialmente
                   </label>
                   {facParcial && (
                     <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 10, background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.12)" }}>
-                      <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6B6B6B" }}>
-                        Subtotal original (sin IVA): <span style={{ color: "#262626", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(facturarModal.subtotal)}</span>
+                      <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6E6E73" }}>
+                        Subtotal original (sin IVA): <span style={{ color: "#1D1D1F", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(facturarModal.subtotal)}</span>
                       </p>
                       <div style={{ display: "flex", gap: 10 }}>
                         <div style={{ flex: 1 }}>
@@ -1508,9 +1508,9 @@ export default function IngresosPage() {
                         if (!Number.isFinite(m) || m <= 0 || m >= facturarModal.subtotal) return null
                         const rem = Math.round((facturarModal.subtotal - m) * 100) / 100
                         return (
-                          <p style={{ margin: "10px 0 0", fontSize: 11, color: "#131313", lineHeight: 1.6 }}>
+                          <p style={{ margin: "10px 0 0", fontSize: 11, color: "#1D1D1F", lineHeight: 1.6 }}>
                             Se factura {fmt(m)} y se creará{" "}
-                            <span style={{ color: "#262626", fontWeight: 600 }}>{nombreLiquidacion(facturarModal.label)}</span>{" "}
+                            <span style={{ color: "#1D1D1F", fontWeight: 600 }}>{nombreLiquidacion(facturarModal.label)}</span>{" "}
                             por {fmt(rem)} (sin IVA), justo abajo en la lista.
                           </p>
                         )
@@ -1554,7 +1554,7 @@ export default function IngresosPage() {
                     />
                   </FormField>
                 </div>
-                <p style={{ margin: "8px 0 0", fontSize: 11, color: facNumeroAuto ? "#1F8A55" : "#8A8A8A", lineHeight: 1.5 }}>
+                <p style={{ margin: "8px 0 0", fontSize: 11, color: facNumeroAuto ? "#248A3D" : "#86868B", lineHeight: 1.5 }}>
                   {facNumeroAuto
                     ? "✓ Leído del XML — se guarda en la lista de ingresos."
                     : facXml
@@ -1562,19 +1562,19 @@ export default function IngresosPage() {
                       : "Al elegir el XML se llena solo con el número de la factura."}
                 </p>
                 {/* ── Facturación parcial ── */}
-                <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#262626", fontWeight: 600 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#1D1D1F", fontWeight: 600 }}>
                   <input
                     type="checkbox"
                     checked={facParcial}
                     onChange={e => setFacParcial(e.target.checked)}
-                    style={{ accentColor: "#131313", width: 15, height: 15 }}
+                    style={{ accentColor: "#0071E3", width: 15, height: 15 }}
                   />
                   Facturar parcialmente
                 </label>
                 {facParcial && (
                   <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 10, background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.12)" }}>
-                    <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6B6B6B" }}>
-                      Subtotal original (sin IVA): <span style={{ color: "#262626", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(facturarModal.subtotal)}</span>
+                    <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6E6E73" }}>
+                      Subtotal original (sin IVA): <span style={{ color: "#1D1D1F", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(facturarModal.subtotal)}</span>
                     </p>
                     <div style={{ display: "flex", gap: 10 }}>
                       <div style={{ flex: 1 }}>
@@ -1593,9 +1593,9 @@ export default function IngresosPage() {
                       if (!Number.isFinite(m) || m <= 0 || m >= facturarModal.subtotal) return null
                       const rem = Math.round((facturarModal.subtotal - m) * 100) / 100
                       return (
-                        <p style={{ margin: "10px 0 0", fontSize: 11, color: "#131313", lineHeight: 1.6 }}>
+                        <p style={{ margin: "10px 0 0", fontSize: 11, color: "#1D1D1F", lineHeight: 1.6 }}>
                           Se factura {fmt(m)} y se creará{" "}
-                          <span style={{ color: "#262626", fontWeight: 600 }}>{nombreLiquidacion(facturarModal.label)}</span>{" "}
+                          <span style={{ color: "#1D1D1F", fontWeight: 600 }}>{nombreLiquidacion(facturarModal.label)}</span>{" "}
                           por {fmt(rem)} (sin IVA), justo abajo en la lista.
                         </p>
                       )
@@ -1603,10 +1603,10 @@ export default function IngresosPage() {
                   </div>
                 )}
                 <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-                  <button onClick={() => setFacturarModal(null)} disabled={facturando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer" }}>
+                  <button onClick={() => setFacturarModal(null)} disabled={facturando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer" }}>
                     Cancelar
                   </button>
-                  <button onClick={confirmarFacturado} disabled={facturando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#131313", fontSize: 13, fontWeight: 700, cursor: facturando ? "not-allowed" : "pointer", opacity: facturando ? 0.6 : 1 }}>
+                  <button onClick={confirmarFacturado} disabled={facturando} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#1D1D1F", fontSize: 13, fontWeight: 700, cursor: facturando ? "not-allowed" : "pointer", opacity: facturando ? 0.6 : 1 }}>
                     {facturando ? "Guardando…" : "✓ Facturar"}
                   </button>
                 </div>
@@ -1622,11 +1622,11 @@ export default function IngresosPage() {
         <div style={overlayStyle}>
           <div style={{ ...modalStyle(isMobile), maxWidth: 400 }} onClick={e => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#141414" }}>Marcar como pagado</h2>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>Marcar como pagado</h2>
               <button onClick={() => setPayModal(null)} style={closeBtnStyle}>✕</button>
             </div>
             <div style={modalBodyStyle}>
-              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#6B6B6B", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#6E6E73", lineHeight: 1.5 }}>
                 {payModal.label}
               </p>
               <FormField label="Fecha de pago">
@@ -1640,35 +1640,35 @@ export default function IngresosPage() {
               </FormField>
 
               {/* ── Pago sin IVA (efectivo, sin factura) ── */}
-              <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#262626", fontWeight: 600 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, cursor: "pointer", fontSize: 13, color: "#1D1D1F", fontWeight: 600 }}>
                 <input
                   type="checkbox"
                   checked={paySinIva}
                   onChange={e => setPaySinIva(e.target.checked)}
-                  style={{ accentColor: "#1F8A55", width: 15, height: 15 }}
+                  style={{ accentColor: "#248A3D", width: 15, height: 15 }}
                 />
                 Pago sin IVA (efectivo, sin factura)
               </label>
               {paySinIva && (
-                <p style={{ margin: "6px 0 0", fontSize: 11, color: "#1F8A55", lineHeight: 1.6 }}>
+                <p style={{ margin: "6px 0 0", fontSize: 11, color: "#248A3D", lineHeight: 1.6 }}>
                   Lo pagado se registra con IVA $0. Si es parcial, el remanente conserva su IVA proporcional.
                 </p>
               )}
 
               {/* ── Pago parcial ── */}
-              <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, cursor: "pointer", fontSize: 13, color: "#262626", fontWeight: 600 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, cursor: "pointer", fontSize: 13, color: "#1D1D1F", fontWeight: 600 }}>
                 <input
                   type="checkbox"
                   checked={payParcial}
                   onChange={e => setPayParcial(e.target.checked)}
-                  style={{ accentColor: "#131313", width: 15, height: 15 }}
+                  style={{ accentColor: "#0071E3", width: 15, height: 15 }}
                 />
                 Pagar parcialmente
               </label>
               {payParcial && (
                 <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 10, background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.12)" }}>
-                  <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6B6B6B" }}>
-                    Subtotal pendiente (sin IVA): <span style={{ color: "#262626", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(payModal.row.subtotal)}</span>
+                  <p style={{ margin: "0 0 10px", fontSize: 11, color: "#6E6E73" }}>
+                    Subtotal pendiente (sin IVA): <span style={{ color: "#1D1D1F", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmt(payModal.row.subtotal)}</span>
                   </p>
                   <div style={{ display: "flex", gap: 10 }}>
                     <div style={{ flex: 1 }}>
@@ -1687,9 +1687,9 @@ export default function IngresosPage() {
                     if (!Number.isFinite(m) || m <= 0 || m >= payModal.row.subtotal) return null
                     const rem = Math.round((payModal.row.subtotal - m) * 100) / 100
                     return (
-                      <p style={{ margin: "10px 0 0", fontSize: 11, color: "#131313", lineHeight: 1.6 }}>
+                      <p style={{ margin: "10px 0 0", fontSize: 11, color: "#1D1D1F", lineHeight: 1.6 }}>
                         Se registra el pago de {fmt(m)} y se creará{" "}
-                        <span style={{ color: "#262626", fontWeight: 600 }}>{nombreLiquidacion(payModal.label)}</span>{" "}
+                        <span style={{ color: "#1D1D1F", fontWeight: 600 }}>{nombreLiquidacion(payModal.label)}</span>{" "}
                         por {fmt(rem)} (sin IVA), justo abajo en la lista.
                       </p>
                     )
@@ -1700,17 +1700,17 @@ export default function IngresosPage() {
               {/* ── Complemento de pago (factura PPD) ── */}
               {esPPD(payModal.row) && !paySinIva && (
                 <div style={{ marginTop: 14, padding: "12px 14px", borderRadius: 10, background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.22)", display: "grid", gap: 10 }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#262626", fontWeight: 600 }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#1D1D1F", fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={payComplemento}
                       onChange={e => setPayComplemento(e.target.checked)}
-                      style={{ accentColor: "#1D6FB8", width: 15, height: 15 }}
+                      style={{ accentColor: "#0066CC", width: 15, height: 15 }}
                     />
                     Emitir complemento de pago (factura {payModal.row.numero_factura} es PPD)
                   </label>
                   {manualesDeFactura(payModal.row).length > 0 && (
-                    <p style={{ margin: 0, fontSize: 12, color: "#A86B00", lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: 12, color: "#B25000", lineHeight: 1.5 }}>
                       Esta factura ya tiene complemento hecho a mano ({manualesDeFactura(payModal.row).map(c => `${c.numero || "sin folio"} por ${fmt(c.monto)}`).join(", ")}).
                       Saldo pendiente de la factura: {fmt(Math.max(saldoFactura(payModal.row), 0))}. Si ese complemento ya ampara este cobro, deja la casilla sin marcar.
                     </p>
@@ -1726,10 +1726,10 @@ export default function IngresosPage() {
               )}
 
               <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-                <button onClick={() => setPayModal(null)} disabled={paying} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer" }}>
+                <button onClick={() => setPayModal(null)} disabled={paying} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer" }}>
                   Cancelar
                 </button>
-                <button onClick={confirmarPago} disabled={paying} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(52,211,153,0.4)", background: "rgba(16,185,129,0.15)", color: "#1F8A55", fontSize: 13, fontWeight: 700, cursor: paying ? "not-allowed" : "pointer", opacity: paying ? 0.6 : 1 }}>
+                <button onClick={confirmarPago} disabled={paying} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(52,211,153,0.4)", background: "rgba(16,185,129,0.15)", color: "#248A3D", fontSize: 13, fontWeight: 700, cursor: paying ? "not-allowed" : "pointer", opacity: paying ? 0.6 : 1 }}>
                   {paying ? "Guardando…" : "✓ Confirmar pago"}
                 </button>
               </div>
@@ -1744,7 +1744,7 @@ export default function IngresosPage() {
           <div style={modalStyle(isMobile)} onClick={e => e.stopPropagation()}>
             {/* header */}
             <div style={modalHeaderStyle}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#141414" }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>
                 {editingId ? "Editar ingreso" : "Nuevo ingreso"}
               </h2>
               <button onClick={() => setShowModal(false)} style={closeBtnStyle}>✕</button>
@@ -1787,7 +1787,7 @@ export default function IngresosPage() {
                     title={editingLinked ? "Vinculado a la carpeta del cliente en Proyectos" : undefined}
                   />
                   {editingLinked && (
-                    <p style={{ margin: "4px 0 0", fontSize: 11, color: "#737373" }}>
+                    <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>
                       Vinculado a la carpeta del cliente — se renombra desde Proyectos.
                     </p>
                   )}
@@ -1815,7 +1815,7 @@ export default function IngresosPage() {
                   />
                   {editingLinked && (
                     <>
-                      <p style={{ margin: "6px 0 0", fontSize: 11, color: "#737373", lineHeight: 1.5 }}>
+                      <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6E6E73", lineHeight: 1.5 }}>
                         El nombre, monto (subtotal/IVA) y responsable los dicta la cotización aprobada.
                         Para editarlos a fondo, ve a la página del proyecto.
                       </p>
@@ -1825,7 +1825,7 @@ export default function IngresosPage() {
                           style={{
                             display: "inline-block", marginTop: 10, padding: "8px 14px", borderRadius: 9,
                             border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)",
-                            color: "#3F3F3F", fontSize: 12, fontWeight: 600, textDecoration: "none",
+                            color: "#3A3A3C", fontSize: 12, fontWeight: 600, textDecoration: "none",
                           }}
                         >
                           Ir al proyecto →
@@ -1943,8 +1943,8 @@ export default function IngresosPage() {
               {/* Preview total */}
               {(parseFloat(form.subtotal) > 0) && (
                 <div style={totalPreviewStyle}>
-                  <span style={{ color: "#737373", fontSize: 12 }}>Total con IVA:</span>
-                  <span style={{ color: "#141414", fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 15 }}>
+                  <span style={{ color: "#6E6E73", fontSize: 12 }}>Total con IVA:</span>
+                  <span style={{ color: "#1D1D1F", fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 15 }}>
                     {fmt((parseFloat(form.subtotal) || 0) + (parseFloat(form.iva) || 0))}
                   </span>
                 </div>
@@ -1970,12 +1970,12 @@ export default function IngresosPage() {
 function SummaryCard({ label, value, color, valueWithIva }: { label: string; value: number; color: string; valueWithIva?: number }) {
   return (
     <div style={summaryCardStyle(color)}>
-      <p style={{ margin: 0, color: "#737373", fontSize: 11, fontWeight: 600,}}>{label}</p>
+      <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontWeight: 600,}}>{label}</p>
       <p style={{ margin: "6px 0 2px", color, fontSize: 20, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
         {value.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 })}
       </p>
       {valueWithIva !== undefined && (
-        <p style={{ margin: 0, color: "#737373", fontSize: 11, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+        <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
           c/IVA {valueWithIva.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 })}
         </p>
       )}
@@ -1998,13 +1998,13 @@ const layoutStyle: React.CSSProperties = {
   display: "flex",
   minHeight: "100vh",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
 }
 
 const mainStyle = (isMobile: boolean): React.CSSProperties => ({
   flex: 1,
   // En móvil el botón de menú flota arriba a la izquierda: se deja libre esa franja.
-  padding: isMobile ? "64px 14px 40px" : "32px 36px 48px",
+  padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 40px" : "30px 24px 48px",
   overflowX: "hidden",
   minWidth: 0,
 })
@@ -2022,19 +2022,19 @@ const pageTitleStyle: React.CSSProperties = {
   margin: 0,
   fontSize: 22,
   fontWeight: 700,
-  color: "#141414",
+  color: "#1D1D1F",
 }
 
 const pageSubStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 13,
 }
 
 const newBtnStyle: React.CSSProperties = {
   padding: "9px 18px",
-  borderRadius: 10,
-  background: "#131313",
+  borderRadius: 999,
+  background: "#0071E3",
   border: "1px solid rgba(0,0,0,0.2)",
   color: "#FFFFFF",
   fontSize: 13,
@@ -2045,10 +2045,10 @@ const newBtnStyle: React.CSSProperties = {
 
 const secondaryBtnStyle: React.CSSProperties = {
   padding: "9px 14px",
-  borderRadius: 10,
-  background: "rgba(0,0,0,0.03)",
-  border: "1px solid rgba(0,0,0,0.15)",
-  color: "#3F3F3F",
+  borderRadius: 999,
+  background: "rgba(118,118,128,0.1)",
+  border: "1px solid transparent",
+  color: "#3A3A3C",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",
@@ -2081,7 +2081,7 @@ const tabStyle: React.CSSProperties = {
   borderRadius: 9,
   border: "1px solid rgba(0,0,0,0.09)",
   background: "transparent",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   fontWeight: 500,
   cursor: "pointer",
@@ -2090,7 +2090,7 @@ const tabStyle: React.CSSProperties = {
 const tabActiveStyle: React.CSSProperties = {
   background: "rgba(0,0,0,0.05)",
   border: "1px solid rgba(0,0,0,0.12)",
-  color: "#262626",
+  color: "#1D1D1F",
 }
 
 const empresaSummaryStyle: React.CSSProperties = {
@@ -2122,22 +2122,22 @@ const statusPillStyle: React.CSSProperties = {
   borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.1)",
   background: "transparent",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
   cursor: "pointer",
 }
 
 const statusPillActiveStyle: React.CSSProperties = {
   background: "rgba(0,0,0,0.05)",
-  color: "#141414",
+  color: "#1D1D1F",
   border: "1px solid rgba(0,0,0,0.15)",
 }
 
 function MobileMeta({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <p style={{ margin: 0, color: "#858585", fontSize: 10, fontWeight: 700,}}>{label}</p>
-      <p style={{ margin: "1px 0 0", color: color || "#3F3F3F", fontSize: 12, overflowWrap: "anywhere" }}>{value}</p>
+      <p style={{ margin: 0, color: "#86868B", fontSize: 10, fontWeight: 700,}}>{label}</p>
+      <p style={{ margin: "1px 0 0", color: color || "#3A3A3C", fontSize: 12, overflowWrap: "anywhere" }}>{value}</p>
     </div>
   )
 }
@@ -2146,7 +2146,7 @@ const archivoLinkStyle: React.CSSProperties = {
   background: "none",
   border: "none",
   padding: 0,
-  color: "#131313",
+  color: "#1D1D1F",
   fontSize: 11,
   fontFamily: "var(--font-mono)",
   textDecoration: "underline",
@@ -2185,7 +2185,7 @@ const mobileSortSelectStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
 }
 
@@ -2195,7 +2195,7 @@ const mobileSortDirStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "transparent",
-  color: "#131313",
+  color: "#1D1D1F",
   cursor: "pointer",
   flexShrink: 0,
 }
@@ -2238,7 +2238,7 @@ const tableStyle: React.CSSProperties = {
   borderCollapse: "separate",
   borderSpacing: 0,
   fontSize: 13,
-  color: "#3F3F3F",
+  color: "#3A3A3C",
 }
 
 const thStyle: React.CSSProperties = {
@@ -2246,7 +2246,7 @@ const thStyle: React.CSSProperties = {
   textAlign: "left",
   fontSize: 11,
   fontWeight: 700,
-  color: "#858585",
+  color: "#86868B",
   borderBottom: "1px solid rgba(0,0,0,0.09)",
   background: "#FFFFFF",
   whiteSpace: "nowrap",
@@ -2259,7 +2259,7 @@ const trStyle: React.CSSProperties = {
 const tdStyle: React.CSSProperties = {
   padding: "9px 12px",
   fontSize: 13,
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   verticalAlign: "middle",
 }
 
@@ -2280,7 +2280,7 @@ const actionBtnStyle: React.CSSProperties = {
   padding: "3px 4px",
   border: "none",
   background: "none",
-  color: "#858585",
+  color: "#86868B",
   cursor: "pointer",
   fontSize: 13,
 }
@@ -2288,10 +2288,10 @@ const actionBtnStyle: React.CSSProperties = {
 const complementoBtnStyle: React.CSSProperties = {
   padding: "4px 10px",
   marginRight: 8,
-  borderRadius: 7,
+  borderRadius: 999,
   border: "1px solid rgba(56,189,248,0.35)",
   background: "rgba(56,189,248,0.10)",
-  color: "#1D6FB8",
+  color: "#0066CC",
   fontSize: 11,
   fontWeight: 700,
   cursor: "pointer",
@@ -2301,10 +2301,10 @@ const complementoBtnStyle: React.CSSProperties = {
 const cancelarCfdiBtnStyle: React.CSSProperties = {
   padding: "4px 8px",
   marginRight: 8,
-  borderRadius: 7,
+  borderRadius: 999,
   border: "1px solid rgba(248,113,113,0.30)",
   background: "rgba(248,113,113,0.08)",
-  color: "#C2362B",
+  color: "#D70015",
   fontSize: 11,
   fontWeight: 700,
   cursor: "pointer",
@@ -2314,10 +2314,10 @@ const cancelarCfdiBtnStyle: React.CSSProperties = {
 const facturarBtnStyle: React.CSSProperties = {
   padding: "4px 10px",
   marginRight: 8,
-  borderRadius: 7,
-  border: "1px solid rgba(0,0,0,0.2)",
-  background: "rgba(0,0,0,0.05)",
-  color: "#131313",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#1D1D1F",
   fontSize: 11,
   fontWeight: 700,
   cursor: "pointer",
@@ -2327,10 +2327,10 @@ const facturarBtnStyle: React.CSSProperties = {
 const marcarPagoBtnStyle: React.CSSProperties = {
   padding: "4px 10px",
   marginRight: 8,
-  borderRadius: 7,
+  borderRadius: 999,
   border: "1px solid rgba(52,211,153,0.35)",
   background: "rgba(16,185,129,0.12)",
-  color: "#1F8A55",
+  color: "#248A3D",
   fontSize: 11,
   fontWeight: 700,
   cursor: "pointer",
@@ -2403,7 +2403,7 @@ const rowStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = {
   fontSize: 12,
   fontWeight: 600,
-  color: "#737373",
+  color: "#6E6E73",
 }
 
 const inputStyle: React.CSSProperties = {
@@ -2411,7 +2411,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.1)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   outline: "none",
   width: "100%",
@@ -2436,8 +2436,8 @@ const totalPreviewStyle: React.CSSProperties = {
 
 const saveBtnStyle: React.CSSProperties = {
   padding: "9px 22px",
-  borderRadius: 9,
-  background: "#131313",
+  borderRadius: 999,
+  background: "#0071E3",
   border: "1px solid rgba(0,0,0,0.12)",
   color: "#FFFFFF",
   fontSize: 13,
@@ -2447,10 +2447,10 @@ const saveBtnStyle: React.CSSProperties = {
 
 const cancelBtnStyle: React.CSSProperties = {
   padding: "9px 18px",
-  borderRadius: 9,
+  borderRadius: 999,
   background: "transparent",
   border: "1px solid rgba(0,0,0,0.1)",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 13,
   cursor: "pointer",
 }
@@ -2458,7 +2458,7 @@ const cancelBtnStyle: React.CSSProperties = {
 const closeBtnStyle: React.CSSProperties = {
   background: "none",
   border: "none",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 16,
   cursor: "pointer",
   padding: "2px 6px",
@@ -2471,7 +2471,7 @@ const overdueBadgeStyle: React.CSSProperties = {
   borderRadius: 999,
   fontSize: 10,
   fontWeight: 700,
-  color: "#B42318",
+  color: "#D70015",
   background: "rgba(239,68,68,0.20)",
   border: "1px solid rgba(239,68,68,0.38)",
   whiteSpace: "nowrap",

@@ -237,11 +237,10 @@ export default function UsersPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
             <div>
-              <p style={eyebrowStyle}>Admin</p>
               <h1 style={pageTitleStyle}>Usuarios</h1>
               <p style={pageSubtitleStyle}>
                 {users.length} miembro{users.length === 1 ? "" : "s"} en el equipo
@@ -456,12 +455,12 @@ function roleBadgeStyle(role?: string): React.CSSProperties {
     admin: {
       bg: "rgba(0,0,0,0.05)",
       border: "rgba(0,0,0,0.12)",
-      text: "#262626",
+      text: "#1D1D1F",
     },
     editor: {
       bg: "rgba(14,165,233,0.14)",
       border: "rgba(56,189,248,0.24)",
-      text: "#1D5FA8",
+      text: "#0066CC",
     },
     editor_premium: {
       bg: "rgba(236,72,153,0.14)",
@@ -476,12 +475,12 @@ function roleBadgeStyle(role?: string): React.CSSProperties {
     productor: {
       bg: "rgba(52,211,153,0.12)",
       border: "rgba(52,211,153,0.22)",
-      text: "#1F7A4D",
+      text: "#248A3D",
     },
     viewer: {
       bg: "rgba(0,0,0,0.05)",
       border: "rgba(0,0,0,0.15)",
-      text: "#3F3F3F",
+      text: "#3A3A3C",
     },
   }
 
@@ -511,9 +510,9 @@ function avatarStyle(name: string): React.CSSProperties {
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-    background: "#EDEDED",
+    background: "#EFEFF2",
     border: "none",
-    color: "#262626",
+    color: "#1D1D1F",
     fontSize: 13,
     fontWeight: 700,
   }
@@ -531,38 +530,30 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 980,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
   marginBottom: 18,
 }
 
-const eyebrowStyle: React.CSSProperties = {
-  margin: 0,
-  color: "#131313",
-  fontSize: 11,
-  fontWeight: 700,
-}
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#141414",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
 const panelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -577,14 +568,14 @@ const panelHeaderStyle: React.CSSProperties = {
 
 const panelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const panelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -607,7 +598,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -618,7 +609,7 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -629,7 +620,7 @@ const tableHeaderStyle: React.CSSProperties = {
   gridTemplateColumns: "minmax(220px, 1.4fr) 140px 220px",
   gap: 12,
   padding: "0 4px 10px",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -664,14 +655,14 @@ const userNameRowStyle: React.CSSProperties = {
 
 const userNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const userEmailStyle: React.CSSProperties = {
   margin: 0,
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
   wordBreak: "break-word",
 }
@@ -689,23 +680,22 @@ const rowActionsStyle: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
   whiteSpace: "nowrap",
 }
 
 const secondaryButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   border: "1px solid rgba(0,0,0,0.12)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,
@@ -715,9 +705,9 @@ const secondaryButtonStyle: React.CSSProperties = {
 const dangerButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#C2362B",
+  color: "#D70015",
   border: "1px solid rgba(248,113,113,0.24)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,

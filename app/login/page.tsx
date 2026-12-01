@@ -40,13 +40,13 @@ export default function LoginPage() {
 
   return (
     <main style={mainStyle}>
-      {/* Logo blanco sobre el grafito, fuera de la tarjeta */}
+      {/* El PNG del logo es blanco: en fondo claro va en negro */}
       <Image
         src="/logo-retro.png"
         alt="Retro"
         width={150}
         height={54}
-        style={{ objectFit: "contain", height: "auto", marginBottom: 28 }}
+        style={{ objectFit: "contain", height: "auto", marginBottom: 28, filter: "brightness(0)" }}
         priority
       />
       <div style={cardStyle}>
@@ -122,7 +122,7 @@ export default function LoginPage() {
           <>
             <h2 style={sentTitleStyle}>Revisa tu correo</h2>
             <p style={subtitleStyle}>
-              Si <strong style={{ color: "#262626" }}>{resetEmail}</strong> está registrado, recibirás un enlace para crear una nueva contraseña. Puede tardar unos minutos.
+              Si <strong style={{ color: "#1D1D1F" }}>{resetEmail}</strong> está registrado, recibirás un enlace para crear una nueva contraseña. Puede tardar unos minutos.
             </p>
             <button onClick={() => { setView("login"); setError("") }} style={primaryBtnStyle}>
               Volver al inicio
@@ -144,8 +144,8 @@ const mainStyle: React.CSSProperties = {
   justifyContent: "center",
   padding: 20,
   flexDirection: "column",
-  background: "#18181A",
-  color: "#141414",
+  background: "#F5F5F7",
+  color: "#1D1D1F",
 }
 
 const cardStyle: React.CSSProperties = {
@@ -153,16 +153,16 @@ const cardStyle: React.CSSProperties = {
   maxWidth: 400,
   background: "#FFFFFF",
   padding: "28px 28px 22px",
-  borderRadius: 14,
+  borderRadius: 18,
 }
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "13px 14px",
-  borderRadius: 8,
-  border: "1px solid #E2E2E2",
+  borderRadius: 11,
+  border: "1px solid #E3E3E8",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   outline: "none",
   boxSizing: "border-box",
@@ -172,10 +172,10 @@ const primaryBtnStyle: React.CSSProperties = {
   width: "100%",
   marginTop: 20,
   padding: "14px 0",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 15,
@@ -187,7 +187,7 @@ const linkBtnStyle: React.CSSProperties = {
   padding: "10px 0",
   background: "none",
   border: "none",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   cursor: "pointer",
   textAlign: "center",
@@ -199,13 +199,13 @@ const errorStyle: React.CSSProperties = {
   borderRadius: 10,
   background: "rgba(239,68,68,0.10)",
   border: "1px solid rgba(239,68,68,0.22)",
-  color: "#B42318",
+  color: "#D70015",
   fontSize: 13,
 }
 
 const subtitleStyle: React.CSSProperties = {
   margin: "0 0 20px",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 14,
   lineHeight: 1.6,
 }
@@ -220,6 +220,6 @@ const sentTitleStyle: React.CSSProperties = {
   margin: "0 0 12px",
   fontSize: 20,
   fontWeight: 700,
-  color: "#141414",
+  color: "#1D1D1F",
   textAlign: "center",
 }

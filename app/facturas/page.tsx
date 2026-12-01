@@ -63,23 +63,23 @@ export default function FacturasPage() {
       <div style={cardStyle}>
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#737373" }}>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#6E6E73" }}>
             Retro Casa Productora
           </p>
-          <h1 style={{ margin: "8px 0 0", fontSize: 24, fontWeight: 700, color: "#1A1A1A" }}>
+          <h1 style={{ margin: "8px 0 0", fontSize: 24, fontWeight: 700, color: "#1D1D1F" }}>
             Recepción de Facturas
           </h1>
         </div>
 
         {open === null ? (
-          <p style={{ color: "#737373", textAlign: "center", padding: "32px 0" }}>Cargando...</p>
+          <p style={{ color: "#6E6E73", textAlign: "center", padding: "32px 0" }}>Cargando...</p>
         ) : !open ? (
           /* ── Cerrado ── */
           <div style={{ textAlign: "center", padding: "32px 0" }}>
-            <p style={{ color: "#262626", fontSize: 17, fontWeight: 600, margin: "16px 0 8px" }}>
+            <p style={{ color: "#1D1D1F", fontSize: 17, fontWeight: 600, margin: "16px 0 8px" }}>
               La recepción de facturas está cerrada
             </p>
-            <p style={{ color: "#6B6B6B", fontSize: 14, lineHeight: 1.7, margin: 0 }}>
+            <p style={{ color: "#6E6E73", fontSize: 14, lineHeight: 1.7, margin: 0 }}>
               Las facturas solo se reciben los <strong style={{ color: "#0E7490" }}>jueves de 10:00 a 19:00 hrs</strong> (hora de la Ciudad de México).
               <br />
               Vuelve en ese horario para subir tu factura.
@@ -88,19 +88,19 @@ export default function FacturasPage() {
         ) : result?.status === "aceptada" ? (
           /* ── Aceptada ── */
           <div style={{ textAlign: "center", padding: "24px 0" }}>
-            <p style={{ color: "#1F8A55", fontSize: 18, fontWeight: 700, margin: "16px 0 8px" }}>
+            <p style={{ color: "#248A3D", fontSize: 18, fontWeight: 700, margin: "16px 0 8px" }}>
               Factura recibida correctamente
             </p>
-            <p style={{ color: "#6B6B6B", fontSize: 14, lineHeight: 1.7 }}>
-              Subtotal: <strong style={{ color: "#262626" }}>{result.subtotal}</strong>
+            <p style={{ color: "#6E6E73", fontSize: 14, lineHeight: 1.7 }}>
+              Subtotal: <strong style={{ color: "#1D1D1F" }}>{result.subtotal}</strong>
             </p>
             <div style={{ marginTop: 16, padding: "16px 20px", background: "rgba(52,211,153,0.08)", border: "1px solid rgba(52,211,153,0.25)", borderRadius: 12 }}>
-              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#1F8A55" }}>
+              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#248A3D" }}>
                 Fecha estimada de pago
               </p>
-              <p style={{ margin: "6px 0 0", fontSize: 16, fontWeight: 700, color: "#1F7A4D" }}>{result.fechaPago}</p>
+              <p style={{ margin: "6px 0 0", fontSize: 16, fontWeight: 700, color: "#248A3D" }}>{result.fechaPago}</p>
             </div>
-            <p style={{ color: "#737373", fontSize: 13, marginTop: 20 }}>
+            <p style={{ color: "#6E6E73", fontSize: 13, marginTop: 20 }}>
               Te enviamos la confirmación por correo.
             </p>
           </div>
@@ -108,17 +108,17 @@ export default function FacturasPage() {
           /* ── Rechazada ── */
           <div style={{ padding: "8px 0" }}>
             <div style={{ textAlign: "center" }}>
-              <p style={{ color: "#C2362B", fontSize: 18, fontWeight: 700, margin: "16px 0 16px" }}>
+              <p style={{ color: "#D70015", fontSize: 18, fontWeight: 700, margin: "16px 0 16px" }}>
                 Factura rechazada
               </p>
             </div>
             <div style={{ padding: "16px 20px", background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: 12 }}>
-              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#C2362B" }}>
+              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#D70015" }}>
                 Motivo
               </p>
-              <p style={{ margin: "8px 0 0", fontSize: 14, color: "#B42318", lineHeight: 1.7 }}>{result.motivo}</p>
+              <p style={{ margin: "8px 0 0", fontSize: 14, color: "#D70015", lineHeight: 1.7 }}>{result.motivo}</p>
             </div>
-            <p style={{ color: "#737373", fontSize: 13, marginTop: 20, textAlign: "center" }}>
+            <p style={{ color: "#6E6E73", fontSize: 13, marginTop: 20, textAlign: "center" }}>
               También te enviamos el detalle por correo. Corrige tu factura y vuelve a intentarlo.
             </p>
             <button onClick={() => { setResult(null); setXmlFile(null); setPdfFile(null) }} style={secondaryBtnStyle}>
@@ -128,8 +128,8 @@ export default function FacturasPage() {
         ) : (
           /* ── Formulario ── */
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <p style={{ margin: 0, fontSize: 13, color: "#6B6B6B", lineHeight: 1.7 }}>
-              Hoy es día de recepción. Sube el <strong style={{ color: "#262626" }}>XML de tu CFDI</strong> y
+            <p style={{ margin: 0, fontSize: 13, color: "#6E6E73", lineHeight: 1.7 }}>
+              Hoy es día de recepción. Sube el <strong style={{ color: "#1D1D1F" }}>XML de tu CFDI</strong> y
               el sistema validará tu factura automáticamente contra el proyecto.
             </p>
 
@@ -176,7 +176,7 @@ export default function FacturasPage() {
             </div>
 
             {errorMsg && (
-              <p style={{ margin: 0, padding: "10px 14px", background: "rgba(248,113,113,0.10)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: 10, color: "#B42318", fontSize: 13, lineHeight: 1.6 }}>
+              <p style={{ margin: 0, padding: "10px 14px", background: "rgba(248,113,113,0.10)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: 10, color: "#D70015", fontSize: 13, lineHeight: 1.6 }}>
                 {errorMsg}
               </p>
             )}
@@ -224,7 +224,7 @@ const labelStyle: React.CSSProperties = {
   display: "block",
   fontSize: 11,
   fontWeight: 600,
-  color: "#737373",
+  color: "#6E6E73",
   marginBottom: 6,
 }
 
@@ -234,7 +234,7 @@ const inputStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 10,
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 14,
   boxSizing: "border-box",
   outline: "none",
@@ -246,17 +246,17 @@ const fileStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px dashed rgba(0,0,0,0.2)",
   borderRadius: 10,
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 13,
   boxSizing: "border-box",
 }
 
 const primaryBtnStyle: React.CSSProperties = {
   padding: "13px 18px",
-  borderRadius: 10,
-  border: "1px solid rgba(6,182,212,0.40)",
-  background: "rgba(6,182,212,0.16)",
-  color: "#0E7490",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "#0071E3",
+  color: "#FFFFFF",
   fontSize: 14,
   fontWeight: 700,
 }
@@ -266,10 +266,10 @@ const secondaryBtnStyle: React.CSSProperties = {
   width: "100%",
   marginTop: 18,
   padding: "11px 16px",
-  borderRadius: 10,
+  borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.17)",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 13,
   fontWeight: 600,
   cursor: "pointer",

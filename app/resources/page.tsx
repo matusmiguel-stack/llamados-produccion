@@ -109,11 +109,10 @@ export default function ResourcesPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
             <div>
-              <p style={eyebrowStyle}>Catálogo</p>
               <h1 style={pageTitleStyle}>Inventario</h1>
               <p style={pageSubtitleStyle}>
                 {resources.length} recurso{resources.length === 1 ? "" : "s"} ·{" "}
@@ -310,7 +309,7 @@ function categoryBadgeStyle(type: string): React.CSSProperties {
       fontWeight: 600,
       background: "rgba(0,0,0,0.05)",
       border: "1px solid rgba(0,0,0,0.12)",
-      color: "#262626",
+      color: "#1D1D1F",
     }
   }
 
@@ -324,7 +323,7 @@ function categoryBadgeStyle(type: string): React.CSSProperties {
     fontWeight: 600,
     background: "rgba(14,165,233,0.14)",
     border: "1px solid rgba(56,189,248,0.24)",
-    color: "#1D5FA8",
+    color: "#0066CC",
   }
 }
 
@@ -361,31 +360,24 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 980,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
   marginBottom: 18,
 }
 
-const eyebrowStyle: React.CSSProperties = {
-  margin: 0,
-  color: "#131313",
-  fontSize: 11,
-  fontWeight: 700,
-}
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#141414",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
@@ -398,7 +390,6 @@ const panelsGridStyle: React.CSSProperties = {
 const panelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -418,7 +409,7 @@ const panelTitleRowStyle: React.CSSProperties = {
 
 const panelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
@@ -431,16 +422,16 @@ const countBadgeStyle: React.CSSProperties = {
   height: 22,
   padding: "0 6px",
   borderRadius: 999,
-  background: "#F5F5F5",
+  background: "#F5F5F7",
   border: "1px solid rgba(0,0,0,0.14)",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
 
 const panelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -463,7 +454,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -474,7 +465,7 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -485,7 +476,7 @@ const tableHeaderStyle: React.CSSProperties = {
   gridTemplateColumns: "minmax(160px, 1.2fr) 140px 100px",
   gap: 12,
   padding: "0 4px 10px",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -514,7 +505,7 @@ const resourceCellStyle: React.CSSProperties = {
 
 const resourceNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
   wordBreak: "break-word",
@@ -535,7 +526,7 @@ const emptyStateStyle: React.CSSProperties = {
   padding: "18px 12px",
   borderRadius: 12,
   textAlign: "center",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   background: "#FFFFFF",
   border: "1px dashed rgba(0,0,0,0.1)",
@@ -543,23 +534,22 @@ const emptyStateStyle: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
   whiteSpace: "nowrap",
 }
 
 const dangerButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#C2362B",
+  color: "#D70015",
   border: "1px solid rgba(248,113,113,0.24)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,

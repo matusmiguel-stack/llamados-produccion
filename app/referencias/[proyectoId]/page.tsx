@@ -40,14 +40,14 @@ function detectarFuente(url: string): string {
 
 const FUENTES: Record<string, { label: string; emoji: string; color: string }> = {
   instagram: { label: "Instagram", emoji: "", color: "#C93F5D" },
-  youtube:   { label: "YouTube",   emoji: "▶", color: "#C2362B" },
+  youtube:   { label: "YouTube",   emoji: "▶", color: "#D70015" },
   tiktok:    { label: "TikTok",    emoji: "", color: "#0E857D" },
-  vimeo:     { label: "Vimeo",     emoji: "", color: "#1D6FB8" },
+  vimeo:     { label: "Vimeo",     emoji: "", color: "#0066CC" },
   pinterest: { label: "Pinterest", emoji: "", color: "#C93F5D" },
-  behance:   { label: "Behance",   emoji: "", color: "#3F3F3F" },
-  drive:     { label: "Drive",     emoji: "", color: "#A86B00" },
-  x:         { label: "X",         emoji: "", color: "#6B6B6B" },
-  web:       { label: "Web",       emoji: "", color: "#131313" },
+  behance:   { label: "Behance",   emoji: "", color: "#3A3A3C" },
+  drive:     { label: "Drive",     emoji: "", color: "#B25000" },
+  x:         { label: "X",         emoji: "", color: "#6E6E73" },
+  web:       { label: "Web",       emoji: "", color: "#1D1D1F" },
 }
 const fuenteInfo = (f: string) => FUENTES[f] || FUENTES.web
 
@@ -228,18 +228,18 @@ export default function ReferenciaProyectoPage() {
         onLogout={logout}
       />
 
-      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
-        <div style={{ maxWidth: 860, margin: "0 auto" }}>
-          <Link href="/referencias" style={{ fontSize: 12, color: "#131313", textDecoration: "none" }}>
+      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
+        <div style={{ maxWidth: 860 }}>
+          <Link href="/referencias" style={{ fontSize: 12, color: "#1D1D1F", textDecoration: "none" }}>
             ← Referencias
           </Link>
 
           {!proyecto ? (
-            <p style={{ color: "#737373", marginTop: 24 }}>Este proyecto de referencias no existe (o fue borrado).</p>
+            <p style={{ color: "#6E6E73", marginTop: 24 }}>Este proyecto de referencias no existe (o fue borrado).</p>
           ) : (
             <>
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", margin: "10px 0 4px" }}>
-                <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1A1A1A", margin: 0 }}>
+                <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1D1D1F", margin: 0 }}>
                   {proyecto.nombre}
                 </h1>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -262,7 +262,7 @@ export default function ReferenciaProyectoPage() {
                   </button>
                 </div>
               </div>
-              <p style={{ fontSize: 13, color: "#737373", marginBottom: 24 }}>
+              <p style={{ fontSize: 13, color: "#6E6E73", marginBottom: 24 }}>
                 {proyecto.descripcion || "Referencias del proyecto"}
               </p>
 
@@ -297,7 +297,7 @@ export default function ReferenciaProyectoPage() {
                     </button>
                   </div>
                   {newUrl.trim() && (
-                    <p style={{ margin: 0, fontSize: 11, color: "#737373" }}>
+                    <p style={{ margin: 0, fontSize: 11, color: "#6E6E73" }}>
                       Se guardará como{" "}
                       <span style={{ color: fuenteInfo(detectarFuente(/^https?:\/\//i.test(newUrl.trim()) ? newUrl.trim() : `https://${newUrl.trim()}`)).color }}>
                         {fuenteInfo(detectarFuente(/^https?:\/\//i.test(newUrl.trim()) ? newUrl.trim() : `https://${newUrl.trim()}`)).label}
@@ -310,7 +310,7 @@ export default function ReferenciaProyectoPage() {
               {/* Filtros por fuente */}
               {fuentesPresentes.length > 1 && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 18 }}>
-                  <button onClick={() => setFiltro("todas")} style={chipStyle(filtro === "todas", "#131313")}>
+                  <button onClick={() => setFiltro("todas")} style={chipStyle(filtro === "todas", "#0071E3")}>
                     Todas ({referencias.length})
                   </button>
                   {fuentesPresentes.map(f => {
@@ -327,7 +327,7 @@ export default function ReferenciaProyectoPage() {
 
               {/* Lista de referencias */}
               {visibles.length === 0 ? (
-                <p style={{ color: "#858585", fontSize: 14, marginTop: 32, textAlign: "center" }}>
+                <p style={{ color: "#86868B", fontSize: 14, marginTop: 32, textAlign: "center" }}>
                   Aún no hay referencias aquí. Pega el primer link arriba.
                 </p>
               ) : (
@@ -352,16 +352,16 @@ export default function ReferenciaProyectoPage() {
                         </span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <a href={r.url} target="_blank" rel="noopener noreferrer"
-                            style={{ color: "#1A1A1A", fontSize: 14, fontWeight: 600, textDecoration: "none", wordBreak: "break-word" }}>
+                            style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600, textDecoration: "none", wordBreak: "break-word" }}>
                             {r.titulo || hostLabel || r.url} ↗
                           </a>
                           {r.titulo && (
-                            <p style={{ margin: "2px 0 0", fontSize: 11, color: "#858585", wordBreak: "break-all" }}>{hostLabel}</p>
+                            <p style={{ margin: "2px 0 0", fontSize: 11, color: "#86868B", wordBreak: "break-all" }}>{hostLabel}</p>
                           )}
                           {r.nota && (
-                            <p style={{ margin: "6px 0 0", fontSize: 12, color: "#6B6B6B", lineHeight: 1.5, wordBreak: "break-word" }}>{r.nota}</p>
+                            <p style={{ margin: "6px 0 0", fontSize: 12, color: "#6E6E73", lineHeight: 1.5, wordBreak: "break-word" }}>{r.nota}</p>
                           )}
-                          <p style={{ margin: "8px 0 0", fontSize: 11, color: "#737373" }}>
+                          <p style={{ margin: "8px 0 0", fontSize: 11, color: "#6E6E73" }}>
                             {r.autor} · {fechaCorta(r.created_at)}
                             {sem && !soyCalificador && (
                               <span style={{ marginLeft: 8, color: sem.color, fontWeight: 600 }}>
@@ -413,7 +413,7 @@ export default function ReferenciaProyectoPage() {
 
 const appShellStyle: React.CSSProperties = {
   display: "flex", minHeight: "100vh",
-  background: "#F3F3F3", fontFamily: "var(--font-sans)",
+  background: "#FFFFFF", fontFamily: "var(--font-sans)",
 }
 const panelStyle: React.CSSProperties = {
   background: "#FFFFFF",
@@ -421,20 +421,20 @@ const panelStyle: React.CSSProperties = {
   borderRadius: 12, padding: 16,
 }
 const panelTitleStyle: React.CSSProperties = {
-  fontSize: 12, fontWeight: 700, color: "#6B6B6B",
+  fontSize: 12, fontWeight: 700, color: "#6E6E73",
   marginBottom: 12,
 }
 const inputStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 8, padding: "8px 12px",
-  color: "#1A1A1A", fontSize: 14, boxSizing: "border-box",
+  color: "#1D1D1F", fontSize: 14, boxSizing: "border-box",
 }
 const primaryButtonStyle: React.CSSProperties = {
-  background: "rgba(0,0,0,0.08)",
-  border: "1px solid rgba(0,0,0,0.2)",
-  borderRadius: 8, padding: "8px 16px",
-  color: "#131313", fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "#0071E3",
+  border: "1px solid transparent",
+  borderRadius: 999, padding: "8px 16px",
+  color: "#FFFFFF", fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 const refCardStyle: React.CSSProperties = {
   display: "flex", alignItems: "flex-start", gap: 12,
@@ -450,20 +450,20 @@ const fuenteBadgeStyle: React.CSSProperties = {
 }
 const deleteBtnStyle: React.CSSProperties = {
   background: "transparent", border: "none", cursor: "pointer",
-  color: "#737373", fontSize: 14, padding: 4, flexShrink: 0,
+  color: "#6E6E73", fontSize: 14, padding: 4, flexShrink: 0,
 }
 const driveBtnStyle: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 5,
-  padding: "6px 12px", borderRadius: 8,
+  padding: "6px 12px", borderRadius: 999,
   fontSize: 12, fontWeight: 600, textDecoration: "none",
   background: "rgba(52,211,153,0.10)",
   border: "1px solid rgba(52,211,153,0.28)",
-  color: "#1F7A4D",
+  color: "#248A3D",
 }
 const chipStyle = (active: boolean, color: string): React.CSSProperties => ({
   padding: "5px 12px", borderRadius: 999, cursor: "pointer",
   fontSize: 12, fontWeight: 600,
   border: active ? `1px solid ${color}66` : "1px solid rgba(0,0,0,0.13)",
   background: active ? `${color}1f` : "transparent",
-  color: active ? color : "#6B6B6B",
+  color: active ? color : "#6E6E73",
 })

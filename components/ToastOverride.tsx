@@ -16,9 +16,9 @@ function tone(msg: string): "error" | "ok" | "info" {
 }
 
 const COLORS = {
-  error: { accent: "#C2362B", bg: "rgba(248,113,113,0.10)", icon: "✕" },
-  ok:    { accent: "#1F8A55", bg: "rgba(52,211,153,0.10)",  icon: "✓" },
-  info:  { accent: "#131313", bg: "rgba(0,0,0,0.05)", icon: "ℹ" },
+  error: { accent: "#D70015", bg: "rgba(248,113,113,0.10)", icon: "✕" },
+  ok:    { accent: "#248A3D", bg: "rgba(52,211,153,0.10)",  icon: "✓" },
+  info:  { accent: "#0071E3", bg: "rgba(0,0,0,0.05)", icon: "ℹ" },
 }
 
 function showToast(message: string) {
@@ -44,7 +44,7 @@ function showToast(message: string) {
     background: "#FFFFFF", border: `1px solid ${c.accent}55`,
     borderLeft: `3px solid ${c.accent}`,
     boxShadow: "0 12px 32px rgba(0,0,0,0.11)",
-    color: "#262626", fontSize: "13px", lineHeight: "1.5",
+    color: "#1D1D1F", fontSize: "13px", lineHeight: "1.5",
     fontFamily: "var(--font-sans)",
     whiteSpace: "pre-line", wordBreak: "break-word",
     pointerEvents: "auto", cursor: "pointer",

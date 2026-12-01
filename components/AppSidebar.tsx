@@ -1,10 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { GlobalSearch } from "./GlobalSearch"
+import { Icon, type IconName } from "./Icons"
 import { supabase } from "../lib/supabase"
 import { esAprobadorVacaciones } from "../lib/vacaciones"
 
@@ -57,6 +59,13 @@ export const navItems: { href: string; label: string; icon: NavIconType; roles?:
   { href: "/users",       label: "Usuarios",     icon: "users",      group: "Equipo", roles: ["admin", "editor_premium"] },
   { href: "/actividad",   label: "Historial",    icon: "history",    group: "Equipo", roles: ["admin"] },
 ]
+
+// Pestañas fijas del celular; lo demás vive en "Más"
+const TAB_HREFS = ["/", "/proyectos", "/tasks", "/workspace"]
+const TAB_LABELS: Record<string, string> = {
+  "/tasks": "Tareas",
+  "/postproduccion": "Post",
+}
 
 export function AppSidebar({
   profile,
@@ -123,7 +132,12 @@ export function AppSidebar({
   const email = profile?.email || user?.email || "..."
   const displayName = profile?.full_name || email.split("@")[0] || "Usuario"
   const role = profile?.role || "viewer"
-  const initial = displayName.charAt(0).toUpperCase()
+  const initials = displayName
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p: string) => p.charAt(0).toUpperCase())
+    .join("")
   const mustChangePassword = !!profile?.must_change_password
   const puedeAprobarVacaciones = esAprobadorVacaciones(email)
   const visibleNavItems = mustChangePassword
@@ -147,457 +161,236 @@ export function AppSidebar({
 
   if (embedded) return null
 
-  return (
-    <>
-      {isMobile && (
-        <button
-          onClick={onMenuToggle}
-          style={hamburgerStyle}
-          aria-label="Abrir menú"
-        >
-          <MenuIcon />
-        </button>
-      )}
-
-      {isMobile && menuOpen && (
-        <button
-          onClick={onMenuClose}
-          style={backdropStyle}
-          aria-label="Cerrar menú"
-        />
-      )}
-
-      <aside
-        className="app-sidebar"
-        style={{
-          ...sidebarStyle,
-          position: isMobile ? "fixed" : "sticky",
-          left: isMobile && !menuOpen ? "-100%" : 0,
-          top: 0,
-          height: "100vh",
-          width: isMobile ? 272 : 232,
-          zIndex: 9999,
-          transition: "left 0.22s ease",
-          // Permite hacer scroll dentro del menú cuando no cabe (p. ej. en móvil
-          // no se alcanzaba el último ítem "Mis Tareas").
-          overflowY: "auto",
-          WebkitOverflowScrolling: "touch",
-        }}
+  function navLink(item: (typeof visibleNavItems)[number], onGo?: () => void) {
+    const count =
+      item.href === "/tasks" ? overdueTasks :
+      item.href === "/solicitudes-vacaciones" ? pendingVacaciones : 0
+    const countTitle =
+      item.href === "/tasks"
+        ? `${count} tarea${count !== 1 ? "s" : ""} vencida${count !== 1 ? "s" : ""}`
+        : `${count} solicitud${count !== 1 ? "es" : ""} de vacaciones sin responder`
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onGo}
+        aria-current={isActive(item.href) ? "page" : undefined}
+        className="side-item"
       >
-        <div style={sidebarTopStyle}>
-          <div style={isMobile ? { ...brandZoneStyle, ...brandZoneMobileStyle } : brandZoneStyle}>
-            <Link
-              href="/"
-              onClick={() => isMobile && onMenuClose()}
-              aria-label="Ir al calendario general"
-              style={{ display: "inline-flex" }}
-            >
-              <Image
-                src="/logo-retro.png"
-                alt="Retro"
-                width={96}
-                height={35}
-                style={{ objectFit: "contain", height: "auto" }}
-                priority
-              />
-            </Link>
-          </div>
-
-          {!mustChangePassword && (
-            <div style={searchWrapStyle}>
-              <GlobalSearch tone="dark" onNavigate={() => isMobile && onMenuClose()} />
-            </div>
-          )}
-
-          <nav style={navStyle}>
-            {navGroups.map(({ group, items }) => (
-              <div key={group || "_top"} style={navGroupStyle}>
-                {group && <p style={navGroupHeadStyle}>{group}</p>}
-                {items.map((item) => {
-                  const active = isActive(item.href)
-                  const count =
-                    item.href === "/tasks" ? overdueTasks :
-                    item.href === "/solicitudes-vacaciones" ? pendingVacaciones : 0
-                  const countTitle =
-                    item.href === "/tasks"
-                      ? `${count} tarea${count !== 1 ? "s" : ""} vencida${count !== 1 ? "s" : ""}`
-                      : `${count} solicitud${count !== 1 ? "es" : ""} de vacaciones sin responder`
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => isMobile && onMenuClose()}
-                      aria-current={active ? "page" : undefined}
-                      style={{
-                        ...navItemStyle,
-                        ...(active ? activeNavItemStyle : {}),
-                      }}
-                    >
-                      <span style={navIconWrapStyle(active)}>
-                        <NavIcon type={item.icon} />
-                      </span>
-                      <span style={navLabelStyle}>{item.label}</span>
-                      {count > 0 && (
-                        <span style={countBadgeStyle} title={countTitle} aria-label={countTitle}>
-                          {count}
-                        </span>
-                      )}
-                    </Link>
-                  )
-                })}
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        <div style={sidebarFooterStyle}>
-          <Link
-            href="/perfil"
-            onClick={() => isMobile && onMenuClose()}
-            aria-label="Mi perfil"
-            style={{
-              ...profileLinkStyle,
-              ...(pathname === "/perfil" ? profileLinkActiveStyle : {}),
-            }}
+        <NavIcon type={item.icon} />
+        <span>{item.label}</span>
+        {count > 0 && (
+          <span
+            style={item.href === "/tasks" ? badgeRojoStyle : conteoStyle}
+            title={countTitle}
+            aria-label={countTitle}
           >
-            <span style={avatarStyle}>{initial}</span>
-            <span style={profileMetaStyle}>
-              <span style={profileNameStyle}>{displayName}</span>
-              <span style={profileRoleStyle}>{roleLabel(role)}</span>
-            </span>
-          </Link>
-          <button onClick={onLogout} style={logoutButtonStyle} aria-label="Salir" title="Salir">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M14 4.5h4.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H14M10 16l4-4-4-4M14 12H4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {count}
+          </span>
+        )}
+      </Link>
+    )
+  }
+
+  const perfil = (
+    <div style={footerStyle}>
+      <Link href="/perfil" onClick={() => isMobile && onMenuClose()} aria-label="Mi perfil" style={profileLinkStyle}>
+        <span className="in-mono">{initials}</span>
+        <span style={{ minWidth: 0 }}>
+          <span style={profileNameStyle}>{displayName}</span>
+          <span style={profileRoleStyle}>{roleLabel(role)}</span>
+        </span>
+      </Link>
+      <button onClick={onLogout} style={logoutButtonStyle} aria-label="Cerrar sesión" title="Cerrar sesión">
+        <Icon name="out" />
+      </button>
+    </div>
+  )
+
+  // ── Celular: barra de pestañas abajo; "Más" abre el resto del menú ──
+  if (isMobile) {
+    if (mustChangePassword) return null
+    const tabs = TAB_HREFS
+      .map((href) => visibleNavItems.find((item) => item.href === href))
+      .filter((item): item is (typeof visibleNavItems)[number] => !!item)
+    // Quien no ve Proyectos (viewer) tiene Post producción en ese lugar
+    if (!tabs.some((t) => t.href === "/proyectos")) {
+      const alterna = visibleNavItems.find((item) => item.href === "/postproduccion")
+      if (alterna) tabs.splice(1, 0, alterna)
+    }
+    const enTabs = tabs.some((t) => isActive(t.href))
+
+    return (
+      <>
+        <nav className="tabbar" aria-label="Secciones">
+          {tabs.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onMenuClose}
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >
+              <NavIcon type={item.icon} size={23} />
+              {TAB_LABELS[item.href] ?? item.label}
+              {item.href === "/tasks" && overdueTasks > 0 && <span style={tabBadgeStyle}>{overdueTasks}</span>}
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={onMenuToggle}
+            aria-expanded={menuOpen}
+            data-on={menuOpen || !enTabs}
+            aria-label="Más secciones"
+          >
+            <Icon name="more" size={23} />
+            Más
+            {pendingVacaciones > 0 && <span style={tabBadgeStyle}>{pendingVacaciones}</span>}
           </button>
+        </nav>
+
+        {menuOpen && typeof document !== "undefined" && createPortal(
+          <div className="mac-sheet-veil" onClick={onMenuClose}>
+            <div className="mac-sheet mac-sheet-menu" role="dialog" aria-modal="true" aria-label="Menú" onClick={(e) => e.stopPropagation()}>
+              <div style={{ marginBottom: 10 }}><GlobalSearch onNavigate={onMenuClose} /></div>
+              {navGroups.map(({ group, items }) => (
+                <div key={group || "_top"}>
+                  {group && <p style={navGroupHeadStyle}>{group}</p>}
+                  {items.map((item) => navLink(item, onMenuClose))}
+                </div>
+              ))}
+              {perfil}
+            </div>
+          </div>,
+          document.body,
+        )}
+      </>
+    )
+  }
+
+  return (
+    <aside className="app-sidebar" style={sidebarStyle}>
+      <div style={{ padding: "0 10px 16px", flexShrink: 0 }}>
+        <Link href="/" aria-label="Ir al calendario general" style={{ display: "flex", width: 64 }}>
+          <Image
+            src="/logo-retro.png"
+            alt="Retro"
+            width={64}
+            height={30}
+            style={{ objectFit: "contain", filter: "brightness(0)" }}
+            priority
+          />
+        </Link>
+      </div>
+
+      {!mustChangePassword && (
+        <div style={{ margin: "0 2px 12px", flexShrink: 0 }}>
+          <GlobalSearch />
         </div>
-      </aside>
-    </>
+      )}
+
+      <nav style={navStyle}>
+        {navGroups.map(({ group, items }) => (
+          <div key={group || "_top"}>
+            {group && <p style={navGroupHeadStyle}>{group}</p>}
+            {items.map((item) => navLink(item))}
+          </div>
+        ))}
+      </nav>
+
+      {perfil}
+    </aside>
   )
 }
 
-export function NavIcon({
-  type,
-}: {
-  type: NavIconType
-}) {
-  if (type === "workspace") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M9 5v14M15 5v14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "calendar") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "dashboard") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="13" y="3" width="8" height="5" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="13" y="10" width="8" height="11" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    )
-  }
-
-  if (type === "inventory") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path d="M4 12l8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "quotes") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "projects") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V7.5Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path d="M8 13h8M8 17h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "employees") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M8 7V5.5A2 2 0 0 1 10 3.5h4a2 2 0 0 1 2 2V7" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M12 12v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "suppliers") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M3 9.5 12 4l9 5.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path d="M9 20v-7h6v7" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "ingresos") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "finanzas") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M5 20V11M10 20V5M15 20v-7M20 20V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (type === "flujo") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M3 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "postpro") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M2 11h20" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M7 7V3M17 7V3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M7 3l2 4M12 3l2 4M17 3l2 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  // Herramienta de pluma (curva bézier con sus nodos): lee como diseño y no se
-  // confunde con la tira de película de postproducción.
-  if (type === "diseno") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M4 17c5.5 0 10.5-10 16-10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        <rect x="2" y="15" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.6" />
-        <rect x="18" y="5" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    )
-  }
-
-  if (type === "referencias") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "tasks") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M9 11l3 3L22 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "vacaciones") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M3 11a9 9 0 0 1 18 0Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M12 2v9M12 11l2 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M3 20c1.5-1.2 3-1.2 4.5 0S10.5 21.2 12 20s3-1.2 4.5 0 3 1.2 4.5 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (type === "history") {
-    return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M3 4v4h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="17" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M14.5 19c.4-1.8 1.8-3 3.5-3s3.1 1.2 3.5 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
+const NAV_ICONS: Record<NavIconType, IconName> = {
+  calendar: "cal",
+  workspace: "desk",
+  tasks: "check",
+  projects: "folder",
+  postpro: "film",
+  diseno: "pen",
+  inventory: "box",
+  referencias: "mark",
+  quotes: "doc",
+  suppliers: "truck",
+  ingresos: "in",
+  finanzas: "bars",
+  flujo: "flow",
+  dashboard: "grid",
+  employees: "people",
+  vacaciones: "sun",
+  users: "user",
+  history: "history",
 }
 
-function MenuIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
+export function NavIcon({ type, size = 17 }: { type: NavIconType; size?: number }) {
+  return <Icon name={NAV_ICONS[type]} size={size} />
 }
 
-// ── Barra grafito ─────────────────────────────────────────────────────────
-// Fondo grafito, opción activa en blanco, contadores en píldora roja y el
-// avatar en lima (el único acento de color de la barra).
+// ── Barra lateral ─────────────────────────────────────────────────────────
+// Clara y flotante, con esquinas redondas. Los renglones (.side-item), la barra
+// de pestañas (.tabbar) y las hojas (.mac-sheet) están en globals.css.
 
 const sidebarStyle: React.CSSProperties = {
+  position: "sticky",
+  top: 8,
+  zIndex: 90,
   flexShrink: 0,
+  width: 232,
+  height: "calc(100vh - 16px)",
+  margin: "8px 0 8px 8px",
+  padding: "18px 10px 10px",
+  borderRadius: 16,
   display: "flex",
   flexDirection: "column",
-  justifyContent: "space-between",
-  padding: "20px 12px 12px",
-  background: "#18181A",
-  color: "#D6D6D6",
-}
-
-const sidebarTopStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 14,
-}
-
-const brandZoneStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "flex-start",
-  padding: "2px 10px 4px",
-}
-
-// En móvil el botón de menú flota arriba a la izquierda: el logo va a su lado
-const brandZoneMobileStyle: React.CSSProperties = {
-  alignItems: "center",
-  minHeight: 40,
-  padding: "0 10px 0 56px",
-  marginTop: -6,
-}
-
-const searchWrapStyle: React.CSSProperties = {
-  padding: 0,
+  background: "#F1F1F4",
+  boxShadow: "0 0 0 0.5px rgba(0,0,0,0.07), 0 6px 24px rgba(0,0,0,0.05)",
+  color: "#1D1D1F",
 }
 
 const navStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 12,
-}
-
-const navGroupStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 1,
+  flex: 1,
+  minHeight: 0,
+  overflowY: "auto",
+  display: "flex",
+  flexDirection: "column",
 }
 
 const navGroupHeadStyle: React.CSSProperties = {
   margin: 0,
-  padding: "0 10px 4px",
-  fontSize: 12,
-  fontWeight: 500,
-  color: "#7C7C80",
-}
-
-const navItemStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  height: 32,
-  padding: "0 10px",
-  borderRadius: 7,
-  color: "#D6D6D6",
-  textDecoration: "none",
-  fontSize: 13.5,
-  fontWeight: 450,
-  transition: "background 0.15s ease, color 0.15s ease",
-}
-
-const activeNavItemStyle: React.CSSProperties = {
-  background: "#FFFFFF",
-  color: "#131313",
+  padding: "12px 10px 3px",
+  fontSize: 11,
+  lineHeight: 1.36,
   fontWeight: 600,
+  color: "#86868B",
 }
 
-const navIconWrapStyle = (active: boolean): React.CSSProperties => ({
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 16,
-  height: 16,
-  color: active ? "#131313" : "#8E8E93",
-  flexShrink: 0,
-})
-
-const navLabelStyle: React.CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-}
-
-// Tareas vencidas o solicitudes pendientes: píldora roja con el número
-const countBadgeStyle: React.CSSProperties = {
-  marginLeft: "auto",
-  minWidth: 20,
+const badgeRojoStyle: React.CSSProperties = {
+  minWidth: 18,
   height: 18,
-  padding: "0 6px",
+  padding: "0 5px",
   borderRadius: 9,
-  background: "#E5533D",
+  background: "#FF3B30",
   color: "#FFFFFF",
-  fontSize: 11.5,
+  fontSize: 11,
   fontWeight: 600,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
+  display: "grid",
+  placeItems: "center",
   fontVariantNumeric: "tabular-nums",
 }
 
-const sidebarFooterStyle: React.CSSProperties = {
-  marginTop: 16,
-  paddingTop: 12,
-  borderTop: "1px solid #2E2E31",
+const conteoStyle: React.CSSProperties = {
+  color: "#6E6E73",
+  fontSize: 12,
+  fontVariantNumeric: "tabular-nums",
+}
+
+const footerStyle: React.CSSProperties = {
+  flexShrink: 0,
+  padding: "10px 0 2px",
   display: "flex",
   alignItems: "center",
-  gap: 6,
+  gap: 2,
 }
 
 const profileLinkStyle: React.CSSProperties = {
@@ -605,91 +398,45 @@ const profileLinkStyle: React.CSSProperties = {
   minWidth: 0,
   display: "flex",
   alignItems: "center",
-  gap: 10,
-  padding: "6px 8px",
+  gap: 9,
+  padding: "4px 6px",
   borderRadius: 8,
   textDecoration: "none",
   color: "inherit",
 }
 
-const profileLinkActiveStyle: React.CSSProperties = {
-  background: "#242427",
-}
-
-const avatarStyle: React.CSSProperties = {
-  width: 30,
-  height: 30,
-  borderRadius: "50%",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexShrink: 0,
-  background: "#CDF46A",
-  color: "#131313",
-  fontSize: 13,
-  fontWeight: 700,
-}
-
-const profileMetaStyle: React.CSSProperties = {
-  minWidth: 0,
-  flex: 1,
-  display: "grid",
-}
-
 const profileNameStyle: React.CSSProperties = {
-  color: "#FFFFFF",
-  fontSize: 13.5,
+  display: "block",
+  fontSize: 13,
   fontWeight: 600,
-  lineHeight: 1.25,
+  lineHeight: 1.2,
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 }
 
 const profileRoleStyle: React.CSSProperties = {
-  color: "#8E8E93",
-  fontSize: 12,
-  lineHeight: 1.25,
+  display: "block",
+  fontSize: 11.5,
+  color: "#6E6E73",
 }
 
 const logoutButtonStyle: React.CSSProperties = {
-  width: 32,
-  height: 32,
+  width: 28,
+  height: 28,
   flexShrink: 0,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
+  display: "grid",
+  placeItems: "center",
+  border: "none",
   borderRadius: 7,
-  border: "none",
   background: "transparent",
-  color: "#8E8E93",
+  color: "#6E6E73",
   cursor: "pointer",
 }
 
-const hamburgerStyle: React.CSSProperties = {
-  position: "fixed",
-  top: 14,
-  left: 14,
-  zIndex: 10000,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 40,
-  height: 40,
-  border: "none",
-  borderRadius: 10,
-  padding: 0,
-  background: "#18181A",
-  color: "#FFFFFF",
-  cursor: "pointer",
-  boxShadow: "0 6px 18px rgba(0,0,0,0.18)",
-}
-
-const backdropStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(17,17,17,0.32)",
-  zIndex: 9998,
-  border: "none",
-  cursor: "pointer",
+const tabBadgeStyle: React.CSSProperties = {
+  ...badgeRojoStyle,
+  position: "absolute",
+  top: 4,
+  left: "calc(50% + 5px)",
 }

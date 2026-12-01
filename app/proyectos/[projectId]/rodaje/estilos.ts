@@ -4,29 +4,29 @@
 import type { CSSProperties } from "react"
 
 export const C = {
-  texto: "#141414",
-  texto2: "#3F3F3F",
-  tenue: "#6B6B6B",
-  apagado: "#737373",
+  texto: "#1D1D1F",
+  texto2: "#3A3A3C",
+  tenue: "#6E6E73",
+  apagado: "#6E6E73",
   linea: "rgba(0,0,0,0.1)",
   lineaSuave: "rgba(0,0,0,0.07)",
   panel: "#FFFFFF",
   hueco: "#FFFFFF",
-  violeta: "#131313",
-  violetaClaro: "#3F3F3F",
+  violeta: "#48484A",
+  violetaClaro: "#3A3A3C",
   violetaFondo: "rgba(0,0,0,0.05)",
   violetaBorde: "rgba(0,0,0,0.08)",
-  verde: "#1F8A55",
-  verdeClaro: "#1F7A4D",
+  verde: "#248A3D",
+  verdeClaro: "#248A3D",
   verdeFondo: "rgba(52,211,153,0.10)",
   verdeBorde: "rgba(52,211,153,0.30)",
-  ambar: "#A86B00",
+  ambar: "#B25000",
   ambarFondo: "rgba(251,191,36,0.10)",
   ambarBorde: "rgba(251,191,36,0.30)",
-  rojo: "#C2362B",
+  rojo: "#D70015",
   rojoFondo: "rgba(248,113,113,0.10)",
   rojoBorde: "rgba(248,113,113,0.30)",
-  azul: "#1D5FA8",
+  azul: "#0066CC",
 }
 
 export const MONO = "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -58,8 +58,8 @@ export const boton: CSSProperties = {
 
 export const botonPrimario: CSSProperties = {
   ...boton,
-  border: "1px solid #131313",
-  background: "#131313",
+  border: "1px solid #0071E3",
+  background: "#0071E3",
   color: "#FFFFFF",
 }
 
@@ -81,7 +81,7 @@ export const botonPeligro: CSSProperties = {
   ...boton,
   border: `1px solid ${C.rojoBorde}`,
   background: C.rojoFondo,
-  color: "#B42318",
+  color: "#D70015",
 }
 
 export const botonChico: CSSProperties = {
@@ -176,7 +176,7 @@ export const avisoError: CSSProperties = {
   ...aviso,
   border: `1px solid ${C.rojoBorde}`,
   background: C.rojoFondo,
-  color: "#B42318",
+  color: "#D70015",
 }
 
 export const avisoAmbar: CSSProperties = {

@@ -54,11 +54,8 @@ function accentInsensitivePattern(q: string): string {
 export function GlobalSearch({
   onNavigate,
   onResultHref,
-  tone = "light",
 }: {
   onNavigate?: () => void
-  /** "dark" para la barra lateral grafito; el desplegable de resultados sigue claro. */
-  tone?: "light" | "dark"
   /** Si se pasa, se usa en vez de router.push — ej. para navegar dentro de una pestaña del Escritorio. */
   onResultHref?: (href: string) => void
 }) {
@@ -252,7 +249,7 @@ export function GlobalSearch({
         <input
           ref={inputRef}
           type="text"
-          placeholder="Buscar… ⌘K"
+          placeholder="Buscar"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -260,11 +257,12 @@ export function GlobalSearch({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          style={tone === "dark" ? { ...inputStyle, ...inputDarkStyle } : inputStyle}
-          className={tone === "dark" ? "search-dark" : undefined}
+          style={inputStyle}
+          className="side-search"
           aria-label="Buscar clientes y proyectos"
           autoComplete="off"
         />
+        {!query && <kbd className="side-search-kbd" style={kbdStyle}>⌘K</kbd>}
         {loading && <span style={spinnerStyle}>⟳</span>}
         {query && !loading && (
           <button
@@ -459,7 +457,7 @@ const inputWrapStyle: React.CSSProperties = {
 const searchIconStyle: React.CSSProperties = {
   position: "absolute",
   left: 9,
-  color: "#858585",
+  color: "#86868B",
   display: "inline-flex",
   pointerEvents: "none",
   flexShrink: 0,
@@ -467,29 +465,29 @@ const searchIconStyle: React.CSSProperties = {
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
-  padding: "7px 28px 7px 28px",
-  borderRadius: 9,
-  border: "1px solid rgba(0,0,0,0.1)",
-  background: "#FFFFFF",
-  color: "#141414",
-  fontSize: 12,
-  outline: "none",
+  height: 28,
+  padding: "0 28px 0 28px",
+  borderRadius: 8,
+  border: "none",
+  background: "rgba(118,118,128,0.12)",
+  color: "#1D1D1F",
+  fontSize: 13,
   boxSizing: "border-box",
 }
 
-const inputDarkStyle: React.CSSProperties = {
-  height: 34,
-  borderRadius: 7,
-  border: "1px solid transparent",
-  background: "#242427",
-  color: "#F2F2F2",
-  fontSize: 13,
+const kbdStyle: React.CSSProperties = {
+  position: "absolute",
+  right: 8,
+  color: "#8E8E93",
+  font: "inherit",
+  fontSize: 11.5,
+  pointerEvents: "none",
 }
 
 const spinnerStyle: React.CSSProperties = {
   position: "absolute",
   right: 9,
-  color: "#858585",
+  color: "#86868B",
   fontSize: 13,
   animation: "spin 1s linear infinite",
   pointerEvents: "none",
@@ -500,7 +498,7 @@ const clearBtnStyle: React.CSSProperties = {
   right: 7,
   background: "none",
   border: "none",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 16,
   cursor: "pointer",
   lineHeight: 1,
@@ -514,10 +512,10 @@ const dropdownStyle: React.CSSProperties = {
   right: 0,
   // Bleed to the right so it's wide enough when sidebar is narrow
   minWidth: 280,
-  background: "linear-gradient(160deg, #FFFFFF, #FFFFFF)",
-  border: "1px solid rgba(0,0,0,0.12)",
+  background: "rgba(255,255,255,0.97)",
+  border: "none",
   borderRadius: 12,
-  boxShadow: "0 20px 60px #FFFFFF",
+  boxShadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 12px 40px rgba(0,0,0,0.16)",
   backdropFilter: "blur(20px)",
   zIndex: 99999,
   overflow: "hidden",
@@ -527,7 +525,7 @@ const dropdownStyle: React.CSSProperties = {
 const groupLabelStyle: React.CSSProperties = {
   margin: 0,
   padding: "4px 12px 4px",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 10,
   fontWeight: 700,
 }
@@ -552,9 +550,9 @@ const resultRowFocusStyle: React.CSSProperties = {
 
 function resultIconStyle(kind: "client" | "project" | "empleado" | "proveedor"): React.CSSProperties {
   const palette = {
-    client:   { color: "#A86B00", bg: "rgba(245,158,11,0.12)",   border: "rgba(251,191,36,0.18)" },
-    project:  { color: "#1D5FA8", bg: "rgba(59,130,246,0.12)",   border: "rgba(96,165,250,0.18)" },
-    empleado: { color: "#1F7A4D", bg: "rgba(16,185,129,0.12)",   border: "rgba(52,211,153,0.18)" },
+    client:   { color: "#B25000", bg: "rgba(245,158,11,0.12)",   border: "rgba(251,191,36,0.18)" },
+    project:  { color: "#0066CC", bg: "rgba(59,130,246,0.12)",   border: "rgba(96,165,250,0.18)" },
+    empleado: { color: "#248A3D", bg: "rgba(16,185,129,0.12)",   border: "rgba(52,211,153,0.18)" },
     proveedor:{ color: "#C93F5D", bg: "rgba(236,72,153,0.10)",   border: "rgba(249,168,212,0.18)" },
   }[kind]
   return {
@@ -579,7 +577,7 @@ const resultBodyStyle: React.CSSProperties = {
 }
 
 const resultNameStyle: React.CSSProperties = {
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
   overflow: "hidden",
@@ -588,7 +586,7 @@ const resultNameStyle: React.CSSProperties = {
 }
 
 const resultMetaStyle: React.CSSProperties = {
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   overflow: "hidden",
   textOverflow: "ellipsis",
@@ -596,7 +594,7 @@ const resultMetaStyle: React.CSSProperties = {
 }
 
 const resultArrowStyle: React.CSSProperties = {
-  color: "#858585",
+  color: "#86868B",
   fontSize: 13,
   flexShrink: 0,
 }
@@ -604,7 +602,7 @@ const resultArrowStyle: React.CSSProperties = {
 const emptyStyle: React.CSSProperties = {
   margin: 0,
   padding: "14px 12px",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 12,
   textAlign: "center",
 }

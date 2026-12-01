@@ -64,11 +64,13 @@ function datesOverlapInclusive(sA: string, eA: string, sB: string, eB: string) {
   return sA <= eB && eA >= sB
 }
 
+// Colores que se guardan en la base según el estatus. Son los mismos que usa
+// producción: el calendario no los pinta, dibuja el estatus con su propio estilo.
 function getStatusColor(status: string) {
   if (status === "confirmed") return "#16a34a"
-  if (status === "cancelled") return "#C2362B"
-  if (status === "wrap") return "#8A8A8A"
-  return "#A86B00"
+  if (status === "cancelled") return "#dc2626"
+  if (status === "wrap") return "#64748b"
+  return "#eab308"
 }
 
 function empLabel(e: Employee) {
@@ -119,7 +121,7 @@ export function ShootFormModal({
   const [privateNotes, setPrivateNotes] = useState("")
   const [productionNotes, setProductionNotes] = useState("")
   const [status, setStatus] = useState("tentative")
-  const [color, setColor] = useState("#131313")
+  const [color, setColor] = useState("#0071E3")
   const [useCustomColor, setUseCustomColor] = useState(false)
   const [allDay, setAllDay] = useState(false)
   const [selectedDate, setSelectedDate] = useState("")
@@ -366,7 +368,7 @@ export function ShootFormModal({
     option: (base: any, state: any) => ({
       ...base,
       backgroundColor: state.isFocused ? "rgba(0,0,0,0.08)" : "#FFFFFF",
-      color: state.isDisabled ? "#8A8A8A" : "#141414",
+      color: state.isDisabled ? "#86868B" : "#1D1D1F",
       cursor: state.isDisabled ? "not-allowed" : "pointer",
     }),
     multiValue: (base: any) => ({
@@ -374,11 +376,11 @@ export function ShootFormModal({
       backgroundColor: "rgba(0,0,0,0.08)",
       borderRadius: 999,
     }),
-    multiValueLabel: (base: any) => ({ ...base, color: "#141414" }),
-    multiValueRemove: (base: any) => ({ ...base, color: "#141414" }),
-    input: (base: any) => ({ ...base, color: "#141414", margin: 0, padding: 0 }),
-    placeholder: (base: any) => ({ ...base, color: "#6B6B6B" }),
-    singleValue: (base: any) => ({ ...base, color: "#141414" }),
+    multiValueLabel: (base: any) => ({ ...base, color: "#1D1D1F" }),
+    multiValueRemove: (base: any) => ({ ...base, color: "#1D1D1F" }),
+    input: (base: any) => ({ ...base, color: "#1D1D1F", margin: 0, padding: 0 }),
+    placeholder: (base: any) => ({ ...base, color: "#6E6E73" }),
+    singleValue: (base: any) => ({ ...base, color: "#1D1D1F" }),
     valueContainer: (base: any) => ({ ...base, padding: "0 8px" }),
     indicatorsContainer: (base: any) => ({ ...base, height: 38 }),
   }
@@ -403,7 +405,7 @@ export function ShootFormModal({
         </div>
 
         {loading ? (
-          <div style={{ padding: "40px 16px", textAlign: "center", color: "#737373", fontSize: 13 }}>
+          <div style={{ padding: "40px 16px", textAlign: "center", color: "#6E6E73", fontSize: 13 }}>
             Cargando datos...
           </div>
         ) : (
@@ -730,22 +732,22 @@ export function ShootFormModal({
           >
             <div style={addClientHeaderStyle}>
               <div>
-                <p style={{ color: "#131313", fontSize: 10, fontWeight: 700, margin: 0 }}>
+                <p style={{ color: "#1D1D1F", fontSize: 10, fontWeight: 700, margin: 0 }}>
                   Nuevo cliente
                 </p>
-                <p style={{ color: "#262626", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
+                <p style={{ color: "#1D1D1F", fontSize: 14, fontWeight: 600, margin: "3px 0 0" }}>
                   Agregar al catálogo
                 </p>
               </div>
               <button
                 onClick={() => setShowAddClient(false)}
-                style={{ background: "none", border: "none", color: "#737373", fontSize: 20, cursor: "pointer" }}
+                style={{ background: "none", border: "none", color: "#6E6E73", fontSize: 20, cursor: "pointer" }}
               >
                 ×
               </button>
             </div>
             <div style={{ padding: "20px 18px 16px" }}>
-              <p style={{ color: "#737373", fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
+              <p style={{ color: "#6E6E73", fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
                 Nombre del cliente
               </p>
               <input
@@ -758,7 +760,7 @@ export function ShootFormModal({
                 style={{
                   width: "100%", padding: "10px 12px",
                   background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)",
-                  borderRadius: 10, color: "#262626", fontSize: 14, boxSizing: "border-box" as const, outline: "none",
+                  borderRadius: 10, color: "#1D1D1F", fontSize: 14, boxSizing: "border-box" as const, outline: "none",
                 }}
               />
             </div>
@@ -798,7 +800,7 @@ const modalStyle: React.CSSProperties = {
   maxWidth: "calc(100vw - 28px)",
   overflow: "hidden",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   border: "1px solid rgba(0,0,0,0.1)",
   boxShadow: "0 24px 80px rgba(0,0,0,0.12)",
   backdropFilter: "blur(20px)",
@@ -828,7 +830,7 @@ const closeStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "#FFFFFF",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 18,
   lineHeight: 1,
   cursor: "pointer",
@@ -856,7 +858,7 @@ const colStyle: React.CSSProperties = {
 
 const sectionLabelStyle: React.CSSProperties = {
   margin: "0 0 2px",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -869,7 +871,7 @@ const fieldStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   margin: 0,
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -886,7 +888,7 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.1)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -898,7 +900,7 @@ const selectStyle: React.CSSProperties = {
   appearance: "none",
   WebkitAppearance: "none",
   backgroundImage:
-    "linear-gradient(45deg, transparent 50%, #6B6B6B 50%), linear-gradient(135deg, #6B6B6B 50%, transparent 50%)",
+    "linear-gradient(45deg, transparent 50%, #6E6E73 50%), linear-gradient(135deg, #6E6E73 50%, transparent 50%)",
   backgroundPosition: "calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px)",
   backgroundSize: "5px 5px, 5px 5px",
   backgroundRepeat: "no-repeat",
@@ -917,7 +919,7 @@ const inlineCheckStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 6,
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 12,
   cursor: "pointer",
   minHeight: 32,
@@ -963,22 +965,21 @@ const footerStyle: React.CSSProperties = {
 
 const primaryBtnStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
 }
 
 const secondaryBtnStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   border: "1px solid rgba(0,0,0,0.12)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,

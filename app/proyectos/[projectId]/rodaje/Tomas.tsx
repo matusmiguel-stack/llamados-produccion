@@ -137,7 +137,7 @@ export function EditarTomas(props: {
             {filas.length > 1 && (
               <button
                 type="button"
-                style={{ ...botonChico, gridColumn: "1 / -1", justifySelf: "start", color: "#B42318" }}
+                style={{ ...botonChico, gridColumn: "1 / -1", justifySelf: "start", color: "#D70015" }}
                 onClick={() => setFilas((prev) => prev.filter((_, k) => k !== i))}
               >
                 Quitar emplazamiento {i + 1}

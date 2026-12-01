@@ -245,7 +245,7 @@ export function DatePickerField({
           onClick={toggleOpen}
           style={{
             ...triggerStyle,
-            color: value ? "#141414" : "#8A8A8A",
+            color: value ? "#1D1D1F" : "#86868B",
           }}
         >
           <span style={triggerTextStyle}>{displayValue}</span>
@@ -341,7 +341,7 @@ const fieldWrapStyle: React.CSSProperties = {
 }
 
 const defaultLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -360,7 +360,7 @@ const triggerStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   lineHeight: 1.35,
   cursor: "pointer",
@@ -408,7 +408,7 @@ const selectorStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 12,
   fontWeight: 600,
   outline: "none",
@@ -421,10 +421,10 @@ const navButtonStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.12)",
-  background: "#FFFFFF",
-  color: "#262626",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#1D1D1F",
   cursor: "pointer",
   fontSize: 18,
   lineHeight: 1,
@@ -439,7 +439,7 @@ const weekdayRowStyle: React.CSSProperties = {
 
 const weekdayLabelStyle: React.CSSProperties = {
   textAlign: "center",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 10,
   fontWeight: 600,
 }
@@ -461,14 +461,14 @@ const dayButtonStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid transparent",
   background: "transparent",
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 12,
   fontWeight: 500,
   cursor: "pointer",
 }
 
 const daySelectedStyle: React.CSSProperties = {
-  background: "#131313",
+  background: "#0071E3",
   border: "1px solid rgba(0,0,0,0.2)",
   color: "#FFFFFF",
   fontWeight: 700,
@@ -476,7 +476,7 @@ const daySelectedStyle: React.CSSProperties = {
 
 const dayTodayStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.2)",
-  color: "#262626",
+  color: "#1D1D1F",
 }
 
 const dayDisabledStyle: React.CSSProperties = {

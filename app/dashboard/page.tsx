@@ -319,7 +319,7 @@ export default function DashboardPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
             <div>
@@ -344,7 +344,7 @@ export default function DashboardPage() {
                   cursor: testingPush ? "not-allowed" : "pointer",
                   border: pushTestStatus === "ok" ? "1px solid rgba(74,222,128,0.4)" : "1px solid rgba(0,0,0,0.14)",
                   background: pushTestStatus === "ok" ? "rgba(16,185,129,0.12)" : "rgba(56,189,248,0.1)",
-                  color: pushTestStatus === "ok" ? "#1F8A55" : "#1D6FB8",
+                  color: pushTestStatus === "ok" ? "#248A3D" : "#0066CC",
                   opacity: testingPush ? 0.6 : 1,
                 }}>
                 {testingPush ? "Enviando..." : pushTestStatus === "ok" ? "✓ Push enviado" : "Test push"}
@@ -361,7 +361,7 @@ export default function DashboardPage() {
                   cursor: sendingDigest ? "not-allowed" : "pointer",
                   border: digestStatus === "ok" ? "1px solid rgba(74,222,128,0.4)" : "1px solid rgba(0,0,0,0.14)",
                   background: digestStatus === "ok" ? "rgba(16,185,129,0.12)" : "rgba(0,0,0,0.05)",
-                  color: digestStatus === "ok" ? "#1F8A55" : "#131313",
+                  color: digestStatus === "ok" ? "#248A3D" : "#1D1D1F",
                   opacity: sendingDigest ? 0.6 : 1,
                   transition: "all 0.2s",
                 }}
@@ -377,7 +377,7 @@ export default function DashboardPage() {
                   <button key={mode} onClick={() => setViewMode(mode)} style={{
                     padding: "6px 14px", border: "none", fontSize: 12, fontWeight: 600, cursor: "pointer",
                     background: viewMode === mode ? "rgba(0,0,0,0.08)" : "transparent",
-                    color: viewMode === mode ? "#131313" : "#8A8A8A",
+                    color: viewMode === mode ? "#1D1D1F" : "#86868B",
                   }}>
                     {mode === "day" ? "Día" : "Semana"}
                   </button>
@@ -592,19 +592,19 @@ export default function DashboardPage() {
                       return (
                         <div key={j.id} style={{ padding: "12px 16px", borderRadius: 10, background: "rgba(8,145,178,0.08)", border: "1px solid rgba(8,145,178,0.2)" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                            <span style={{ color: "#141414", fontWeight: 700, fontSize: 14 }}>{j.titulo || j.tipo}</span>
+                            <span style={{ color: "#1D1D1F", fontWeight: 700, fontSize: 14 }}>{j.titulo || j.tipo}</span>
                             <span style={{ marginLeft: "auto", color: "#0E7490", fontSize: 13 }}>
                               {j.hora_inicio}{j.hora_fin ? ` – ${j.hora_fin}` : ""} hrs
                             </span>
                           </div>
-                          {j.notas && <p style={{ margin: "4px 0 0", color: "#6B6B6B", fontSize: 12 }}>{j.notas}</p>}
+                          {j.notas && <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }}>{j.notas}</p>}
                           {attendeeNames.length > 0 && (
-                            <p style={{ margin: "6px 0 0", color: "#737373", fontSize: 12 }}>
+                            <p style={{ margin: "6px 0 0", color: "#6E6E73", fontSize: 12 }}>
                               {attendeeNames.join(" · ")}
                             </p>
                           )}
                           {j.link && (
-                            <a href={j.link} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, color: "#1D6FB8", fontSize: 12 }}>
+                            <a href={j.link} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 8, color: "#0066CC", fontSize: 12 }}>
                               Unirse
                             </a>
                           )}
@@ -624,7 +624,7 @@ export default function DashboardPage() {
                     {ensayosToday.map((e) => (
                       <div key={e.id} style={{ padding: "12px 16px", borderRadius: 10, background: "rgba(219,39,119,0.08)", border: "1px solid rgba(219,39,119,0.2)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ color: "#141414", fontWeight: 700, fontSize: 14 }}>{e.titulo || "Ensayo"}</span>
+                          <span style={{ color: "#1D1D1F", fontWeight: 700, fontSize: 14 }}>{e.titulo || "Ensayo"}</span>
                           <span style={{ marginLeft: "auto", color: "#C93F5D", fontSize: 13 }}>
                             {e.all_day || !e.hora_inicio ? "Todo el día" : `${e.hora_inicio}${e.hora_fin ? ` – ${e.hora_fin}` : ""} hrs`}
                           </span>
@@ -643,14 +643,14 @@ export default function DashboardPage() {
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {entregasToday.map((e) => {
                       const TIPO_COLORS: Record<string, string> = {
-                        "CDT Interna":       "#131313",
+                        "CDT Interna":       "#48484A",
                         "CDT Cliente":       "#2C6FB7",
                         "Entrega final":     "#16a34a",
                         "Ronda Ajustes":     "#ea580c",
-                        "Edición y Post":    "#131313",
+                        "Edición y Post":    "#48484A",
                         "Online CC y Audio": "#C93F5D",
                       }
-                      const color = TIPO_COLORS[e.tipo] || "#131313"
+                      const color = TIPO_COLORS[e.tipo] || "#1D1D1F"
                       return (
                         <div key={e.id} style={{ padding: "12px 16px", borderRadius: 10, background: `${color}11`, border: `1px solid ${color}33` }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -659,14 +659,14 @@ export default function DashboardPage() {
                                 {e.tipo}
                               </span>
                             )}
-                            <span style={{ color: "#141414", fontWeight: 700, fontSize: 14 }}>{e.titulo}</span>
+                            <span style={{ color: "#1D1D1F", fontWeight: 700, fontSize: 14 }}>{e.titulo}</span>
                             {e.hora && (
-                              <span style={{ marginLeft: "auto", color: "#6B6B6B", fontSize: 13 }}>{e.hora} hrs</span>
+                              <span style={{ marginLeft: "auto", color: "#6E6E73", fontSize: 13 }}>{e.hora} hrs</span>
                             )}
                           </div>
-                          {e.proyecto && <p style={{ margin: "4px 0 0", color: "#6B6B6B", fontSize: 12 }}>{e.proyecto}{e.cliente ? ` · ${e.cliente}` : ""}</p>}
-                          {e.editor && <p style={{ margin: "4px 0 0", color: "#737373", fontSize: 12 }}>Editor: {e.editor}</p>}
-                          {e.notas && <p style={{ margin: "4px 0 0", color: "#737373", fontSize: 12 }}>{e.notas}</p>}
+                          {e.proyecto && <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }}>{e.proyecto}{e.cliente ? ` · ${e.cliente}` : ""}</p>}
+                          {e.editor && <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }}>Editor: {e.editor}</p>}
+                          {e.notas && <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }}>{e.notas}</p>}
                         </div>
                       )
                     })}
@@ -699,9 +699,9 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
   const today = getLocalDateString()
   const DOW = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"]
   const TIPO_COLORS: Record<string, string> = {
-    "CDT Interna": "#131313", "CDT Cliente": "#2C6FB7",
+    "CDT Interna": "#48484A", "CDT Cliente": "#2C6FB7",
     "Entrega final": "#16a34a", "Ronda Ajustes": "#ea580c",
-    "Edición y Post": "#131313", "Online CC y Audio": "#C93F5D",
+    "Edición y Post": "#48484A", "Online CC y Audio": "#C93F5D",
   }
 
   return (
@@ -724,7 +724,7 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
             onClick={() => onDayClick(dateStr)}
             style={{
               borderRadius: 10,
-              border: isSelected ? "1px solid #131313" : isToday ? "1px solid rgba(0,0,0,0.2)" : "1px solid rgba(0,0,0,0.09)",
+              border: isSelected ? "1px solid #0071E3" : isToday ? "1px solid rgba(0,0,0,0.2)" : "1px solid rgba(0,0,0,0.09)",
               background: isSelected ? "rgba(0,0,0,0.05)" : isToday ? "rgba(0,0,0,0.05)" : "#FFFFFF",
               padding: isMobile ? "8px 4px" : "10px 10px",
               cursor: "pointer",
@@ -734,19 +734,19 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
           >
             {/* Header día */}
             <div style={{ textAlign: "center", marginBottom: 8 }}>
-              <p style={{ margin: 0, color: "#737373", fontSize: 10, fontWeight: 600,}}>{DOW[i]}</p>
+              <p style={{ margin: 0, color: "#6E6E73", fontSize: 10, fontWeight: 600,}}>{DOW[i]}</p>
               <p style={{
                 margin: "2px 0 0",
                 fontSize: isMobile ? 13 : 16,
                 fontWeight: 700,
-                color: isToday ? "#131313" : isSelected ? "#3F3F3F" : "#141414",
+                color: isToday ? "#1D1D1F" : isSelected ? "#3A3A3C" : "#1D1D1F",
                 background: isToday ? "rgba(0,0,0,0.08)" : "transparent",
                 borderRadius: "50%",
                 width: isMobile ? 22 : 28, height: isMobile ? 22 : 28,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 marginTop: 2, marginLeft: "auto", marginRight: "auto", marginBottom: 0,
               }}>{parseInt(d)}</p>
-              {!isMobile && <p style={{ margin: "2px 0 0", color: "#858585", fontSize: 10 }}>{parseInt(m)}月</p>}
+              {!isMobile && <p style={{ margin: "2px 0 0", color: "#86868B", fontSize: 10 }}>{parseInt(m)}月</p>}
             </div>
 
             {/* Eventos */}
@@ -754,14 +754,14 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
               {shoots.map((s) => (
                 <div key={s.id} style={{
                   borderRadius: 4, padding: isMobile ? "2px 3px" : "3px 6px",
-                  background: `${s.color || "#131313"}33`,
-                  borderLeft: `2px solid ${s.color || "#131313"}`,
+                  background: `${s.color || "#0071E3"}33`,
+                  borderLeft: `2px solid ${s.color || "#0071E3"}`,
                   overflow: "hidden",
                 }}>
-                  {!isMobile && <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: "#262626", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {!isMobile && <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: "#1D1D1F", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {s.title}
                   </p>}
-                  {isMobile && <div style={{ width: 6, height: 6, borderRadius: "50%", background: s.color || "#131313" }} />}
+                  {isMobile && <div style={{ width: 6, height: 6, borderRadius: "50%", background: s.color || "#0071E3" }} />}
                 </div>
               ))}
               {juntas.map((j) => (
@@ -776,13 +776,13 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
                 </div>
               ))}
               {entregas.map((e) => {
-                const color = TIPO_COLORS[e.tipo] || "#131313"
+                const color = TIPO_COLORS[e.tipo] || "#1D1D1F"
                 return (
                   <div key={e.id} style={{
                     borderRadius: 4, padding: isMobile ? "2px 3px" : "3px 6px",
                     background: `${color}22`, borderLeft: `2px solid ${color}`,
                   }}>
-                    {!isMobile && <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: "#262626", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {!isMobile && <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: "#1D1D1F", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {e.titulo}
                     </p>}
                     {isMobile && <div style={{ width: 6, height: 6, borderRadius: "50%", background: color }} />}
@@ -790,7 +790,7 @@ function WeekView({ weekDays, selectedDate, allShoots, allJuntas, allEntregas, s
                 )
               })}
               {shoots.length === 0 && juntas.length === 0 && entregas.length === 0 && !isMobile && (
-                <p style={{ margin: 0, color: "#858585", fontSize: 10, textAlign: "center", marginTop: 8 }}>–</p>
+                <p style={{ margin: 0, color: "#86868B", fontSize: 10, textAlign: "center", marginTop: 8 }}>–</p>
               )}
             </div>
           </div>
@@ -816,9 +816,9 @@ function statusLabel(status: string) {
 
 function getStatusColor(status: string) {
   if (status === "confirmed") return "#16a34a"
-  if (status === "cancelled") return "#C2362B"
-  if (status === "wrap") return "#8A8A8A"
-  return "#A86B00"
+  if (status === "cancelled") return "#D70015"
+  if (status === "wrap") return "#86868B"
+  return "#B25000"
 }
 
 function statusBadgeStyle(status: string): React.CSSProperties {
@@ -832,7 +832,7 @@ function statusBadgeStyle(status: string): React.CSSProperties {
     fontWeight: 600,
     background: `${color}22`,
     border: `1px solid ${color}44`,
-    color: "#141414",
+    color: "#1D1D1F",
   }
 }
 
@@ -846,7 +846,7 @@ function timeBadgeStyle(status: string): React.CSSProperties {
     fontWeight: 600,
     background: "#FFFFFF",
     border: "1px solid rgba(0,0,0,0.1)",
-    color: "#262626",
+    color: "#1D1D1F",
   }
 }
 
@@ -865,7 +865,7 @@ function avatarStyle(
       flexShrink: 0,
       background: "rgba(0,0,0,0.08)",
       border: "1px solid rgba(0,0,0,0.12)",
-      color: "#141414",
+      color: "#1D1D1F",
       fontSize: 13,
       fontWeight: 700,
     }
@@ -921,7 +921,7 @@ function avatarStyle(
     border: muted
       ? "1px solid rgba(0,0,0,0.12)"
       : "1px solid rgba(0,0,0,0.12)",
-    color: muted ? "#6B6B6B" : "#141414",
+    color: muted ? "#6E6E73" : "#1D1D1F",
     fontSize: 13,
     fontWeight: 700,
   }
@@ -939,7 +939,7 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 1180,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
@@ -953,14 +953,14 @@ const pageHeaderStyle: React.CSSProperties = {
 
 const pageTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 22,
   letterSpacing: -0.5,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -978,9 +978,9 @@ const datePickerWrapStyle: React.CSSProperties = {
 const ghostButtonStyle: React.CSSProperties = {
   padding: "7px 10px",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   border: "1px solid rgba(0,0,0,0.12)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 12,
@@ -997,14 +997,14 @@ const dateBannerStyle: React.CSSProperties = {
 
 const dateBannerTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 15,
   fontWeight: 600,
 }
 
 const dateBannerHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1029,20 +1029,20 @@ const summaryChipGridStyle: React.CSSProperties = {
 
 const summaryNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
 }
 
 const summaryMetaStyle: React.CSSProperties = {
   margin: "2px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
 }
 
 const summaryEmptyStyle: React.CSSProperties = {
   margin: 0,
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1085,7 +1085,6 @@ const shootsGridStyle: React.CSSProperties = {
 const shootCardStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "14px 16px",
@@ -1099,14 +1098,14 @@ const shootCrewSectionStyle: React.CSSProperties = {
 
 const shootCrewLabelStyle: React.CSSProperties = {
   margin: "0 0 8px",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
 
 const shootCrewEmptyStyle: React.CSSProperties = {
   margin: 0,
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1128,14 +1127,14 @@ const participantChipStyle: React.CSSProperties = {
 
 const participantNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
 }
 
 const participantRoleStyle: React.CSSProperties = {
   margin: "2px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
 }
 
@@ -1150,20 +1149,20 @@ const shootRowTopStyle: React.CSSProperties = {
 
 const shootTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const shootMetaStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
 const shootLocationStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 12,
 }
 
@@ -1173,7 +1172,7 @@ const shootNotesStyle: React.CSSProperties = {
   borderRadius: 8,
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.08)",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
   lineHeight: 1.4,
 }
@@ -1192,14 +1191,14 @@ const panelHeaderStyle: React.CSSProperties = {
 
 const panelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const panelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1221,14 +1220,14 @@ const idleChipStyle: React.CSSProperties = {
 
 const idleNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 13,
   fontWeight: 500,
 }
 
 const idleRoleStyle: React.CSSProperties = {
   margin: "2px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
 }
 
@@ -1236,7 +1235,7 @@ const emptyPanelStyle: React.CSSProperties = {
   padding: "24px 16px",
   borderRadius: 16,
   textAlign: "center",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   background: "#FFFFFF",
   border: "1px dashed rgba(0,0,0,0.12)",
@@ -1271,27 +1270,27 @@ function DashboardTasksWidget({ tasks }: { tasks: any[] }) {
       borderRadius: 12, padding: "14px 16px", marginTop: 20,
     }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-        <p style={{ fontSize: 12, fontWeight: 700, color: overdue.length > 0 ? "#C2362B" : "#6B6B6B", margin: 0 }}>
+        <p style={{ fontSize: 12, fontWeight: 700, color: overdue.length > 0 ? "#D70015" : "#6E6E73", margin: 0 }}>
           {overdue.length > 0 ? `${overdue.length} tarea${overdue.length === 1 ? "" : "s"} vencida${overdue.length === 1 ? "" : "s"}` : "Mis Tareas"}
           {dueToday.length > 0 && overdue.length === 0 && ` · ${dueToday.length} para hoy`}
         </p>
-        <Link href="/tasks" style={{ fontSize: 12, color: "#131313", textDecoration: "none" }}>Ver todas →</Link>
+        <Link href="/tasks" style={{ fontSize: 12, color: "#1D1D1F", textDecoration: "none" }}>Ver todas →</Link>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {[...overdue, ...dueToday].slice(0, 5).map(task => {
           const isOvd = overdue.includes(task)
           return (
             <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: isOvd ? "#D92D20" : "#6B6B6B", flexShrink: 0 }} />
-              <span style={{ fontSize: 13, color: isOvd ? "#B42318" : "#3F3F3F", flex: 1 }}>{task.title}</span>
-              <span style={{ fontSize: 11, color: isOvd ? "#C2362B" : "#8A8A8A" }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: isOvd ? "#D70015" : "#6E6E73", flexShrink: 0 }} />
+              <span style={{ fontSize: 13, color: isOvd ? "#D70015" : "#3A3A3C", flex: 1 }}>{task.title}</span>
+              <span style={{ fontSize: 11, color: isOvd ? "#D70015" : "#86868B" }}>
                 {isOvd ? "Vencida" : task.due_time ? task.due_time.slice(0, 5) : "Hoy"}
               </span>
             </div>
           )
         })}
         {tasks.length > 5 && (
-          <Link href="/tasks" style={{ fontSize: 12, color: "#737373", textDecoration: "none", marginTop: 2 }}>
+          <Link href="/tasks" style={{ fontSize: 12, color: "#6E6E73", textDecoration: "none", marginTop: 2 }}>
             +{tasks.length - 5} más…
           </Link>
         )}

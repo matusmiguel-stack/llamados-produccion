@@ -85,7 +85,7 @@ export function PushNotificationManager({ userId }: Props) {
 
   return (
     <div style={bannerStyle}>
-      <span style={{ fontSize: 13, color: "#3F3F3F" }}>
+      <span style={{ fontSize: 13, color: "#3A3A3C" }}>
         Activa notificaciones para pagos vencidos y juntas próximas
       </span>
       <button onClick={requestPermission} disabled={loading} style={btnStyle}>
@@ -100,19 +100,17 @@ const bannerStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "8px 14px",
-  borderRadius: 10,
-  background: "rgba(0,0,0,0.05)",
-  border: "1px solid rgba(0,0,0,0.12)",
-  marginBottom: 12,
+  borderRadius: 14,
+  background: "#F5F5F7",
   flexWrap: "wrap",
 }
 
 const btnStyle: React.CSSProperties = {
   marginLeft: "auto",
   padding: "5px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "none",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   fontSize: 12,
   fontWeight: 600,

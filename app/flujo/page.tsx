@@ -60,10 +60,10 @@ const EMPRESA_LABEL: Record<Empresa, string> = {
 }
 
 const FUENTE_META: Record<Evento["fuente"], { label: string; color: string }> = {
-  cobro:   { label: "Cobro cliente",   color: "#1F8A55" },
-  factura: { label: "Pago proveedor",  color: "#C2362B" },
-  fijo:    { label: "Gasto fijo",      color: "#A86B00" },
-  manual:  { label: "Manual",          color: "#1D5FA8" },
+  cobro:   { label: "Cobro cliente",   color: "#248A3D" },
+  factura: { label: "Pago proveedor",  color: "#D70015" },
+  fijo:    { label: "Gasto fijo",      color: "#B25000" },
+  manual:  { label: "Manual",          color: "#0066CC" },
 }
 
 const HORIZONTE_SEMANAS = 12
@@ -446,8 +446,8 @@ export default function FlujoPage() {
         {/* Header */}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 22 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#1A1A1A" }}>Flujo de Caja</h1>
-            <p style={{ margin: "6px 0 0", fontSize: 13, color: "#737373" }}>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#1D1D1F" }}>Flujo de Caja</h1>
+            <p style={{ margin: "6px 0 0", fontSize: 13, color: "#6E6E73" }}>
               Planeación día a día · cobros esperados vs pagos programados · próximas {HORIZONTE_SEMANAS} semanas
             </p>
           </div>
@@ -475,15 +475,15 @@ export default function FlujoPage() {
             {editingConfig && cfgActual ? (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, alignItems: "center" }}>
                 <input type="number" value={configForm.saldo} onChange={e => setConfigForm(f => ({ ...f, saldo: e.target.value }))} style={{ ...inputStyle, width: 160 }} placeholder="Saldo" />
-                <label style={{ fontSize: 11, color: "#737373" }}>Mínimo alerta:</label>
+                <label style={{ fontSize: 11, color: "#6E6E73" }}>Mínimo alerta:</label>
                 <input type="number" value={configForm.minimo} onChange={e => setConfigForm(f => ({ ...f, minimo: e.target.value }))} style={{ ...inputStyle, width: 120 }} placeholder="Mínimo" />
-                <label style={{ fontSize: 11, color: "#737373" }}>Corte:</label>
+                <label style={{ fontSize: 11, color: "#6E6E73" }}>Corte:</label>
                 <input type="date" value={configForm.corte} onChange={e => setConfigForm(f => ({ ...f, corte: e.target.value }))} style={{ ...inputStyle, width: 150, colorScheme: "dark" }} />
                 <button onClick={saveConfig} disabled={saving} style={miniPrimaryBtnStyle}>{saving ? "…" : "✓ Guardar"}</button>
                 <button onClick={() => setEditingConfig(false)} style={miniBtnStyle}>Cancelar</button>
               </div>
             ) : (
-              <p style={{ margin: "6px 0 0", fontSize: 26, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#141414" }}>
+              <p style={{ margin: "6px 0 0", fontSize: 26, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#1D1D1F" }}>
                 {fmt(flujo.saldoInicial)}
                 {tab !== "combinado" && (
                   <button onClick={startEditConfig} style={{ ...miniBtnStyle, marginLeft: 12, verticalAlign: "middle" }}>✎ Editar</button>
@@ -491,17 +491,17 @@ export default function FlujoPage() {
               </p>
             )}
             {tab !== "combinado" && cfgActual && !editingConfig && (
-              <p style={{ margin: "4px 0 0", fontSize: 11, color: "#858585" }}>
+              <p style={{ margin: "4px 0 0", fontSize: 11, color: "#86868B" }}>
                 Corte: {cfgActual.fecha_corte} · Alerta si baja de {fmt(Number(cfgActual.saldo_minimo || 0))}
               </p>
             )}
             {tab === "combinado" && (
-              <p style={{ margin: "4px 0 0", fontSize: 11, color: "#858585" }}>El saldo se edita en el tab de cada empresa.</p>
+              <p style={{ margin: "4px 0 0", fontSize: 11, color: "#86868B" }}>El saldo se edita en el tab de cada empresa.</p>
             )}
           </div>
           <div style={{ textAlign: "right" }}>
             <p style={cardLabelStyle}>Saldo proyectado al final ({HORIZONTE_SEMANAS} sem)</p>
-            <p style={{ margin: "6px 0 0", fontSize: 26, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: flujo.saldoFinal < flujo.saldoMinimo ? "#C2362B" : "#1F8A55" }}>
+            <p style={{ margin: "6px 0 0", fontSize: 26, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: flujo.saldoFinal < flujo.saldoMinimo ? "#D70015" : "#248A3D" }}>
               {fmt(flujo.saldoFinal)}
             </p>
           </div>
@@ -511,30 +511,30 @@ export default function FlujoPage() {
         {sinFecha.count > 0 && (
           <div style={notaStyle}>
             ℹ Hay <strong>{sinFecha.count}</strong> cobro{sinFecha.count !== 1 ? "s" : ""} pendiente{sinFecha.count !== 1 ? "s" : ""} <strong>sin fecha de pago</strong> por {fmt(sinFecha.total)} que no aparece{sinFecha.count !== 1 ? "n" : ""} en el flujo.
-            Ponles fecha aproximada en <Link href="/ingresos" style={{ color: "#1D5FA8" }}>Ingresos</Link> para incluirlos.
+            Ponles fecha aproximada en <Link href="/ingresos" style={{ color: "#0066CC" }}>Ingresos</Link> para incluirlos.
           </div>
         )}
 
         {/* Panel de gastos fijos */}
         {showFijosPanel && (
           <div style={fijosPanelStyle}>
-            <p style={{ margin: "0 0 10px", fontSize: 12, fontWeight: 700, color: "#A86B00",}}>Gastos fijos recurrentes</p>
+            <p style={{ margin: "0 0 10px", fontSize: 12, fontWeight: 700, color: "#B25000",}}>Gastos fijos recurrentes</p>
             {fijosVisibles.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13, color: "#858585" }}>Sin gastos fijos. Agrega nómina, renta, servicios, etc. con "+ Gasto fijo".</p>
+              <p style={{ margin: 0, fontSize: 13, color: "#86868B" }}>Sin gastos fijos. Agrega nómina, renta, servicios, etc. con "+ Gasto fijo".</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {fijosVisibles.map(f => (
                   <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 0", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
-                    <span style={{ flex: 1, minWidth: 160, color: f.activo ? "#262626" : "#8F8F8F", fontSize: 13, fontWeight: 600, textDecoration: f.activo ? "none" : "line-through" }}>
+                    <span style={{ flex: 1, minWidth: 160, color: f.activo ? "#1D1D1F" : "#86868B", fontSize: 13, fontWeight: 600, textDecoration: f.activo ? "none" : "line-through" }}>
                       {f.concepto}
                     </span>
-                    <span style={{ fontSize: 11, color: "#737373" }}>{EMPRESA_LABEL[f.empresa]}</span>
-                    <span style={{ fontSize: 11, color: "#737373" }}>{fijoRecLabel(f)}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: 13, color: f.tipo === "egreso" ? "#C2362B" : "#1F8A55" }}>
+                    <span style={{ fontSize: 11, color: "#6E6E73" }}>{EMPRESA_LABEL[f.empresa]}</span>
+                    <span style={{ fontSize: 11, color: "#6E6E73" }}>{fijoRecLabel(f)}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: 13, color: f.tipo === "egreso" ? "#D70015" : "#248A3D" }}>
                       {f.tipo === "egreso" ? "–" : "+"}{fmt(Number(f.monto))}
                     </span>
                     <button onClick={() => toggleFijo(f)} style={miniBtnStyle}>{f.activo ? "Pausar" : "Activar"}</button>
-                    <button onClick={() => deleteFijo(f.id)} style={{ ...miniBtnStyle, color: "#C2362B" }}>✕</button>
+                    <button onClick={() => deleteFijo(f.id)} style={{ ...miniBtnStyle, color: "#D70015" }}>✕</button>
                   </div>
                 ))}
               </div>
@@ -545,7 +545,7 @@ export default function FlujoPage() {
         {/* ── Semanas ── */}
         {flujo.semanas.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 20px", borderRadius: 14, border: "1px dashed rgba(0,0,0,0.1)" }}>
-            <p style={{ color: "#858585", fontSize: 14 }}>Sin movimientos proyectados en las próximas {HORIZONTE_SEMANAS} semanas.</p>
+            <p style={{ color: "#86868B", fontSize: 14 }}>Sin movimientos proyectados en las próximas {HORIZONTE_SEMANAS} semanas.</p>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -553,15 +553,15 @@ export default function FlujoPage() {
               <div key={sem.lunes} style={{ ...semanaCardStyle, ...(isMobile ? { padding: "14px 12px" } : {}), ...(sem.alerta ? { border: "1px solid rgba(248,113,113,0.35)" } : {}) }}>
                 {/* Header semana */}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1D1D1F" }}>
                     Semana {fmtRangoSemana(sem.lunes)}
                     {sem.alerta && <span style={alertaBadgeStyle}>saldo bajo</span>}
                   </p>
                   <div style={{ display: "flex", gap: 16, fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", flexWrap: "wrap" }}>
-                    <span style={{ color: "#1F8A55" }}>+{fmt(sem.entradas)}</span>
-                    <span style={{ color: "#C2362B" }}>–{fmt(sem.salidas)}</span>
-                    <span style={{ color: sem.neto >= 0 ? "#1F8A55" : "#C2362B", fontWeight: 700 }}>= {sem.neto >= 0 ? "+" : ""}{fmt(sem.neto)}</span>
-                    <span style={{ color: "#6B6B6B" }}>cierra <strong style={{ color: sem.saldoCierre < flujo.saldoMinimo ? "#C2362B" : "#141414" }}>{fmt(sem.saldoCierre)}</strong></span>
+                    <span style={{ color: "#248A3D" }}>+{fmt(sem.entradas)}</span>
+                    <span style={{ color: "#D70015" }}>–{fmt(sem.salidas)}</span>
+                    <span style={{ color: sem.neto >= 0 ? "#248A3D" : "#D70015", fontWeight: 700 }}>= {sem.neto >= 0 ? "+" : ""}{fmt(sem.neto)}</span>
+                    <span style={{ color: "#6E6E73" }}>cierra <strong style={{ color: sem.saldoCierre < flujo.saldoMinimo ? "#D70015" : "#1D1D1F" }}>{fmt(sem.saldoCierre)}</strong></span>
                   </div>
                 </div>
 
@@ -723,32 +723,32 @@ function FragmentoDia({ dia, alertaMin, expandido, onToggle, onDeleteMov, esHoy,
   return (
     <>
       <tr onClick={onToggle} style={{ cursor: "pointer", background: dia.alerta ? "rgba(239,68,68,0.07)" : "transparent", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
-        <td style={{ ...tdStyle, fontWeight: 600, color: esHoy ? "#131313" : "#262626", whiteSpace: "nowrap" }}>
+        <td style={{ ...tdStyle, fontWeight: 600, color: esHoy ? "#1D1D1F" : "#1D1D1F", whiteSpace: "nowrap" }}>
           {fmtDia(dia.fecha)}{esHoy ? " · HOY" : ""}
-          {dia.eventos.some(e => e.atrasado) && <span style={{ marginLeft: 6, fontSize: 10, color: "#C2362B" }}>incluye atrasados</span>}
+          {dia.eventos.some(e => e.atrasado) && <span style={{ marginLeft: 6, fontSize: 10, color: "#D70015" }}>incluye atrasados</span>}
         </td>
-        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: dia.entradas > 0 ? "#1F8A55" : "#BDBDBD" }}>{dia.entradas > 0 ? `+${fmt(dia.entradas)}` : "—"}</td>
-        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: dia.salidas > 0 ? "#C2362B" : "#BDBDBD" }}>{dia.salidas > 0 ? `–${fmt(dia.salidas)}` : "—"}</td>
-        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: dia.neto >= 0 ? "#1F8A55" : "#C2362B" }}>{dia.neto >= 0 ? "+" : ""}{fmt(dia.neto)}</td>
-        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: dia.saldo < alertaMin ? "#C2362B" : "#141414" }}>{fmt(dia.saldo)}</td>
-        <td style={{ ...tdStyle, textAlign: "right", color: "#858585", fontSize: 11 }}>{expandido ? "▲" : "▼"}</td>
+        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: dia.entradas > 0 ? "#248A3D" : "#AEAEB2" }}>{dia.entradas > 0 ? `+${fmt(dia.entradas)}` : "—"}</td>
+        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: dia.salidas > 0 ? "#D70015" : "#AEAEB2" }}>{dia.salidas > 0 ? `–${fmt(dia.salidas)}` : "—"}</td>
+        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: dia.neto >= 0 ? "#248A3D" : "#D70015" }}>{dia.neto >= 0 ? "+" : ""}{fmt(dia.neto)}</td>
+        <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: dia.saldo < alertaMin ? "#D70015" : "#1D1D1F" }}>{fmt(dia.saldo)}</td>
+        <td style={{ ...tdStyle, textAlign: "right", color: "#86868B", fontSize: 11 }}>{expandido ? "▲" : "▼"}</td>
       </tr>
       {expandido && dia.eventos.map((e, i) => (
         <tr key={i} style={{ background: "#FFFFFF", borderBottom: "1px solid rgba(0,0,0,0.05)" }}>
-          <td colSpan={4} style={{ ...tdStyle, paddingLeft: 26, fontSize: 12, color: "#3F3F3F" }}>
+          <td colSpan={4} style={{ ...tdStyle, paddingLeft: 26, fontSize: 12, color: "#3A3A3C" }}>
             <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, fontSize: 10, fontWeight: 700, marginRight: 8, background: `${FUENTE_META[e.fuente].color}22`, color: FUENTE_META[e.fuente].color, border: `1px solid ${FUENTE_META[e.fuente].color}44` }}>
               {FUENTE_META[e.fuente].label}
             </span>
             {e.concepto}
-            {mostrarEmpresa && <span style={{ marginLeft: 8, fontSize: 10, color: "#737373" }}>{EMPRESA_LABEL[e.empresa]}</span>}
-            {e.atrasado && <span style={{ marginLeft: 8, fontSize: 10, color: "#C2362B" }}>venció {fmtDia(e.fechaOriginal)}</span>}
+            {mostrarEmpresa && <span style={{ marginLeft: 8, fontSize: 10, color: "#6E6E73" }}>{EMPRESA_LABEL[e.empresa]}</span>}
+            {e.atrasado && <span style={{ marginLeft: 8, fontSize: 10, color: "#D70015" }}>venció {fmtDia(e.fechaOriginal)}</span>}
           </td>
-          <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 12, color: e.tipo === "ingreso" ? "#1F8A55" : "#C2362B" }}>
+          <td style={{ ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 12, color: e.tipo === "ingreso" ? "#248A3D" : "#D70015" }}>
             {e.tipo === "ingreso" ? "+" : "–"}{fmt(e.monto)}
           </td>
           <td style={{ ...tdStyle, textAlign: "right" }}>
             {e.fuente === "manual" && e.movId && (
-              <button onClick={(ev) => { ev.stopPropagation(); onDeleteMov(e.movId!) }} style={{ background: "none", border: "none", color: "#C2362B", cursor: "pointer", fontSize: 12 }}>✕</button>
+              <button onClick={(ev) => { ev.stopPropagation(); onDeleteMov(e.movId!) }} style={{ background: "none", border: "none", color: "#D70015", cursor: "pointer", fontSize: 12 }}>✕</button>
             )}
           </td>
         </tr>
@@ -774,35 +774,35 @@ function DiaMovil({ dia, alertaMin, expandido, onToggle, onDeleteMov, esHoy, mos
         style={{ display: "grid", gap: 4, width: "100%", padding: "10px 6px", background: "none", border: "none", textAlign: "left", cursor: "pointer", color: "inherit" }}
       >
         <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: esHoy ? "#131313" : "#262626" }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: esHoy ? "#1D1D1F" : "#1D1D1F" }}>
             {fmtDia(dia.fecha)}{esHoy ? " · HOY" : ""}
           </span>
-          <span style={{ ...mono, fontSize: 13, fontWeight: 700, color: dia.saldo < alertaMin ? "#C2362B" : "#141414", whiteSpace: "nowrap" }}>
-            {fmt(dia.saldo)} <span style={{ color: "#858585", fontSize: 10, fontWeight: 400 }}>{expandido ? "▲" : "▼"}</span>
+          <span style={{ ...mono, fontSize: 13, fontWeight: 700, color: dia.saldo < alertaMin ? "#D70015" : "#1D1D1F", whiteSpace: "nowrap" }}>
+            {fmt(dia.saldo)} <span style={{ color: "#86868B", fontSize: 10, fontWeight: 400 }}>{expandido ? "▲" : "▼"}</span>
           </span>
         </span>
         <span style={{ ...mono, display: "flex", gap: 10, flexWrap: "wrap", fontSize: 11 }}>
-          <span style={{ color: dia.entradas > 0 ? "#1F8A55" : "#8F8F8F" }}>{dia.entradas > 0 ? `+${fmt(dia.entradas)}` : "+—"}</span>
-          <span style={{ color: dia.salidas > 0 ? "#C2362B" : "#8F8F8F" }}>{dia.salidas > 0 ? `–${fmt(dia.salidas)}` : "–—"}</span>
-          <span style={{ color: dia.neto >= 0 ? "#1F8A55" : "#C2362B", fontWeight: 600 }}>= {dia.neto >= 0 ? "+" : ""}{fmt(dia.neto)}</span>
+          <span style={{ color: dia.entradas > 0 ? "#248A3D" : "#86868B" }}>{dia.entradas > 0 ? `+${fmt(dia.entradas)}` : "+—"}</span>
+          <span style={{ color: dia.salidas > 0 ? "#D70015" : "#86868B" }}>{dia.salidas > 0 ? `–${fmt(dia.salidas)}` : "–—"}</span>
+          <span style={{ color: dia.neto >= 0 ? "#248A3D" : "#D70015", fontWeight: 600 }}>= {dia.neto >= 0 ? "+" : ""}{fmt(dia.neto)}</span>
         </span>
-        {dia.eventos.some(e => e.atrasado) && <span style={{ fontSize: 10, color: "#C2362B" }}>incluye atrasados</span>}
+        {dia.eventos.some(e => e.atrasado) && <span style={{ fontSize: 10, color: "#D70015" }}>incluye atrasados</span>}
       </button>
       {expandido && dia.eventos.map((e, i) => (
         <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "8px 6px 8px 12px", background: "#FFFFFF", borderTop: "1px solid rgba(0,0,0,0.05)" }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: "#3F3F3F", overflowWrap: "anywhere" }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: "#3A3A3C", overflowWrap: "anywhere" }}>
             <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, fontSize: 10, fontWeight: 700, marginRight: 6, background: `${FUENTE_META[e.fuente].color}22`, color: FUENTE_META[e.fuente].color, border: `1px solid ${FUENTE_META[e.fuente].color}44` }}>
               {FUENTE_META[e.fuente].label}
             </span>
             {e.concepto}
-            {mostrarEmpresa && <span style={{ marginLeft: 6, fontSize: 10, color: "#737373" }}>{EMPRESA_LABEL[e.empresa]}</span>}
-            {e.atrasado && <span style={{ display: "block", marginTop: 2, fontSize: 10, color: "#C2362B" }}>venció {fmtDia(e.fechaOriginal)}</span>}
+            {mostrarEmpresa && <span style={{ marginLeft: 6, fontSize: 10, color: "#6E6E73" }}>{EMPRESA_LABEL[e.empresa]}</span>}
+            {e.atrasado && <span style={{ display: "block", marginTop: 2, fontSize: 10, color: "#D70015" }}>venció {fmtDia(e.fechaOriginal)}</span>}
           </div>
-          <span style={{ ...mono, fontSize: 12, whiteSpace: "nowrap", color: e.tipo === "ingreso" ? "#1F8A55" : "#C2362B" }}>
+          <span style={{ ...mono, fontSize: 12, whiteSpace: "nowrap", color: e.tipo === "ingreso" ? "#248A3D" : "#D70015" }}>
             {e.tipo === "ingreso" ? "+" : "–"}{fmt(e.monto)}
           </span>
           {e.fuente === "manual" && e.movId && (
-            <button onClick={() => onDeleteMov(e.movId!)} aria-label="Borrar movimiento" style={{ background: "none", border: "none", color: "#C2362B", cursor: "pointer", fontSize: 14, padding: "0 4px" }}>✕</button>
+            <button onClick={() => onDeleteMov(e.movId!)} aria-label="Borrar movimiento" style={{ background: "none", border: "none", color: "#D70015", cursor: "pointer", fontSize: 14, padding: "0 4px" }}>✕</button>
           )}
         </div>
       ))}
@@ -813,7 +813,7 @@ function DiaMovil({ dia, alertaMin, expandido, onToggle, onDeleteMov, esHoy, mos
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginTop: 12 }}>
-      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 5 }}>{label}</label>
+      <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#6E6E73", marginBottom: 5 }}>{label}</label>
       {children}
     </div>
   )
@@ -823,21 +823,21 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const layoutStyle: React.CSSProperties = {
   display: "flex", minHeight: "100vh",
-  background: "#FFFFFF", color: "#141414",
+  background: "#FFFFFF", color: "#1D1D1F",
 }
 
 const mainStyle = (isMobile: boolean): React.CSSProperties => ({
-  flex: 1, padding: isMobile ? "76px 14px 40px" : "32px 36px 48px",
-  maxWidth: 1200, margin: "0 auto", width: "100%", boxSizing: "border-box", minWidth: 0,
+  flex: 1, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 40px" : "30px 24px 48px",
+  maxWidth: 1200, margin: 0, width: "100%", boxSizing: "border-box", minWidth: 0,
 })
 
 const tabStyle: React.CSSProperties = {
   padding: "8px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer",
-  border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B",
+  border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73",
 }
 
 const tabActiveStyle: React.CSSProperties = {
-  border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3F3F3F",
+  border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3A3A3C",
 }
 
 const configCardStyle: React.CSSProperties = {
@@ -847,11 +847,11 @@ const configCardStyle: React.CSSProperties = {
 }
 
 const cardLabelStyle: React.CSSProperties = {
-  margin: 0, fontSize: 11, fontWeight: 600, color: "#737373",
+  margin: 0, fontSize: 11, fontWeight: 600, color: "#6E6E73",
 }
 
 const notaStyle: React.CSSProperties = {
-  padding: "10px 16px", borderRadius: 10, marginBottom: 16, fontSize: 12, color: "#6B6B6B",
+  padding: "10px 16px", borderRadius: 10, marginBottom: 16, fontSize: 12, color: "#6E6E73",
   background: "rgba(59,130,246,0.07)", border: "1px solid rgba(96,165,250,0.2)", lineHeight: 1.6,
 }
 
@@ -867,41 +867,41 @@ const semanaCardStyle: React.CSSProperties = {
 
 const alertaBadgeStyle: React.CSSProperties = {
   marginLeft: 10, padding: "2px 10px", borderRadius: 999, fontSize: 10, fontWeight: 700,
-  background: "rgba(248,113,113,0.14)", border: "1px solid rgba(248,113,113,0.3)", color: "#C2362B",
+  background: "rgba(248,113,113,0.14)", border: "1px solid rgba(248,113,113,0.3)", color: "#D70015",
 }
 
 const thStyle: React.CSSProperties = {
-  padding: "7px 10px", fontSize: 10, fontWeight: 700, color: "#858585", borderBottom: "1px solid rgba(0,0,0,0.09)",
+  padding: "7px 10px", fontSize: 10, fontWeight: 700, color: "#86868B", borderBottom: "1px solid rgba(0,0,0,0.09)",
 }
 
 const tdStyle: React.CSSProperties = {
-  padding: "8px 10px", fontSize: 13, color: "#3F3F3F", verticalAlign: "middle",
+  padding: "8px 10px", fontSize: 13, color: "#3A3A3C", verticalAlign: "middle",
 }
 
 const primaryBtnStyle: React.CSSProperties = {
-  padding: "9px 18px", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer",
-  background: "#131313",
+  padding: "9px 18px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "#0071E3",
   border: "1px solid rgba(0,0,0,0.2)", color: "#FFFFFF", whiteSpace: "nowrap",
 }
 
 const secondaryBtnStyle: React.CSSProperties = {
-  padding: "9px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer",
-  background: "rgba(0,0,0,0.03)", border: "1px solid rgba(0,0,0,0.15)", color: "#3F3F3F", whiteSpace: "nowrap",
+  padding: "9px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "rgba(118,118,128,0.1)", border: "1px solid transparent", color: "#3A3A3C", whiteSpace: "nowrap",
 }
 
 const miniBtnStyle: React.CSSProperties = {
-  padding: "4px 10px", borderRadius: 7, fontSize: 11, fontWeight: 600, cursor: "pointer",
-  background: "rgba(0,0,0,0.03)", border: "1px solid rgba(0,0,0,0.14)", color: "#6B6B6B",
+  padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600, cursor: "pointer",
+  background: "rgba(118,118,128,0.1)", border: "1px solid transparent", color: "#6E6E73",
 }
 
 const miniPrimaryBtnStyle: React.CSSProperties = {
-  padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
-  background: "rgba(16,185,129,0.15)", border: "1px solid rgba(52,211,153,0.4)", color: "#1F8A55",
+  padding: "6px 14px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer",
+  background: "rgba(16,185,129,0.15)", border: "1px solid rgba(52,211,153,0.4)", color: "#248A3D",
 }
 
 const inputStyle: React.CSSProperties = {
   padding: "8px 11px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.1)",
-  background: "#FFFFFF", color: "#141414", fontSize: 13, outline: "none",
+  background: "#FFFFFF", color: "#1D1D1F", fontSize: 13, outline: "none",
   width: "100%", boxSizing: "border-box",
 }
 
@@ -917,7 +917,7 @@ const modalStyle: React.CSSProperties = {
 }
 
 const modalTitleStyle: React.CSSProperties = {
-  margin: "0 0 14px", fontSize: 17, fontWeight: 700, color: "#141414",
+  margin: "0 0 14px", fontSize: 17, fontWeight: 700, color: "#1D1D1F",
 }
 
 const modalActionsStyle: React.CSSProperties = {
@@ -925,24 +925,24 @@ const modalActionsStyle: React.CSSProperties = {
 }
 
 const cancelBtnStyle: React.CSSProperties = {
-  flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)",
-  background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer",
+  flex: 1, padding: "11px 0", borderRadius: 999, border: "1px solid rgba(0,0,0,0.1)",
+  background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer",
 }
 
 const confirmBtnStyle: React.CSSProperties = {
-  flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(52,211,153,0.4)",
-  background: "rgba(16,185,129,0.15)", color: "#1F8A55", fontSize: 13, fontWeight: 700, cursor: "pointer",
+  flex: 1, padding: "11px 0", borderRadius: 999, border: "1px solid rgba(52,211,153,0.4)",
+  background: "rgba(16,185,129,0.15)", color: "#248A3D", fontSize: 13, fontWeight: 700, cursor: "pointer",
 }
 
 const toggleBtnStyle: React.CSSProperties = {
-  flex: 1, padding: "9px 0", borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: "pointer",
-  border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#737373",
+  flex: 1, padding: "9px 0", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer",
+  border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73",
 }
 
 const toggleActiveRedStyle: React.CSSProperties = {
-  border: "1px solid rgba(248,113,113,0.4)", background: "rgba(239,68,68,0.12)", color: "#C2362B",
+  border: "1px solid rgba(248,113,113,0.4)", background: "rgba(239,68,68,0.12)", color: "#D70015",
 }
 
 const toggleActiveGreenStyle: React.CSSProperties = {
-  border: "1px solid rgba(52,211,153,0.4)", background: "rgba(16,185,129,0.15)", color: "#1F8A55",
+  border: "1px solid rgba(52,211,153,0.4)", background: "rgba(16,185,129,0.15)", color: "#248A3D",
 }

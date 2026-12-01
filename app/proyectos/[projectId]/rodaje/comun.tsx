@@ -202,7 +202,7 @@ export function TarjetaEscena(props: {
         ...palomita,
         border: `1.5px solid ${filmada ? C.verde : "rgba(0,0,0,0.2)"}`,
         background: filmada ? C.verde : "transparent",
-        color: filmada ? "#141414" : "transparent",
+        color: filmada ? "#1D1D1F" : "transparent",
       }}
     >
       ✓

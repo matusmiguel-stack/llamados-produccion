@@ -272,7 +272,7 @@ export function SubirGuiones(props: {
               </strong>
               {leyendo && <span style={chipAmbar}>Leyendo…</span>}
               {!leyendo && a.estado === "leido" && <span style={chipVerde}>Listo para revisar</span>}
-              {!leyendo && a.estado === "error" && <span style={{ ...chip, color: "#B42318", border: `1px solid ${C.rojoBorde}` }}>No se pudo leer</span>}
+              {!leyendo && a.estado === "error" && <span style={{ ...chip, color: "#D70015", border: `1px solid ${C.rojoBorde}` }}>No se pudo leer</span>}
             </div>
 
             {leyendo && (

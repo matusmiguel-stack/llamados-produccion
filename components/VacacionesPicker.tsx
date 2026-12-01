@@ -188,7 +188,7 @@ export function VacacionesPicker({ ocupados, disponibles, saving, onCancel, onSu
           </div>
 
           <div style={leyendaStyle}>
-            <Leyenda color="#131313" texto="Seleccionado" />
+            <Leyenda color="#1D1D1F" texto="Seleccionado" />
             <Leyenda color="rgba(52,211,153,0.45)" texto="Ya aprobado" />
             <Leyenda color="rgba(234,179,8,0.45)" texto="En espera" />
           </div>
@@ -198,7 +198,7 @@ export function VacacionesPicker({ ocupados, disponibles, saving, onCancel, onSu
               <span style={resumenNumStyle}>{totalDias}</span>
               <span style={resumenLabelStyle}> día{totalDias !== 1 ? "s" : ""} seleccionado{totalDias !== 1 ? "s" : ""}</span>
             </div>
-            <span style={{ ...resumenSaldoStyle, color: excedido ? "#C2362B" : "#737373" }}>
+            <span style={{ ...resumenSaldoStyle, color: excedido ? "#D70015" : "#6E6E73" }}>
               {excedido
                 ? `Te pasas por ${totalDias - disponibles} día${totalDias - disponibles !== 1 ? "s" : ""}`
                 : `Te quedarían ${disponibles - totalDias}`}
@@ -282,7 +282,7 @@ const modalStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 18,
   boxShadow: "0 30px 80px rgba(0,0,0,0.11)",
-  color: "#141414",
+  color: "#1D1D1F",
 }
 
 const headerStyle: React.CSSProperties = {
@@ -295,17 +295,17 @@ const headerStyle: React.CSSProperties = {
 }
 
 const eyebrowStyle: React.CSSProperties = {
-  margin: 0, color: "#131313", fontSize: 10, fontWeight: 700,
+  margin: 0, color: "#1D1D1F", fontSize: 10, fontWeight: 700,
 }
 
 const titleStyle: React.CSSProperties = {
-  margin: "5px 0 0", fontSize: 19, letterSpacing: -0.4, color: "#141414",
+  margin: "5px 0 0", fontSize: 19, letterSpacing: -0.4, color: "#1D1D1F",
 }
 
 const closeButtonStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, flexShrink: 0,
+  width: 30, height: 30, borderRadius: 999, flexShrink: 0,
   border: "1px solid rgba(0,0,0,0.1)", background: "transparent",
-  color: "#6B6B6B", cursor: "pointer", fontSize: 13,
+  color: "#6E6E73", cursor: "pointer", fontSize: 13,
 }
 
 const bodyStyle: React.CSSProperties = {
@@ -319,15 +319,15 @@ const modoRowStyle: React.CSSProperties = {
 const modoButtonStyle: React.CSSProperties = {
   padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600,
   border: "1px solid rgba(0,0,0,0.12)", background: "transparent",
-  color: "#6B6B6B", cursor: "pointer",
+  color: "#6E6E73", cursor: "pointer",
 }
 
 const modoActivoStyle: React.CSSProperties = {
-  background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.2)", color: "#262626",
+  background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.2)", color: "#1D1D1F",
 }
 
 const modoHintStyle: React.CSSProperties = {
-  color: "#8A8A8A", fontSize: 11, flex: 1, minWidth: 120,
+  color: "#86868B", fontSize: 11, flex: 1, minWidth: 120,
 }
 
 const mesNavStyle: React.CSSProperties = {
@@ -335,13 +335,13 @@ const mesNavStyle: React.CSSProperties = {
 }
 
 const navButtonStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.1)", background: "#FFFFFF",
-  color: "#3F3F3F", cursor: "pointer", fontSize: 16, lineHeight: 1,
+  width: 30, height: 30, borderRadius: 999,
+  border: "1px solid transparent", background: "rgba(118,118,128,0.1)",
+  color: "#3A3A3C", cursor: "pointer", fontSize: 16, lineHeight: 1,
 }
 
 const mesLabelStyle: React.CSSProperties = {
-  fontSize: 14, fontWeight: 600, color: "#141414",
+  fontSize: 14, fontWeight: 600, color: "#1D1D1F",
 }
 
 const gridStyle: React.CSSProperties = {
@@ -349,39 +349,39 @@ const gridStyle: React.CSSProperties = {
 }
 
 const dowStyle: React.CSSProperties = {
-  textAlign: "center", fontSize: 10, fontWeight: 700, color: "#8A8A8A", paddingBottom: 2,
+  textAlign: "center", fontSize: 10, fontWeight: 700, color: "#86868B", paddingBottom: 2,
 }
 
 const diaStyle: React.CSSProperties = {
   aspectRatio: "1", borderRadius: 9, border: "1px solid rgba(0,0,0,0.08)",
-  background: "#FFFFFF", color: "#262626",
+  background: "#FFFFFF", color: "#1D1D1F",
   fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0,
   fontVariantNumeric: "tabular-nums",
 }
 
 const diaInactivoStyle: React.CSSProperties = {
-  background: "transparent", color: "#BDBDBD", cursor: "not-allowed",
+  background: "transparent", color: "#AEAEB2", cursor: "not-allowed",
   border: "1px solid transparent",
 }
 
 const diaAprobadoStyle: React.CSSProperties = {
-  background: "rgba(52,211,153,0.16)", color: "#1F7A4D", cursor: "not-allowed",
+  background: "rgba(52,211,153,0.16)", color: "#248A3D", cursor: "not-allowed",
   border: "1px solid rgba(52,211,153,0.28)",
 }
 
 const diaPendienteStyle: React.CSSProperties = {
-  background: "rgba(234,179,8,0.14)", color: "#A86B00", cursor: "not-allowed",
+  background: "rgba(234,179,8,0.14)", color: "#B25000", cursor: "not-allowed",
   border: "1px solid rgba(234,179,8,0.26)",
 }
 
 const diaActivoStyle: React.CSSProperties = {
-  background: "#131313", color: "#FFFFFF",
+  background: "#0071E3", color: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.2)",
   boxShadow: "0 4px 14px rgba(0,0,0,0.06)",
 }
 
 const diaAnclaStyle: React.CSSProperties = {
-  border: "1px solid #131313", boxShadow: "0 0 0 2px rgba(0,0,0,0.06)",
+  border: "1px solid #0071E3", boxShadow: "0 0 0 2px rgba(0,0,0,0.06)",
 }
 
 const leyendaStyle: React.CSSProperties = {
@@ -390,7 +390,7 @@ const leyendaStyle: React.CSSProperties = {
 
 const leyendaItemStyle: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 5,
-  fontSize: 10, color: "#737373",
+  fontSize: 10, color: "#6E6E73",
 }
 
 const resumenStyle: React.CSSProperties = {
@@ -400,11 +400,11 @@ const resumenStyle: React.CSSProperties = {
 }
 
 const resumenNumStyle: React.CSSProperties = {
-  fontSize: 20, fontWeight: 700, color: "#141414", fontVariantNumeric: "tabular-nums",
+  fontSize: 20, fontWeight: 700, color: "#1D1D1F", fontVariantNumeric: "tabular-nums",
 }
 
 const resumenLabelStyle: React.CSSProperties = {
-  fontSize: 12, color: "#6B6B6B",
+  fontSize: 12, color: "#6E6E73",
 }
 
 const resumenSaldoStyle: React.CSSProperties = {
@@ -412,9 +412,9 @@ const resumenSaldoStyle: React.CSSProperties = {
 }
 
 const limpiarButtonStyle: React.CSSProperties = {
-  padding: "5px 10px", borderRadius: 8, fontSize: 11, fontWeight: 600,
+  padding: "5px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600,
   border: "1px solid rgba(0,0,0,0.1)", background: "transparent",
-  color: "#6B6B6B", cursor: "pointer",
+  color: "#6E6E73", cursor: "pointer",
 }
 
 const chipsStyle: React.CSSProperties = {
@@ -424,19 +424,19 @@ const chipsStyle: React.CSSProperties = {
 const chipStyle: React.CSSProperties = {
   padding: "5px 10px", borderRadius: 999, fontSize: 11, fontWeight: 600,
   background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.12)",
-  color: "#262626",
+  color: "#1D1D1F",
 }
 
 const fieldStyle: React.CSSProperties = { display: "grid", gap: 5 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B", fontSize: 11, fontWeight: 500,
+  color: "#6E6E73", fontSize: 11, fontWeight: 500,
 }
 
 const textareaStyle: React.CSSProperties = {
   width: "100%", padding: "8px 10px", borderRadius: 8, resize: "vertical",
   border: "1px solid rgba(0,0,0,0.12)", background: "#FFFFFF",
-  color: "#141414", outline: "none", fontSize: 13, lineHeight: 1.4,
+  color: "#1D1D1F", outline: "none", fontSize: 13, lineHeight: 1.4,
   fontFamily: "inherit",
 }
 
@@ -446,13 +446,13 @@ const footerStyle: React.CSSProperties = {
 }
 
 const secondaryButtonStyle: React.CSSProperties = {
-  padding: "10px 16px", borderRadius: 8, fontSize: 13, fontWeight: 600,
+  padding: "10px 16px", borderRadius: 999, fontSize: 13, fontWeight: 600,
   border: "1px solid rgba(0,0,0,0.12)", background: "transparent",
-  color: "#6B6B6B", cursor: "pointer",
+  color: "#6E6E73", cursor: "pointer",
 }
 
 const primaryButtonStyle: React.CSSProperties = {
-  padding: "10px 16px", border: "none", borderRadius: 8,
-  background: "#131313", color: "#FFFFFF",
+  padding: "10px 16px", border: "none", borderRadius: 999,
+  background: "#0071E3", color: "#FFFFFF",
   fontWeight: 600, fontSize: 13, boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
 }

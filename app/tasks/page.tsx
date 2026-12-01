@@ -217,12 +217,12 @@ export default function TasksPage() {
         onLogout={logout}
       />
 
-      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1A1A1A", marginBottom: 4 }}>
+      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
+        <div style={{ maxWidth: 640 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1D1D1F", marginBottom: 4 }}>
             Mis Tareas
           </h1>
-          <p style={{ fontSize: 13, color: "#737373", marginBottom: 28 }}>
+          <p style={{ fontSize: 13, color: "#6E6E73", marginBottom: 28 }}>
             Tus tareas privadas y las que te comparten
           </p>
 
@@ -270,7 +270,7 @@ export default function TasksPage() {
           {/* Vencidas */}
           {overdue.length > 0 && (
             <section style={{ ...panelStyle, borderColor: "rgba(239,68,68,0.35)", marginTop: 20 }}>
-              <p style={{ ...panelTitleStyle, color: "#C2362B" }}>
+              <p style={{ ...panelTitleStyle, color: "#D70015" }}>
                 Vencidas ({overdue.length})
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -411,11 +411,11 @@ function SharePicker({ users, selfId, selected, onToggle }: {
                 display: "inline-flex", alignItems: "center", gap: 5,
                 padding: "3px 10px", borderRadius: 999,
                 background: "rgba(0,0,0,0.05)", border: "1px solid rgba(0,0,0,0.2)",
-                color: "#3F3F3F", fontSize: 12, fontWeight: 600,
+                color: "#3A3A3C", fontSize: 12, fontWeight: 600,
               }}>
                 {displayName(u)}
                 <button type="button" onClick={() => onToggle(id)}
-                  style={{ background: "none", border: "none", color: "#3F3F3F", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}>×</button>
+                  style={{ background: "none", border: "none", color: "#3A3A3C", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1, marginLeft: 2 }}>×</button>
               </span>
             )
           })}
@@ -456,14 +456,14 @@ function SharePicker({ users, selfId, selected, onToggle }: {
                 style={{
                   display: "block", width: "100%", textAlign: "left",
                   padding: "8px 12px", background: "none", border: "none",
-                  color: "#262626", fontSize: 13, cursor: "pointer",
+                  color: "#1D1D1F", fontSize: 13, cursor: "pointer",
                   borderBottom: "1px solid rgba(0,0,0,0.07)",
                 }}
                 onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.07)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "none")}
               >
                 <span style={{ fontWeight: 500 }}>{displayName(u)}</span>
-                <span style={{ color: "#737373", marginLeft: 6, fontSize: 11 }}>· {u.email}</span>
+                <span style={{ color: "#6E6E73", marginLeft: 6, fontSize: 11 }}>· {u.email}</span>
               </button>
             ))}
           </div>
@@ -503,7 +503,7 @@ function TaskRow({
             </div>
             <input type="time" value={editTime} onChange={e => setEditTime(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
           </div>
-          <p style={{ margin: "4px 0 0", fontSize: 11, color: "#737373" }}>Compartir con:</p>
+          <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>Compartir con:</p>
           <SharePicker
             users={users}
             selfId={selfId}
@@ -525,21 +525,21 @@ function TaskRow({
         {task.completed ? "✓" : ""}
       </button>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 14, fontWeight: 500, color: task.completed ? "#8A8A8A" : "#262626", textDecoration: task.completed ? "line-through" : "none", margin: 0 }}>
+        <p style={{ fontSize: 14, fontWeight: 500, color: task.completed ? "#86868B" : "#1D1D1F", textDecoration: task.completed ? "line-through" : "none", margin: 0 }}>
           {task.title}
         </p>
-        <p style={{ fontSize: 12, color: overdue ? "#C2362B" : "#8A8A8A", margin: "2px 0 0" }}>
+        <p style={{ fontSize: 12, color: overdue ? "#D70015" : "#86868B", margin: "2px 0 0" }}>
           {formatDueLabel(task)}
           {!esMia && (
-            <span style={{ color: "#1D6FB8" }}> · de {ownerName}</span>
+            <span style={{ color: "#0066CC" }}> · de {ownerName}</span>
           )}
           {esMia && sharedNames.length > 0 && (
-            <span style={{ color: "#131313" }} title={sharedNames.join(", ")}>
+            <span style={{ color: "#1D1D1F" }} title={sharedNames.join(", ")}>
               {" "}· con {sharedNames.length === 1 ? sharedNames[0] : `${sharedNames.length} personas`}
             </span>
           )}
           {task.completed && task.completed_by && (
-            <span style={{ color: "#1F8A55" }}> · ✓ por {completedByName}</span>
+            <span style={{ color: "#248A3D" }}> · ✓ por {completedByName}</span>
           )}
         </p>
       </div>
@@ -547,7 +547,7 @@ function TaskRow({
         <button onClick={onEdit} style={iconButtonStyle} title="Editar" aria-label="Editar">✎</button>
       )}
       {esMia && (
-        <button onClick={onDelete} style={{ ...iconButtonStyle, color: "#C2362B" }} title="Borrar">×</button>
+        <button onClick={onDelete} style={{ ...iconButtonStyle, color: "#D70015" }} title="Borrar">×</button>
       )}
     </div>
   )
@@ -557,7 +557,7 @@ function TaskRow({
 
 const appShellStyle: React.CSSProperties = {
   display: "flex", minHeight: "100vh",
-  background: "#F3F3F3", fontFamily: "var(--font-sans)",
+  background: "#FFFFFF", fontFamily: "var(--font-sans)",
 }
 
 const panelStyle: React.CSSProperties = {
@@ -567,7 +567,7 @@ const panelStyle: React.CSSProperties = {
 }
 
 const panelTitleStyle: React.CSSProperties = {
-  fontSize: 12, fontWeight: 700, color: "#6B6B6B",
+  fontSize: 12, fontWeight: 700, color: "#6E6E73",
   marginBottom: 12,
 }
 
@@ -575,26 +575,26 @@ const inputStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.14)",
   borderRadius: 8, padding: "8px 12px",
-  color: "#1A1A1A", fontSize: 14, width: "100%", boxSizing: "border-box",
+  color: "#1D1D1F", fontSize: 14, width: "100%", boxSizing: "border-box",
 }
 
 const primaryButtonStyle: React.CSSProperties = {
-  background: "rgba(0,0,0,0.08)",
-  border: "1px solid rgba(0,0,0,0.2)",
-  borderRadius: 8, padding: "8px 16px",
-  color: "#131313", fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "#0071E3",
+  border: "1px solid transparent",
+  borderRadius: 999, padding: "8px 16px",
+  color: "#FFFFFF", fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 
 const ghostButtonStyle: React.CSSProperties = {
   background: "transparent",
   border: "1px solid rgba(0,0,0,0.14)",
-  borderRadius: 8, padding: "6px 12px",
-  color: "#6B6B6B", fontSize: 13, cursor: "pointer",
+  borderRadius: 999, padding: "6px 12px",
+  color: "#6E6E73", fontSize: 13, cursor: "pointer",
 }
 
 const iconButtonStyle: React.CSSProperties = {
   background: "transparent", border: "none",
-  color: "#6B6B6B", cursor: "pointer", fontSize: 16, padding: "2px 6px",
+  color: "#6E6E73", cursor: "pointer", fontSize: 16, padding: "2px 6px",
 }
 
 const taskRowStyle: React.CSSProperties = {
@@ -603,13 +603,13 @@ const taskRowStyle: React.CSSProperties = {
 }
 
 const emptyStyle: React.CSSProperties = {
-  fontSize: 13, color: "#858585", textAlign: "center", padding: "12px 0",
+  fontSize: 13, color: "#86868B", textAlign: "center", padding: "12px 0",
 }
 
 const checkboxStyle = (checked: boolean): React.CSSProperties => ({
   width: 20, height: 20, borderRadius: 6, flexShrink: 0,
-  border: checked ? "2px solid #1F8A55" : "2px solid rgba(0,0,0,0.2)",
+  border: checked ? "2px solid #248A3D" : "2px solid rgba(0,0,0,0.2)",
   background: checked ? "rgba(74,222,128,0.15)" : "transparent",
-  cursor: "pointer", fontSize: 13, color: "#1F8A55",
+  cursor: "pointer", fontSize: 13, color: "#248A3D",
   display: "flex", alignItems: "center", justifyContent: "center",
 })

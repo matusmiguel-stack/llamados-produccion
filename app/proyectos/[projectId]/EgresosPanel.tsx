@@ -166,7 +166,7 @@ export function EgresosPanel({
 
   // Estatus de pago de un egreso: { label, color, fecha? }
   function egresoStatus(item: EgresoItem): { label: string; color: string; fecha?: string } {
-    const GRIS = "#6B6B6B", NARANJA = "#C2410C", VERDE = "#1F8A55", ROJO = "#C2362B"
+    const GRIS = "#6E6E73", NARANJA = "#C2410C", VERDE = "#248A3D", ROJO = "#D70015"
     if (item.pago_estado === "pagado") return { label: "Pagado", color: VERDE }
     const monto = montoEgreso(item)
     // Factura del proveedor vinculada (o por proveedor+monto)
@@ -812,7 +812,7 @@ export function EgresosPanel({
   const containerVisible = containerQuoteId ? visibleItems.filter((i) => i.quote_id === containerQuoteId) : []
 
 
-  if (loading) return <p style={{ color: "#737373", textAlign: "center", padding: "40px 0" }}>Cargando egresos…</p>
+  if (loading) return <p style={{ color: "#6E6E73", textAlign: "center", padding: "40px 0" }}>Cargando egresos…</p>
 
   // Navegación entre sub-listas: pestañas (se ve una a la vez, no todas juntas)
   const subListsUI = directEnabled ? (
@@ -832,7 +832,7 @@ export function EgresosPanel({
         </button>
       )}
       {!readOnly && subLists.length === 0 && (
-        <span style={{ fontSize: 11, color: "#737373" }}>
+        <span style={{ fontSize: 11, color: "#6E6E73" }}>
           Crea una sub-lista (ej. Recetas Julio, Salmón, Trends) para empezar a capturar gastos.
         </span>
       )}
@@ -847,22 +847,22 @@ export function EgresosPanel({
           onClick={() => { if (subLists.length === 0) { openCreateSubList(); return } if (activeSubListId) setAddSectionId(activeSubListId); setAddOpen(true) }}
           style={{ width: "100%", padding: "12px 16px", borderRadius: 12, cursor: "pointer",
             background: "rgba(52,211,153,0.12)", border: "1px solid rgba(52,211,153,0.30)",
-            color: "#1F7A4D", fontSize: 14, fontWeight: 700 }}
+            color: "#248A3D", fontSize: 14, fontWeight: 700 }}
         >
           Agregar gasto
         </button>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#1F7A4D" }}>Nuevo gasto</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#248A3D" }}>Nuevo gasto</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: 12, color: "#6B6B6B", fontWeight: 600 }}>Sub-lista:</span>
+            <span style={{ fontSize: 12, color: "#6E6E73", fontWeight: 600 }}>Sub-lista:</span>
             <select value={addSectionId} onChange={e => setAddSectionId(e.target.value)}
               style={{ ...addInputStyle, width: "auto", minWidth: 180, flex: "0 1 auto", padding: "8px 10px" }}>
               {subLists.length === 0 && <option value="">(crea una sub-lista)</option>}
               {subLists.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
             <button type="button" onClick={openCreateSubList} disabled={subBusy}
-              style={{ padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: "1px dashed rgba(0,0,0,0.2)", color: "#3F3F3F", fontSize: 12, fontWeight: 600 }}>
+              style={{ padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: "1px dashed rgba(0,0,0,0.2)", color: "#3A3A3C", fontSize: 12, fontWeight: 600 }}>
               + Nueva
             </button>
           </div>
@@ -890,7 +890,7 @@ export function EgresosPanel({
             />
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: 12, color: "#6B6B6B", fontWeight: 600 }}>Tipo de pago:</span>
+            <span style={{ fontSize: 12, color: "#6E6E73", fontWeight: 600 }}>Tipo de pago:</span>
             <select value={addPagoModo} onChange={e => setAddPagoModo(e.target.value)}
               style={{ ...addInputStyle, width: "auto", minWidth: 200, flex: "0 1 auto", padding: "8px 10px" }}>
               <option value="">Pago a programación</option>
@@ -901,15 +901,15 @@ export function EgresosPanel({
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={addGastoInterno} disabled={adding}
               style={{ padding: "9px 18px", borderRadius: 8, cursor: adding ? "not-allowed" : "pointer",
-                background: "rgba(52,211,153,0.18)", border: "1px solid rgba(52,211,153,0.4)", color: "#1F8A55", fontSize: 13, fontWeight: 700, opacity: adding ? 0.6 : 1 }}>
+                background: "rgba(52,211,153,0.18)", border: "1px solid rgba(52,211,153,0.4)", color: "#248A3D", fontSize: 13, fontWeight: 700, opacity: adding ? 0.6 : 1 }}>
               {adding ? "Guardando…" : "✓ Agregar"}
             </button>
             <button onClick={() => { setAddOpen(false); setAddDesc(""); setAddContact(""); setAddMonto(""); setAddPagoModo("") }}
-              style={{ padding: "9px 16px", borderRadius: 8, cursor: "pointer", background: "transparent", border: "1px solid rgba(0,0,0,0.14)", color: "#6B6B6B", fontSize: 13, fontWeight: 600 }}>
+              style={{ padding: "9px 16px", borderRadius: 8, cursor: "pointer", background: "transparent", border: "1px solid rgba(0,0,0,0.14)", color: "#6E6E73", fontSize: 13, fontWeight: 600 }}>
               Cancelar
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: 11, color: "#737373" }}>
+          <p style={{ margin: 0, fontSize: 11, color: "#6E6E73" }}>
             Asigna un proveedor si quieres poder mandarle a facturar este gasto. El monto es el gasto real (sin IVA).
           </p>
         </div>
@@ -924,10 +924,10 @@ export function EgresosPanel({
   const subListModalUI = subListModal && (
     <div style={payOverlayStyle} onClick={() => !subBusy && setSubListModal(null)}>
       <div style={{ ...payPanelStyle, maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#3F3F3F" }}>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#3A3A3C" }}>
           {subListModal.mode === "create" ? "Nueva sub-lista" : "Renombrar sub-lista"}
         </p>
-        <p style={{ margin: "6px 0 16px", fontSize: 12, color: "#6B6B6B" }}>
+        <p style={{ margin: "6px 0 16px", fontSize: 12, color: "#6E6E73" }}>
           Ej. Recetas Julio, Salmón, Trends
         </p>
         <label style={payLabelStyle}>Nombre</label>
@@ -942,7 +942,7 @@ export function EgresosPanel({
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 20 }}>
           <button onClick={() => setSubListModal(null)} disabled={subBusy} style={payCancelStyle}>Cancelar</button>
           <button onClick={submitSubListModal} disabled={subBusy}
-            style={{ ...payConfirmStyle, borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3F3F3F", opacity: subBusy ? 0.6 : 1 }}>
+            style={{ ...payConfirmStyle, borderColor: "rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3A3A3C", opacity: subBusy ? 0.6 : 1 }}>
             {subBusy ? "Guardando…" : subListModal.mode === "create" ? "✓ Crear" : "✓ Guardar"}
           </button>
         </div>
@@ -955,7 +955,7 @@ export function EgresosPanel({
     const { item, detalle, error } = editPago
     const tipo = detalle?.tipo || item.pago_tipo || "pago"
     const titulo = tipo === "anticipo" ? "Editar anticipo" : tipo === "comprobacion" ? "Editar comprobación" : "Editar pago"
-    const color = tipo === "anticipo" ? "#1F8A55" : tipo === "comprobacion" ? "#A86B00" : "#0E7490"
+    const color = tipo === "anticipo" ? "#248A3D" : tipo === "comprobacion" ? "#B25000" : "#0E7490"
 
     const archivoUI = (clave: ClaveArchivo, etiqueta: string, requerido: boolean, accept: string) => {
       const actual = detalle?.archivos[clave] || null
@@ -966,23 +966,23 @@ export function EgresosPanel({
           <label style={payLabelStyle}>{etiqueta} {requerido ? "*" : "(opcional)"}</label>
           {nuevo ? (
             <div style={epArchivoRowStyle}>
-              <span style={{ ...epArchivoNombreStyle, color: "#1F7A4D" }} title={nuevo.name}>{nuevo.name}</span>
+              <span style={{ ...epArchivoNombreStyle, color: "#248A3D" }} title={nuevo.name}>{nuevo.name}</span>
               <button type="button" onClick={() => setEpFiles(f => ({ ...f, [clave]: null }))} style={epLinkBtnStyle}>Cancelar</button>
             </div>
           ) : actual && !quitado ? (
             <div style={epArchivoRowStyle}>
               {actual.url ? (
                 <a href={actual.url} target="_blank" rel="noreferrer" title="Abrir el archivo actual"
-                  style={{ ...epArchivoNombreStyle, color: "#1D5FA8" }}>{actual.nombre}</a>
+                  style={{ ...epArchivoNombreStyle, color: "#0066CC" }}>{actual.nombre}</a>
               ) : (
-                <span style={{ ...epArchivoNombreStyle, color: "#6B6B6B" }}>{actual.nombre}</span>
+                <span style={{ ...epArchivoNombreStyle, color: "#6E6E73" }}>{actual.nombre}</span>
               )}
               {!requerido && (
-                <button type="button" onClick={() => setEpQuitar(q => ({ ...q, [clave]: true }))} style={{ ...epLinkBtnStyle, color: "#C2362B" }}>Quitar</button>
+                <button type="button" onClick={() => setEpQuitar(q => ({ ...q, [clave]: true }))} style={{ ...epLinkBtnStyle, color: "#D70015" }}>Quitar</button>
               )}
             </div>
           ) : (
-            <div style={{ ...epArchivoRowStyle, color: "#737373", fontStyle: "italic" }}>
+            <div style={{ ...epArchivoRowStyle, color: "#6E6E73", fontStyle: "italic" }}>
               <span>{quitado ? "Se quitará al guardar" : "Sin archivo"}</span>
               {quitado && (
                 <button type="button" onClick={() => setEpQuitar(q => ({ ...q, [clave]: false }))} style={epLinkBtnStyle}>Deshacer</button>
@@ -1003,13 +1003,13 @@ export function EgresosPanel({
       <div style={payOverlayStyle}>
         <div style={{ ...payPanelStyle, maxHeight: "92vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
           <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color }}>{titulo}</p>
-          <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#141414" }}>{item.description}</p>
-          <p style={{ margin: "2px 0 16px", fontSize: 12, color: "#6B6B6B" }}>{item.supplierLabel}</p>
+          <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#1D1D1F" }}>{item.description}</p>
+          <p style={{ margin: "2px 0 16px", fontSize: 12, color: "#6E6E73" }}>{item.supplierLabel}</p>
 
           {error ? (
-            <p style={{ margin: 0, color: "#B42318", fontSize: 13 }}>{error}</p>
+            <p style={{ margin: 0, color: "#D70015", fontSize: 13 }}>{error}</p>
           ) : !detalle ? (
-            <p style={{ margin: 0, color: "#737373", fontSize: 13 }}>Cargando el pago…</p>
+            <p style={{ margin: 0, color: "#6E6E73", fontSize: 13 }}>Cargando el pago…</p>
           ) : (
             <>
               <label style={payLabelStyle}>{tipo === "comprobacion" ? "Monto pagado" : "Monto del pago"}</label>
@@ -1022,7 +1022,7 @@ export function EgresosPanel({
                     <label style={{ ...payLabelStyle, marginTop: 14 }}>Monto real comprobado</label>
                     <input type="number" value={epForm.montoReal} onChange={(e) => setEpForm(f => ({ ...f, montoReal: e.target.value }))} style={payInputStyle} />
                     {real > pagado + 0.009 && (
-                      <p style={{ margin: "6px 0 0", fontSize: 11, color: "#A86B00" }}>
+                      <p style={{ margin: "6px 0 0", fontSize: 11, color: "#B25000" }}>
                         Diferencia de {fmt(real - pagado)}. Al editar no se genera ni se ajusta la línea de reembolso; si cambió, corrígela a mano en el control de egresos.
                       </p>
                     )}
@@ -1050,7 +1050,7 @@ export function EgresosPanel({
                 </>
               )}
               {archivoUI("comprobante", "Comprobante de pago del banco", comprobanteRequerido(epForm.forma), ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png")}
-              <p style={{ margin: "10px 0 0", fontSize: 11, color: "#737373" }}>
+              <p style={{ margin: "10px 0 0", fontSize: 11, color: "#6E6E73" }}>
                 Abre el archivo actual para revisarlo; si está mal, elige otro y se reemplaza al guardar. Los cambios quedan en el historial.
               </p>
             </>
@@ -1073,10 +1073,10 @@ export function EgresosPanel({
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {subListsUI}
       {addGastoUI}
-      <div style={{ textAlign: "center", padding: "36px 0", color: "#858585" }}>
+      <div style={{ textAlign: "center", padding: "36px 0", color: "#86868B" }}>
         <p style={{ fontSize: 15, marginBottom: 8 }}>No hay {directEnabled ? "gastos" : "egresos"} registrados en este proyecto.</p>
         {!readOnly && (
-          <p style={{ fontSize: 12, color: "#858585" }}>
+          <p style={{ fontSize: 12, color: "#86868B" }}>
             {directEnabled ? "Crea una sub-lista y usa “Agregar gasto” para capturar el primero." : "Captura costos reales en la página de liberación."}
           </p>
         )}
@@ -1110,7 +1110,7 @@ export function EgresosPanel({
                     textAlign: align,
                     cursor: key ? "pointer" : "default",
                     userSelect: "none",
-                    color: key && sortKey === key ? "#131313" : thStyle.color,
+                    color: key && sortKey === key ? "#1D1D1F" : thStyle.color,
                     whiteSpace: "nowrap",
                     ...(maxW ? { maxWidth: maxW } : {}),
                   }}
@@ -1147,10 +1147,10 @@ export function EgresosPanel({
                           {subLists.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                         </select>
                       ) : (
-                        <span style={{ color: "#737373" }}>{item.section_name}</span>
+                        <span style={{ color: "#6E6E73" }}>{item.section_name}</span>
                       )}
                     </td>
-                    <td style={{ ...tdStyle, color: "#262626", wordBreak: "break-word" }}>
+                    <td style={{ ...tdStyle, color: "#1D1D1F", wordBreak: "break-word" }}>
                       {containerQuoteId && item.quote_id === containerQuoteId ? (
                         <input
                           type="text"
@@ -1177,17 +1177,17 @@ export function EgresosPanel({
                         <input type="number" value={editState.qty}
                           onChange={e => setEditState(s => ({ ...s, qty: e.target.value }))}
                           placeholder={String(qty)} title="Cantidad" style={{ ...editInputStyle, width: 38 }} />
-                        <span style={{ color: "#858585", fontSize: 11 }}>×</span>
+                        <span style={{ color: "#86868B", fontSize: 11 }}>×</span>
                         <input type="number" value={editState.days}
                           onChange={e => setEditState(s => ({ ...s, days: e.target.value }))}
                           placeholder={String(days)} title="Días" style={{ ...editInputStyle, width: 38 }} />
-                        <span style={{ color: "#858585", fontSize: 11 }}>×</span>
+                        <span style={{ color: "#86868B", fontSize: 11 }}>×</span>
                         <input type="number" value={editState.unit_price}
                           onChange={e => setEditState(s => ({ ...s, unit_price: e.target.value }))}
                           placeholder={String(price)} title="Precio unitario" style={{ ...editInputStyle, width: 70 }} />
                       </div>
                     </td>
-                    <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                    <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                       {fmt(previewMonto)}
                     </td>
                     <td style={tdStyle}>
@@ -1228,23 +1228,23 @@ export function EgresosPanel({
                   background: idx % 2 === 0 ? "transparent" : "#FFFFFF",
                   borderBottom: "1px solid rgba(0,0,0,0.06)",
                 }}>
-                  <td style={{ ...tdStyle, color: "#737373", fontSize: 12 }}>{item.section_name}</td>
-                  <td style={{ ...tdStyle, color: "#262626", maxWidth: 170, wordBreak: "break-word", whiteSpace: "normal" }}>
+                  <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 12 }}>{item.section_name}</td>
+                  <td style={{ ...tdStyle, color: "#1D1D1F", maxWidth: 170, wordBreak: "break-word", whiteSpace: "normal" }}>
                     {item.description}
                   </td>
                   <td style={{ ...tdStyle, maxWidth: 190, whiteSpace: "normal" }}>
                     {item.supplierType === "none" ? (
-                      <span style={{ color: "#858585", fontSize: 12, fontStyle: "italic" }}>Sin asignar</span>
+                      <span style={{ color: "#86868B", fontSize: 12, fontStyle: "italic" }}>Sin asignar</span>
                     ) : (
                       <ContactChip
                         label={item.supplierLabel}
                         icon={item.supplierType === "empleado" ? "" : ""}
-                        color={item.supplierType === "empleado" ? "#1F8A55" : "#131313"}
+                        color={item.supplierType === "empleado" ? "#248A3D" : "#48484A"}
                       />
                     )}
                   </td>
-                  <td style={{ ...tdStyle, textAlign: "right", color: "#6B6B6B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>{fmt(price)}</td>
-                  <td style={{ ...tdStyle, textAlign: "right", color: "#C2362B", fontWeight: 600, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(monto)}</td>
+                  <td style={{ ...tdStyle, textAlign: "right", color: "#6E6E73", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>{fmt(price)}</td>
+                  <td style={{ ...tdStyle, textAlign: "right", color: "#D70015", fontWeight: 600, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(monto)}</td>
                   <td style={tdStyle}>
                     {(() => {
                       const st = egresoStatus(item)
@@ -1259,7 +1259,7 @@ export function EgresosPanel({
                             {st.label}
                           </span>
                           {st.fecha && (
-                            <span style={{ fontSize: 10, color: "#737373", whiteSpace: "nowrap" }}>{fechaCorta(st.fecha)}</span>
+                            <span style={{ fontSize: 10, color: "#6E6E73", whiteSpace: "nowrap" }}>{fechaCorta(st.fecha)}</span>
                           )}
                         </span>
                       )
@@ -1275,7 +1275,7 @@ export function EgresosPanel({
                               ✓ Pagado{item.pago_tipo === "anticipo" ? " (Ant.)" : item.pago_tipo === "comprobacion" ? " (Comp.)" : ""}
                             </span>
                             {item.pago_fecha && (
-                              <span style={{ fontSize: 10, color: "#737373", whiteSpace: "nowrap" }}>{fechaCorta(item.pago_fecha)}</span>
+                              <span style={{ fontSize: 10, color: "#6E6E73", whiteSpace: "nowrap" }}>{fechaCorta(item.pago_fecha)}</span>
                             )}
                           </span>
                           {/* Solo pagos registrados desde la app (anticipo, comprobación o pago
@@ -1316,7 +1316,7 @@ export function EgresosPanel({
                         )}
                         <button onClick={() => startEdit(item)} style={editBtnStyle}>✎ Editar</button>
                         {directEnabled && item.pago_estado !== "pagado" && (
-                          <button onClick={() => deleteGasto(item)} style={{ ...editBtnStyle, border: "1px solid rgba(248,113,113,0.25)", color: "#C2362B", background: "rgba(248,113,113,0.08)" }} title="Borrar gasto">Borrar</button>
+                          <button onClick={() => deleteGasto(item)} style={{ ...editBtnStyle, border: "1px solid rgba(248,113,113,0.25)", color: "#D70015", background: "rgba(248,113,113,0.08)" }} title="Borrar gasto">Borrar</button>
                         )}
                       </div>}
                     </div>
@@ -1327,10 +1327,10 @@ export function EgresosPanel({
           </tbody>
           <tfoot>
             <tr style={{ borderTop: "1px solid rgba(0,0,0,0.1)" }}>
-              <td colSpan={4} style={{ ...tdStyle, color: "#737373", fontSize: 12, paddingTop: 10 }}>
+              <td colSpan={4} style={{ ...tdStyle, color: "#6E6E73", fontSize: 12, paddingTop: 10 }}>
                 {qItems.length} rubro{qItems.length !== 1 ? "s" : ""}
               </td>
-              <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", paddingTop: 10 }}>
+              <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", paddingTop: 10 }}>
                 {fmt(quoteTotal)}
               </td>
               <td colSpan={2} />
@@ -1350,11 +1350,11 @@ export function EgresosPanel({
       {/* Summary cards + Facturar todos */}
       <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 12, flex: 1 }}>
-          <SummaryCard label="Total egresos"  value={fmt(totalGlobal)}     color="#C2362B" />
-          <SummaryCard label="Ítems"          value={String(items.length)} color="#6B6B6B" />
+          <SummaryCard label="Total egresos"  value={fmt(totalGlobal)}     color="#D70015" />
+          <SummaryCard label="Ítems"          value={String(items.length)} color="#6E6E73" />
           {directEnabled
-            ? <SummaryCard label="Sub-listas"    value={String(subLists.length)} color="#6B6B6B" />
-            : <SummaryCard label="Cotizaciones"  value={String(quoteCount)}      color="#6B6B6B" />}
+            ? <SummaryCard label="Sub-listas"    value={String(subLists.length)} color="#6E6E73" />
+            : <SummaryCard label="Cotizaciones"  value={String(quoteCount)}      color="#6E6E73" />}
         </div>
         {!readOnly && <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", gap: 8, flexShrink: 0 }}>
           <button
@@ -1390,7 +1390,7 @@ export function EgresosPanel({
               cursor: "pointer",
               border: statusFilter === key ? "1px solid rgba(0,0,0,0.2)" : "1px solid rgba(0,0,0,0.13)",
               background: statusFilter === key ? "rgba(0,0,0,0.05)" : "transparent",
-              color: statusFilter === key ? "#3F3F3F" : "#6B6B6B",
+              color: statusFilter === key ? "#3A3A3C" : "#6E6E73",
             }}
           >
             {label}
@@ -1411,16 +1411,16 @@ export function EgresosPanel({
                 {!readOnly && (
                   <>
                     <button onClick={() => openRenameSubList(active.id, active.name)} title="Renombrar sub-lista"
-                      style={{ background: "none", border: "none", color: "#737373", cursor: "pointer", fontSize: 13, padding: "0 2px" }}>✎</button>
+                      style={{ background: "none", border: "none", color: "#6E6E73", cursor: "pointer", fontSize: 13, padding: "0 2px" }}>✎</button>
                     <button onClick={() => deleteSubList(active.id, active.name)} title="Eliminar sub-lista"
-                      style={{ background: "none", border: "none", color: "#C2362B", cursor: "pointer", fontSize: 13, padding: "0 2px", display: "inline-flex" }} aria-label="Borrar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+                      style={{ background: "none", border: "none", color: "#D70015", cursor: "pointer", fontSize: 13, padding: "0 2px", display: "inline-flex" }} aria-label="Borrar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
                   </>
                 )}
               </span>
               <span style={quoteTotalStyle}>{fmt(sTotal)}</span>
             </div>
             {sItems.length > 0 ? renderEgresoTable(sItems) : (
-              <div style={{ padding: 16, textAlign: "center", color: "#858585", fontSize: 12, border: "1px solid rgba(0,0,0,0.08)", borderTop: "none", borderRadius: "0 0 10px 10px" }}>
+              <div style={{ padding: 16, textAlign: "center", color: "#86868B", fontSize: 12, border: "1px solid rgba(0,0,0,0.08)", borderTop: "none", borderRadius: "0 0 10px 10px" }}>
                 Sin gastos en esta sub-lista todavía.
               </div>
             )}
@@ -1449,11 +1449,11 @@ export function EgresosPanel({
       {payModal && (
         <div style={payOverlayStyle}>
           <div style={payPanelStyle} onClick={(e) => e.stopPropagation()}>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: payModal.tipo === "anticipo" ? "#1F8A55" : "#A86B00" }}>
+            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: payModal.tipo === "anticipo" ? "#248A3D" : "#B25000" }}>
               {payModal.tipo === "anticipo" ? "Pagar anticipo" : "Pagar comprobación"}
             </p>
-            <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#141414" }}>{payModal.item.description}</p>
-            <p style={{ margin: "2px 0 16px", fontSize: 12, color: "#6B6B6B" }}>{payModal.item.supplierLabel}</p>
+            <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#1D1D1F" }}>{payModal.item.description}</p>
+            <p style={{ margin: "2px 0 16px", fontSize: 12, color: "#6E6E73" }}>{payModal.item.supplierLabel}</p>
 
             <label style={payLabelStyle}>
               {payModal.tipo === "comprobacion" ? "Monto real comprobado" : "Monto del pago"}
@@ -1465,14 +1465,14 @@ export function EgresosPanel({
               const reembolso = real - original
               return (
                 <>
-                  <p style={{ margin: "6px 0 0", fontSize: 11, color: "#737373" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6E6E73" }}>
                     Monto registrado originalmente: {fmt(original)}
                   </p>
                   {reembolso > 0 && (
                     <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "rgba(96,165,250,0.10)", border: "1px solid rgba(96,165,250,0.3)" }}>
-                      <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#1D5FA8",}}>Monto a reembolsar</p>
-                      <p style={{ margin: "3px 0 0", fontSize: 16, fontWeight: 700, color: "#1D5FA8", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(reembolso)}</p>
-                      <p style={{ margin: "4px 0 0", fontSize: 11, color: "#737373" }}>
+                      <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#0066CC",}}>Monto a reembolsar</p>
+                      <p style={{ margin: "3px 0 0", fontSize: 16, fontWeight: 700, color: "#0066CC", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(reembolso)}</p>
+                      <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>
                         El pago original de {fmt(original)} queda registrado. Se generará una línea de reembolso por la diferencia con {payModal.item.supplierLabel}.
                       </p>
                     </div>
@@ -1489,7 +1489,7 @@ export function EgresosPanel({
               onChange={(e) => setPayFecha(e.target.value)}
               style={payInputStyle}
             />
-            <p style={{ margin: "4px 0 0", fontSize: 11, color: "#737373" }}>
+            <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>
               El día real del pago (puede ser antes de hoy), no la fecha en que lo registras.
             </p>
 
@@ -1514,7 +1514,7 @@ export function EgresosPanel({
                 </label>
                 <input type="file" accept=".pdf,application/pdf" onChange={(e) => setPayPdf(e.target.files?.[0] || null)} style={payFileStyle} />
                 {!facturaRequerida(payForma) && (
-                  <p style={{ margin: "6px 0 0", fontSize: 11, color: "#737373" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6E6E73" }}>
                     {payForma
                       ? `Pagado por ${payForma}: la factura no es obligatoria, pero puedes adjuntarla.`
                       : "Solo es obligatoria si el pago sale de Retro Studio o Retro Films."}
@@ -1533,11 +1533,11 @@ export function EgresosPanel({
               style={payFileStyle}
             />
             {!comprobanteRequerido(payForma) && (
-              <p style={{ margin: "6px 0 0", fontSize: 11, color: "#737373" }}>
+              <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6E6E73" }}>
                 Pagado en efectivo: el comprobante no es obligatorio, pero puedes adjuntarlo si lo tienes.
               </p>
             )}
-            <p style={{ margin: "4px 0 0", fontSize: 11, color: "#737373" }}>
+            <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6E6E73" }}>
               PDF o JPG. Queda guardado y vinculado a esta transacción.
             </p>
 
@@ -1562,7 +1562,7 @@ export function EgresosPanel({
 function SummaryCard({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div style={{ padding: "14px 18px", borderRadius: 12, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.08)", boxShadow: `0 0 0 1px ${color}22` }}>
-      <p style={{ margin: 0, color: "#737373", fontSize: 11, fontWeight: 600,}}>{label}</p>
+      <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontWeight: 600,}}>{label}</p>
       <p style={{ margin: "6px 0 0", color, fontSize: 20, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{value}</p>
     </div>
   )
@@ -1575,59 +1575,59 @@ const quoteHeaderStyle: React.CSSProperties = {
   padding: "10px 14px", borderRadius: "10px 10px 0 0",
   background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.09)", borderBottom: "none",
 }
-const quoteLabelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#262626" }
+const quoteLabelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#1D1D1F" }
 
 // Pestañas de sub-listas
 const subTabStyle: React.CSSProperties = {
   padding: "7px 14px", borderRadius: 999, cursor: "pointer",
   border: "1px solid rgba(0,0,0,0.14)", background: "#FFFFFF",
-  color: "#6B6B6B", fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap",
+  color: "#6E6E73", fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap",
   maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis",
 }
 const subTabActiveStyle: React.CSSProperties = {
   ...subTabStyle,
-  border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3F3F3F", cursor: "default",
+  border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)", color: "#3A3A3C", cursor: "default",
 }
 const subTabAddStyle: React.CSSProperties = {
   ...subTabStyle,
-  border: "1px dashed rgba(52,211,153,0.40)", background: "rgba(52,211,153,0.06)", color: "#1F8A55",
+  border: "1px dashed rgba(52,211,153,0.40)", background: "rgba(52,211,153,0.06)", color: "#248A3D",
 }
-const quoteTotalStyle: React.CSSProperties = { fontSize: 14, fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }
+const quoteTotalStyle: React.CSSProperties = { fontSize: 14, fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }
 const tableWrapStyle: React.CSSProperties  = { overflowX: "auto", borderRadius: "0 0 10px 10px", border: "1px solid rgba(0,0,0,0.08)" }
-const tableStyle: React.CSSProperties      = { width: "100%", borderCollapse: "collapse", fontSize: 13, color: "#3F3F3F" }
+const tableStyle: React.CSSProperties      = { width: "100%", borderCollapse: "collapse", fontSize: 13, color: "#3A3A3C" }
 
 const thStyle: React.CSSProperties = {
   padding: "9px 12px", textAlign: "left", fontSize: 11, fontWeight: 700,
-  color: "#858585",
+  color: "#86868B",
   borderBottom: "1px solid rgba(0,0,0,0.09)", background: "#FFFFFF",
 }
-const tdStyle: React.CSSProperties = { padding: "9px 12px", fontSize: 13, color: "#3F3F3F", verticalAlign: "middle" }
+const tdStyle: React.CSSProperties = { padding: "9px 12px", fontSize: 13, color: "#3A3A3C", verticalAlign: "middle" }
 
 const editInputStyle: React.CSSProperties = {
   width: "100%", maxWidth: 90, boxSizing: "border-box", padding: "4px 6px", borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)",
-  color: "#141414", fontSize: 12, outline: "none", textAlign: "right",
+  color: "#1D1D1F", fontSize: 12, outline: "none", textAlign: "right",
 }
 const saveBtnStyle: React.CSSProperties = {
-  padding: "4px 10px", borderRadius: 6, border: "none",
-  background: "rgba(52,211,153,0.18)", color: "#1F8A55",
+  padding: "4px 10px", borderRadius: 999, border: "none",
+  background: "rgba(52,211,153,0.18)", color: "#248A3D",
   cursor: "pointer", fontSize: 13, fontWeight: 700, marginRight: 4,
 }
 const cancelBtnStyle: React.CSSProperties = {
-  padding: "4px 8px", borderRadius: 6,
+  padding: "4px 8px", borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.13)", background: "transparent",
-  color: "#737373", cursor: "pointer", fontSize: 12,
+  color: "#6E6E73", cursor: "pointer", fontSize: 12,
 }
 const editBtnStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", textAlign: "center",
-  padding: "4px 10px", borderRadius: 6,
-  border: "1px solid rgba(0,0,0,0.13)", background: "#FFFFFF",
-  color: "#6B6B6B", cursor: "pointer", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
+  padding: "4px 10px", borderRadius: 999,
+  border: "1px solid transparent", background: "rgba(118,118,128,0.1)",
+  color: "#6E6E73", cursor: "pointer", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
 }
 
 const editPagoBtnStyle: React.CSSProperties = {
   ...editBtnStyle,
-  border: "1px solid rgba(52,211,153,0.22)", background: "rgba(52,211,153,0.06)", color: "#1F7A4D",
+  border: "1px solid rgba(52,211,153,0.22)", background: "rgba(52,211,153,0.06)", color: "#248A3D",
 }
 // Renglón de archivo en el modal de corrección de pago
 const epArchivoRowStyle: React.CSSProperties = {
@@ -1639,7 +1639,7 @@ const epArchivoNombreStyle: React.CSSProperties = {
   flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none",
 }
 const epLinkBtnStyle: React.CSSProperties = {
-  background: "none", border: "none", color: "#6B6B6B", cursor: "pointer",
+  background: "none", border: "none", color: "#6E6E73", cursor: "pointer",
   fontSize: 11, fontWeight: 600, padding: 0, flexShrink: 0,
 }
 
@@ -1651,7 +1651,7 @@ const actionStackStyle: React.CSSProperties = {
 const addInputStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.17)", background: "#FFFFFF",
-  color: "#1A1A1A", fontSize: 14, outline: "none",
+  color: "#1D1D1F", fontSize: 14, outline: "none",
 }
 const actionGridStyle: React.CSSProperties = {
   display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, alignItems: "start",
@@ -1665,33 +1665,33 @@ const sentBadgeStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", textAlign: "center",
   padding: "4px 10px", borderRadius: 6,
   border: "1px solid rgba(52,211,153,0.24)", background: "rgba(52,211,153,0.10)",
-  color: "#1F8A55", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
+  color: "#248A3D", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
   cursor: "default",
 }
 
 const payBtnBase: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", textAlign: "center",
-  padding: "4px 10px", borderRadius: 6, cursor: "pointer",
+  padding: "4px 10px", borderRadius: 999, cursor: "pointer",
   fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
 }
 const payAnticipoBtnStyle: React.CSSProperties = {
   ...payBtnBase,
-  border: "1px solid rgba(52,211,153,0.3)", background: "rgba(52,211,153,0.12)", color: "#1F8A55",
+  border: "1px solid rgba(52,211,153,0.3)", background: "rgba(52,211,153,0.12)", color: "#248A3D",
 }
 const payCompBtnStyle: React.CSSProperties = {
   ...payBtnBase,
-  border: "1px solid rgba(251,191,36,0.3)", background: "rgba(251,191,36,0.12)", color: "#A86B00",
+  border: "1px solid rgba(251,191,36,0.3)", background: "rgba(251,191,36,0.12)", color: "#B25000",
 }
 const pendienteBadgeStyle: React.CSSProperties = {
   ...payBtnBase,
   cursor: "default",
-  border: "1px solid rgba(248,113,113,0.35)", background: "rgba(248,113,113,0.12)", color: "#B42318",
+  border: "1px solid rgba(248,113,113,0.35)", background: "rgba(248,113,113,0.12)", color: "#D70015",
 }
 const paidBadgeStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", textAlign: "center",
   padding: "4px 10px", borderRadius: 6,
   border: "1px solid rgba(52,211,153,0.35)", background: "rgba(52,211,153,0.16)",
-  color: "#1F8A55", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", cursor: "default",
+  color: "#248A3D", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", cursor: "default",
 }
 
 const payOverlayStyle: React.CSSProperties = {
@@ -1705,25 +1705,25 @@ const payPanelStyle: React.CSSProperties = {
   padding: "22px 22px 18px", boxShadow: "0 24px 64px rgba(0,0,0,0.13)",
 }
 const payLabelStyle: React.CSSProperties = {
-  display: "block", fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 6,
+  display: "block", fontSize: 11, fontWeight: 600, color: "#6E6E73", marginBottom: 6,
 }
 const payInputStyle: React.CSSProperties = {
   width: "100%", padding: "10px 12px", background: "#FFFFFF",
-  border: "1px solid rgba(0,0,0,0.15)", borderRadius: 10, color: "#262626",
+  border: "1px solid rgba(0,0,0,0.15)", borderRadius: 10, color: "#1D1D1F",
   fontSize: 14, boxSizing: "border-box", outline: "none",
 }
 const payFileStyle: React.CSSProperties = {
   width: "100%", padding: "8px 10px", background: "#FFFFFF",
-  border: "1px dashed rgba(0,0,0,0.2)", borderRadius: 10, color: "#6B6B6B",
+  border: "1px dashed rgba(0,0,0,0.2)", borderRadius: 10, color: "#6E6E73",
   fontSize: 12, boxSizing: "border-box",
 }
 const payCancelStyle: React.CSSProperties = {
   padding: "9px 16px", borderRadius: 10, border: "1px solid rgba(0,0,0,0.15)",
-  background: "transparent", color: "#6B6B6B", fontSize: 13, fontWeight: 600, cursor: "pointer",
+  background: "transparent", color: "#6E6E73", fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 const payConfirmStyle: React.CSSProperties = {
   padding: "9px 16px", borderRadius: 10, border: "1px solid rgba(52,211,153,0.4)",
-  background: "rgba(52,211,153,0.16)", color: "#1F8A55", fontSize: 13, fontWeight: 700, cursor: "pointer",
+  background: "rgba(52,211,153,0.16)", color: "#248A3D", fontSize: 13, fontWeight: 700, cursor: "pointer",
 }
 
 // ─── SupplierCombobox ─────────────────────────────────────────────────────────
@@ -1795,18 +1795,18 @@ function SupplierCombobox({
           style={{
             width: "100%", padding: "4px 24px 4px 8px", borderRadius: 6,
             border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)",
-            color: open ? "#141414" : (value ? "#262626" : "#8F8F8F"),
+            color: open ? "#1D1D1F" : (value ? "#1D1D1F" : "#86868B"),
             fontSize: 12, outline: "none", boxSizing: "border-box" as const,
           }}
         />
         {value && !open && (
           <button type="button"
             onMouseDown={e => { e.preventDefault(); onChange(""); setQuery("") }}
-            style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#858585", cursor: "pointer", fontSize: 11, padding: "0 2px", lineHeight: 1 }}
+            style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#86868B", cursor: "pointer", fontSize: 11, padding: "0 2px", lineHeight: 1 }}
           >✕</button>
         )}
         {!value && !open && (
-          <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: "#858585", fontSize: 10, pointerEvents: "none" as const }}>▾</span>
+          <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: "#86868B", fontSize: 10, pointerEvents: "none" as const }}>▾</span>
         )}
       </div>
 
@@ -1818,18 +1818,18 @@ function SupplierCombobox({
           maxHeight: 260, overflowY: "auto" as const, padding: "4px 0",
         }}>
           {!hasResults && q && (
-            <div style={{ padding: 12, color: "#858585", fontSize: 12, textAlign: "center" as const }}>Sin resultados para "{query}"</div>
+            <div style={{ padding: 12, color: "#86868B", fontSize: 12, textAlign: "center" as const }}>Sin resultados para "{query}"</div>
           )}
           {filteredEmps.length > 0 && (
             <>
-              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#858585",}}>Empleados RETRO</div>
+              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#86868B",}}>Empleados RETRO</div>
               {filteredEmps.map(e => {
                 return (
                   <div key={e.id}
                     onMouseDown={() => { onChange(`emp:${e.id}`); setOpen(false); setQuery("") }}
                     style={{ padding: "7px 12px", cursor: "pointer" }}>
-                    <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{empNick(e)}</div>
-                    <div style={{ color: "#737373", fontSize: 11 }}>{e.puesto}</div>
+                    <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{empNick(e)}</div>
+                    <div style={{ color: "#6E6E73", fontSize: 11 }}>{e.puesto}</div>
                   </div>
                 )
               })}
@@ -1837,7 +1837,7 @@ function SupplierCombobox({
           )}
           {filteredProvs.length > 0 && (
             <>
-              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#858585", borderTop: "1px solid rgba(0,0,0,0.07)", marginTop: 2 }}>Proveedores</div>
+              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#86868B", borderTop: "1px solid rgba(0,0,0,0.07)", marginTop: 2 }}>Proveedores</div>
               {filteredProvs.map(p => {
                 const lbl = p.empresa ? `${p.empresa} — ${p.nombre} ${p.apellido}` : `${p.nombre} ${p.apellido}`
                 const sub = p.empresa ? `${p.nombre} ${p.apellido} · ${p.actividad}` : p.actividad
@@ -1845,8 +1845,8 @@ function SupplierCombobox({
                   <div key={p.id}
                     onMouseDown={() => { onChange(`prov:${p.id}`); setOpen(false); setQuery("") }}
                     style={{ padding: "7px 12px", cursor: "pointer" }}>
-                    <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
-                    <div style={{ color: "#737373", fontSize: 11 }}>{sub}</div>
+                    <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
+                    <div style={{ color: "#6E6E73", fontSize: 11 }}>{sub}</div>
                   </div>
                 )
               })}
@@ -1880,7 +1880,7 @@ export function EgresosPorCodigo(props: Omit<EgresosPanelProps, "quoteIds" | "so
   }, [projectId, projectCode, projectName, empresa, projectResponsable])
 
   if (grupos === null) {
-    return <p style={{ color: "#737373", fontSize: 13, padding: "24px 0", textAlign: "center" }}>Cargando…</p>
+    return <p style={{ color: "#6E6E73", fontSize: 13, padding: "24px 0", textAlign: "center" }}>Cargando…</p>
   }
 
   // Un solo código (lo normal): el panel de siempre, sin pestañas.
@@ -1900,7 +1900,7 @@ export function EgresosPorCodigo(props: Omit<EgresosPanelProps, "quoteIds" | "so
                 padding: "8px 14px", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 600,
                 border: on ? "1px solid rgba(0,0,0,0.2)" : "1px solid rgba(0,0,0,0.13)",
                 background: on ? "rgba(0,0,0,0.05)" : "#FFFFFF",
-                color: on ? "#262626" : "#6B6B6B",
+                color: on ? "#1D1D1F" : "#6E6E73",
               }}
             >
               <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{gr.codigo || "Sin código"}</span>

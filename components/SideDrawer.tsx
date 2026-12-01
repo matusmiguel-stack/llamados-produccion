@@ -3,14 +3,14 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
-// Panel lateral que se desliza desde la derecha para ver el detalle de un
-// evento sin perder el calendario de vista. Se cierra con Esc o picando fuera.
-// En teléfono ocupa todo el ancho.
+// Panel de detalle que flota a la derecha (como el inspector de las apps de
+// Mac) sin perder el calendario de vista. Se cierra con Esc o picando fuera.
+// En teléfono es una hoja que sube desde abajo. Estilos: .drawer-* en globals.css.
 
 export function SideDrawer({
   onClose,
   label,
-  width = 560,
+  width = 440,
   children,
 }: {
   onClose: () => void
@@ -30,13 +30,13 @@ export function SideDrawer({
   // panel se declare dentro de un contenedor con su propia capa.
   if (typeof document === "undefined") return null
   return createPortal(
-    <div className="drawer-overlay" style={overlayStyle} onClick={onClose}>
+    <div className="drawer-overlay" onClick={onClose}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={label}
         className="drawer-panel"
-        style={{ ...panelStyle, width: `min(${width}px, 100vw)` }}
+        style={{ width: `min(${width}px, 100vw)` }}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -46,34 +46,13 @@ export function SideDrawer({
   )
 }
 
-const overlayStyle: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 999999,
-  background: "rgba(20,20,20,0.32)",
-}
-
-const panelStyle: CSSProperties = {
-  position: "fixed",
-  top: 0,
-  right: 0,
-  bottom: 0,
-  display: "flex",
-  flexDirection: "column",
-  background: "#FFFFFF",
-  color: "#141414",
-  boxShadow: "-18px 0 50px rgba(0,0,0,0.14)",
-  overflow: "hidden",
-}
-
 // ── Piezas comunes del panel ────────────────────────────────────────────────
 
 export const drawerBarStyle: CSSProperties = {
   display: "flex",
   alignItems: "center",
-  gap: 8,
-  padding: "14px 20px",
-  borderBottom: "1px solid #EDEDED",
+  gap: 6,
+  padding: "12px 14px",
   flexShrink: 0,
 }
 
@@ -81,51 +60,58 @@ export const drawerBodyStyle: CSSProperties = {
   flex: 1,
   minHeight: 0,
   overflowY: "auto",
-  padding: "24px 32px 32px",
+  padding: "6px 24px 24px",
 }
 
-export const drawerIconButtonStyle: CSSProperties = {
-  width: 34,
-  height: 34,
-  flexShrink: 0,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  borderRadius: 7,
-  border: "none",
-  background: "transparent",
-  color: "#595959",
-  cursor: "pointer",
+export const drawerTitleStyle: CSSProperties = {
+  margin: "2px 0 0",
+  fontSize: 22,
+  fontWeight: 700,
+  letterSpacing: "-0.02em",
+  lineHeight: 1.15,
 }
 
-export const drawerQuietButtonStyle: CSSProperties = {
-  height: 34,
-  padding: "0 12px",
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 7,
-  borderRadius: 7,
-  border: "1px solid #E2E2E2",
-  background: "#FFFFFF",
-  color: "#141414",
-  fontSize: 13.5,
-  fontWeight: 500,
-  whiteSpace: "nowrap",
-  cursor: "pointer",
+export const drawerDateStyle: CSSProperties = {
+  margin: "5px 0 0",
+  color: "#6E6E73",
 }
 
-export const drawerInkButtonStyle: CSSProperties = {
-  ...drawerQuietButtonStyle,
-  border: "1px solid #131313",
-  background: "#131313",
-  color: "#FFFFFF",
-  fontWeight: 600,
+export function DrawerSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section style={{ marginTop: 22 }}>
+      <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 6 }}>
+        {title}
+        {hint && <span style={{ color: "#A1A1A6", fontWeight: 400 }}>{hint}</span>}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+export function DrawerEmpty({ children }: { children: ReactNode }) {
+  return <p style={{ margin: 0, color: "#86868B" }}>{children}</p>
 }
 
 export function CloseIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M7 7l10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
+  )
+}
+
+// Mapa de la locación. Es el mapa incrustado de Google (no necesita llave); no
+// recibe clics: para moverlo está "Abrir en Maps".
+export function LocationMap({ query }: { query: string }) {
+  return (
+    <div style={{ height: 124, overflow: "hidden", background: "#EFEDE6" }}>
+      <iframe
+        title="Mapa de la locación"
+        src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&hl=es&iwloc=&output=embed`}
+        loading="lazy"
+        tabIndex={-1}
+        style={{ display: "block", width: "100%", height: 124, border: 0, pointerEvents: "none" }}
+      />
+    </div>
   )
 }

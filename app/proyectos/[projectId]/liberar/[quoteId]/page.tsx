@@ -748,10 +748,10 @@ export default function LiberarPage() {
         <main
           style={{
             ...mainStyle,
-            padding: isMobile ? "76px 14px 24px" : "28px 32px",
+            padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px",
           }}
         >
-          <p style={{ color: "#737373", fontSize: 14 }}>Cargando...</p>
+          <p style={{ color: "#6E6E73", fontSize: 14 }}>Cargando...</p>
         </main>
       </div>
     )
@@ -781,7 +781,7 @@ export default function LiberarPage() {
       <main
         style={{
           ...mainStyle,
-          padding: isMobile ? "76px 14px 64px" : "28px 32px 80px",
+          padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 64px" : "30px 24px 80px",
         }}
       >
         <div style={pageContainerStyle}>
@@ -822,10 +822,10 @@ export default function LiberarPage() {
           {borradorPendiente && (
             <div style={borradorBannerStyle}>
               <div style={{ flex: 1, minWidth: 240 }}>
-                <p style={{ margin: 0, color: "#A86B00", fontWeight: 700, fontSize: 13 }}>
+                <p style={{ margin: 0, color: "#B25000", fontWeight: 700, fontSize: 13 }}>
                   Hay un borrador sin guardar de esta liberación
                 </p>
-                <p style={{ margin: "4px 0 0", color: "#3F3F3F", fontSize: 12, lineHeight: 1.5 }}>
+                <p style={{ margin: "4px 0 0", color: "#3A3A3C", fontSize: 12, lineHeight: 1.5 }}>
                   Se guardó en este navegador{fechaBorrador(borradorPendiente.savedAt) ? ` el ${fechaBorrador(borradorPendiente.savedAt)}` : ""}.
                   Lo que ves ahora es lo que está en la base de datos; al recuperarlo se reemplaza con lo del borrador
                   y después hay que oprimir “Guardar” para que quede registrado.
@@ -840,13 +840,13 @@ export default function LiberarPage() {
 
           {/* Legend */}
           <div style={legendStyle}>
-            <span style={legendItemStyle("#131313", "rgba(0,0,0,0.05)")}>
+            <span style={legendItemStyle("#48484A", "rgba(0,0,0,0.05)")}>
               ■ Liberado
             </span>
-            <span style={legendItemStyle("#1F8A55", "rgba(52,211,153,0.10)")}>
+            <span style={legendItemStyle("#248A3D", "rgba(52,211,153,0.10)")}>
               ■ Real
             </span>
-            <p style={{ margin: 0, color: "#858585", fontSize: 11 }}>
+            <p style={{ margin: 0, color: "#86868B", fontSize: 11 }}>
               Deja vacío un campo Real para usar el valor liberado
             </p>
           </div>
@@ -858,7 +858,7 @@ export default function LiberarPage() {
               style={{
                 alignSelf: "flex-start", padding: "7px 12px", borderRadius: 8, cursor: "pointer",
                 border: "1px solid rgba(0,0,0,0.13)", background: "#FFFFFF",
-                color: "#6B6B6B", fontSize: 12, fontWeight: 500,
+                color: "#6E6E73", fontSize: 12, fontWeight: 500,
               }}
             >
               {showEmptyRubros ? "Ocultar rubros vacíos" : "Mostrar rubros vacíos (para agregar gastos no contemplados)"}
@@ -903,17 +903,17 @@ export default function LiberarPage() {
                       flexWrap: "wrap",
                     }}
                   >
-                    <span style={{ color: "#131313", fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 600 }}>
                       Lib: {fmt(secLib)}
                     </span>
                     <span
                       style={{
                         color:
                           secDiff > 0
-                            ? "#C2362B"
+                            ? "#D70015"
                             : secDiff < 0
-                              ? "#1F8A55"
-                              : "#6B6B6B",
+                              ? "#248A3D"
+                              : "#6E6E73",
                         fontSize: 12,
                         fontWeight: 600,
                       }}
@@ -942,7 +942,7 @@ export default function LiberarPage() {
                     <span
                       style={{
                         gridColumn: "2 / 6",
-                        color: "#131313",
+                        color: "#1D1D1F",
                         fontSize: 10,
                         fontWeight: 700,
                         borderBottom: "2px solid rgba(0,0,0,0.2)",
@@ -954,7 +954,7 @@ export default function LiberarPage() {
                     <span
                       style={{
                         gridColumn: "6 / 10",
-                        color: "#1F8A55",
+                        color: "#248A3D",
                         fontSize: 10,
                         fontWeight: 700,
                         borderBottom: "2px solid rgba(52,211,153,0.3)",
@@ -975,7 +975,7 @@ export default function LiberarPage() {
                       gridTemplateColumns: GRID,
                       gap: 6,
                       padding: "0 4px 6px",
-                      color: "#858585",
+                      color: "#86868B",
                       fontSize: 10,
                       fontWeight: 600,
                     }}
@@ -1065,7 +1065,7 @@ export default function LiberarPage() {
                             onClick={() => removeExtraExpense(item.id, sec.id)}
                             title="Eliminar gasto"
                             style={{
-                              background: "none", border: "none", color: "#C2362B",
+                              background: "none", border: "none", color: "#D70015",
                               cursor: "pointer", fontSize: 16, padding: "4px 8px", justifySelf: "end",
                             }}
                           >✕</button>
@@ -1079,7 +1079,7 @@ export default function LiberarPage() {
                           <p
                             style={{
                               margin: "0 0 10px",
-                              color: "#141414",
+                              color: "#1D1D1F",
                               fontSize: 13,
                               fontWeight: 600,
                               display: "flex",
@@ -1119,7 +1119,7 @@ export default function LiberarPage() {
                                 background: "rgba(0,0,0,0.05)",
                               }}
                             >
-                              <p style={{ ...mobileGroupTitle, color: "#131313" }}>
+                              <p style={{ ...mobileGroupTitle, color: "#1D1D1F" }}>
                                 Liberado
                               </p>
                               <p style={mobileDetailStyle}>
@@ -1129,7 +1129,7 @@ export default function LiberarPage() {
                               <p
                                 style={{
                                   margin: "4px 0 0",
-                                  color: "#131313",
+                                  color: "#1D1D1F",
                                   fontSize: 14,
                                   fontWeight: 700,
                                 }}
@@ -1146,7 +1146,7 @@ export default function LiberarPage() {
                                 background: "rgba(52,211,153,0.04)",
                               }}
                             >
-                              <p style={{ ...mobileGroupTitle, color: "#1F8A55" }}>
+                              <p style={{ ...mobileGroupTitle, color: "#248A3D" }}>
                                 Real
                               </p>
                               <div
@@ -1203,10 +1203,10 @@ export default function LiberarPage() {
                                   fontWeight: 700,
                                   color:
                                     itemDiff > 0
-                                      ? "#C2362B"
+                                      ? "#D70015"
                                       : itemDiff < 0
-                                        ? "#1F8A55"
-                                        : "#6B6B6B",
+                                        ? "#248A3D"
+                                        : "#6E6E73",
                                 }}
                               >
                                 {fmt(realTot)}
@@ -1248,7 +1248,7 @@ export default function LiberarPage() {
                         {/* Description */}
                         <span
                           style={{
-                            color: "#262626",
+                            color: "#1D1D1F",
                             fontSize: 13,
                             display: "flex",
                             flexDirection: "column",
@@ -1283,7 +1283,7 @@ export default function LiberarPage() {
                         <span
                           style={{
                             ...libCellStyle,
-                            color: "#131313",
+                            color: "#1D1D1F",
                             fontWeight: 600,
                           }}
                         >
@@ -1323,10 +1323,10 @@ export default function LiberarPage() {
                             ...libCellStyle,
                             color:
                               itemDiff > 0
-                                ? "#C2362B"
+                                ? "#D70015"
                                 : itemDiff < 0
-                                  ? "#1F8A55"
-                                  : "#6B6B6B",
+                                  ? "#248A3D"
+                                  : "#6E6E73",
                             fontWeight: 600,
                           }}
                         >
@@ -1372,7 +1372,7 @@ export default function LiberarPage() {
             >
               {/* Proyectado */}
               <div style={comparisonColStyle("rgba(0,0,0,0.05)", "rgba(0,0,0,0.05)")}>
-                <p style={{ ...comparisonColTitleStyle, color: "#131313" }}>
+                <p style={{ ...comparisonColTitleStyle, color: "#1D1D1F" }}>
                   Proyectado — Liberado
                 </p>
                 <div style={comparisonRowStyle}>
@@ -1397,13 +1397,13 @@ export default function LiberarPage() {
                     marginTop: 4,
                   }}
                 >
-                  <span style={{ ...comparisonLabelStyle, color: "#262626", fontWeight: 600 }}>
+                  <span style={{ ...comparisonLabelStyle, color: "#1D1D1F", fontWeight: 600 }}>
                     Utilidad
                   </span>
                   <span
                     style={{
                       ...comparisonValueStyle,
-                      color: "#131313",
+                      color: "#1D1D1F",
                       fontSize: 18,
                       fontWeight: 700,
                     }}
@@ -1413,7 +1413,7 @@ export default function LiberarPage() {
                 </div>
                 <div style={comparisonRowStyle}>
                   <span style={comparisonLabelStyle}>% sobre venta</span>
-                  <span style={{ ...comparisonValueStyle, color: "#131313", fontWeight: 600 }}>
+                  <span style={{ ...comparisonValueStyle, color: "#1D1D1F", fontWeight: 600 }}>
                     {totals.libPct.toFixed(1)}%
                   </span>
                 </div>
@@ -1439,10 +1439,10 @@ export default function LiberarPage() {
                     ...comparisonColTitleStyle,
                     color:
                       totals.realUtilidad >= totals.libUtilidad
-                        ? "#1F8A55"
+                        ? "#248A3D"
                         : totals.realUtilidad > 0
-                          ? "#A86B00"
-                          : "#C2362B",
+                          ? "#B25000"
+                          : "#D70015",
                   }}
                 >
                   Real — Gasto actual
@@ -1454,10 +1454,10 @@ export default function LiberarPage() {
                       ...comparisonValueStyle,
                       color:
                         totals.realGasto > totals.libGasto
-                          ? "#C2362B"
+                          ? "#D70015"
                           : totals.realGasto < totals.libGasto
-                            ? "#1F8A55"
-                            : "#6B6B6B",
+                            ? "#248A3D"
+                            : "#6E6E73",
                     }}
                   >
                     {fmt(totals.realGasto - totals.extraAmt)}
@@ -1467,7 +1467,7 @@ export default function LiberarPage() {
                 <div style={{ ...comparisonRowStyle, alignItems: "center", gap: 8 }}>
                   <span style={{ ...comparisonLabelStyle, flex: 1 }}>Gastos adicionales</span>
                   <div style={{ position: "relative" }}>
-                    <span style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "#737373", fontSize: 11, pointerEvents: "none" }}>$</span>
+                    <span style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "#6E6E73", fontSize: 11, pointerEvents: "none" }}>$</span>
                     <input
                       type="number"
                       min="0"
@@ -1479,7 +1479,7 @@ export default function LiberarPage() {
                         background: "rgba(248,113,113,0.08)",
                         border: "1px solid rgba(248,113,113,0.25)",
                         borderRadius: 6,
-                        color: "#B42318",
+                        color: "#D70015",
                         fontSize: 12,
                         fontWeight: 600,
                         padding: "4px 8px 4px 20px",
@@ -1492,8 +1492,8 @@ export default function LiberarPage() {
                 </div>
                 {totals.extraAmt > 0 && (
                   <div style={comparisonRowStyle}>
-                    <span style={{ ...comparisonLabelStyle, color: "#C2362B" }}>Gasto real total</span>
-                    <span style={{ ...comparisonValueStyle, color: "#C2362B" }}>{fmt(totals.realGasto)}</span>
+                    <span style={{ ...comparisonLabelStyle, color: "#D70015" }}>Gasto real total</span>
+                    <span style={{ ...comparisonValueStyle, color: "#D70015" }}>{fmt(totals.realGasto)}</span>
                   </div>
                 )}
                 <div style={comparisonRowStyle}>
@@ -1508,7 +1508,7 @@ export default function LiberarPage() {
                     marginTop: 4,
                   }}
                 >
-                  <span style={{ ...comparisonLabelStyle, color: "#262626", fontWeight: 600 }}>
+                  <span style={{ ...comparisonLabelStyle, color: "#1D1D1F", fontWeight: 600 }}>
                     Utilidad real
                   </span>
                   <span
@@ -1518,10 +1518,10 @@ export default function LiberarPage() {
                       fontWeight: 700,
                       color:
                         totals.realUtilidad >= totals.libUtilidad
-                          ? "#1F8A55"
+                          ? "#248A3D"
                           : totals.realUtilidad > 0
-                            ? "#A86B00"
-                            : "#C2362B",
+                            ? "#B25000"
+                            : "#D70015",
                     }}
                   >
                     {fmt(totals.realUtilidad)}
@@ -1535,10 +1535,10 @@ export default function LiberarPage() {
                       fontWeight: 600,
                       color:
                         totals.realPct >= totals.libPct
-                          ? "#1F8A55"
+                          ? "#248A3D"
                           : totals.realPct > 0
-                            ? "#A86B00"
-                            : "#C2362B",
+                            ? "#B25000"
+                            : "#D70015",
                     }}
                   >
                     {totals.realPct.toFixed(1)}%
@@ -1588,10 +1588,10 @@ export default function LiberarPage() {
             {/* Header */}
             <div style={addProvHeaderStyle}>
               <div>
-                <p style={{ margin: 0, color: "#131313", fontSize: 10, fontWeight: 700 }}>
+                <p style={{ margin: 0, color: "#1D1D1F", fontSize: 10, fontWeight: 700 }}>
                   Proveedores
                 </p>
-                <h2 style={{ margin: "4px 0 0", color: "#141414", fontSize: 18, fontWeight: 700, letterSpacing: -0.3 }}>
+                <h2 style={{ margin: "4px 0 0", color: "#1D1D1F", fontSize: 18, fontWeight: 700, letterSpacing: -0.3 }}>
                   Nuevo proveedor
                 </h2>
               </div>
@@ -1791,7 +1791,7 @@ function SupplierCombobox({
           style={{
             ...comboboxInputStyle,
             paddingRight: value ? 28 : 12,
-            color: open ? "#141414" : (value ? "#262626" : "#8F8F8F"),
+            color: open ? "#1D1D1F" : (value ? "#1D1D1F" : "#86868B"),
           }}
         />
         {value && !open && (
@@ -1823,8 +1823,8 @@ function SupplierCombobox({
                   <div key={e.id} style={comboboxOptionStyle}
                     onMouseDown={() => { onChange(`emp:${e.id}`); setOpen(false); setQuery("") }}>
                     <div>
-                      <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
-                      <div style={{ color: "#737373", fontSize: 11 }}>{e.puesto}</div>
+                      <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
+                      <div style={{ color: "#6E6E73", fontSize: 11 }}>{e.puesto}</div>
                     </div>
                   </div>
                 )
@@ -1842,8 +1842,8 @@ function SupplierCombobox({
                   <div key={p.id} style={comboboxOptionStyle}
                     onMouseDown={() => { onChange(`prov:${p.id}`); setOpen(false); setQuery("") }}>
                     <div>
-                      <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
-                      <div style={{ color: "#737373", fontSize: 11 }}>{sub}</div>
+                      <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
+                      <div style={{ color: "#6E6E73", fontSize: 11 }}>{sub}</div>
                     </div>
                   </div>
                 )
@@ -1871,7 +1871,7 @@ const comboboxInputStyle: React.CSSProperties = {
   borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.15)",
   background: "#FFFFFF",
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 12,
   outline: "none",
   boxSizing: "border-box",
@@ -1885,7 +1885,7 @@ const comboboxClearStyle: React.CSSProperties = {
   transform: "translateY(-50%)",
   background: "none",
   border: "none",
-  color: "#858585",
+  color: "#86868B",
   cursor: "pointer",
   fontSize: 11,
   padding: "0 2px",
@@ -1897,7 +1897,7 @@ const comboboxChevronStyle: React.CSSProperties = {
   right: 8,
   top: "50%",
   transform: "translateY(-50%)",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 10,
   pointerEvents: "none",
 }
@@ -1918,7 +1918,7 @@ const comboboxGroupHeaderStyle: React.CSSProperties = {
   padding: "8px 12px 4px",
   fontSize: 10,
   fontWeight: 700,
-  color: "#858585",
+  color: "#86868B",
   borderTop: "1px solid rgba(0,0,0,0.07)",
   marginTop: 2,
 }
@@ -1935,7 +1935,7 @@ const comboboxOptionStyle: React.CSSProperties = {
 
 const comboboxNoResultsStyle: React.CSSProperties = {
   padding: "12px",
-  color: "#858585",
+  color: "#86868B",
   fontSize: 12,
   textAlign: "center",
 }
@@ -1944,7 +1944,7 @@ const comboboxAddNewStyle: React.CSSProperties = {
   padding: "8px 12px",
   fontSize: 12,
   fontWeight: 600,
-  color: "#131313",
+  color: "#1D1D1F",
   cursor: "pointer",
   borderTop: "1px solid rgba(0,0,0,0.08)",
   marginTop: 4,
@@ -1964,7 +1964,7 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 1200,
-  margin: "0 auto",
+  margin: 0,
   display: "grid",
   gap: 16,
 }
@@ -1974,10 +1974,10 @@ const backBtnStyle: React.CSSProperties = {
   alignItems: "center",
   width: "fit-content",
   padding: "7px 12px",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.12)",
-  background: "#FFFFFF",
-  color: "#3F3F3F",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#3A3A3C",
   textDecoration: "none",
   fontSize: 13,
   fontWeight: 500,
@@ -1993,14 +1993,14 @@ const pageHeaderStyle: React.CSSProperties = {
 
 const eyebrowStyle: React.CSSProperties = {
   margin: 0,
-  color: "#A86B00",
+  color: "#B25000",
   fontSize: 11,
   fontWeight: 700,
 }
 
 const pageTitleStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 26,
   fontWeight: 700,
   letterSpacing: -0.5,
@@ -2009,7 +2009,7 @@ const pageTitleStyle: React.CSSProperties = {
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   display: "flex",
   alignItems: "center",
@@ -2023,7 +2023,7 @@ const releasedBadgeStyle: React.CSSProperties = {
   borderRadius: 999,
   background: "rgba(251,191,36,0.12)",
   border: "1px solid rgba(251,191,36,0.25)",
-  color: "#A86B00",
+  color: "#B25000",
   fontSize: 10,
   fontWeight: 700,
 }
@@ -2033,20 +2033,19 @@ const saveBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 6,
   padding: "9px 20px",
-  borderRadius: 9,
+  borderRadius: 999,
   border: "none",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   cursor: "pointer",
   fontSize: 14,
   fontWeight: 600,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
   flexShrink: 0,
 }
 
 const saveBtnSavedStyle: React.CSSProperties = {
   ...saveBtnStyle,
-  background: "#1F8A55",
+  background: "#248A3D",
   boxShadow: "0 8px 24px rgba(52,211,153,0.20)",
 }
 
@@ -2058,7 +2057,7 @@ const saveAreaStyle: React.CSSProperties = {
 }
 
 const sinGuardarStyle: React.CSSProperties = {
-  color: "#A86B00",
+  color: "#B25000",
   fontSize: 12,
   fontWeight: 600,
   whiteSpace: "nowrap",
@@ -2078,9 +2077,9 @@ const borradorBannerStyle: React.CSSProperties = {
 
 const borradorBtnPrimaryStyle: React.CSSProperties = {
   padding: "8px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "none",
-  background: "#1F8A55",
+  background: "#248A3D",
   color: "#FFFFFF",
   cursor: "pointer",
   fontSize: 13,
@@ -2089,10 +2088,10 @@ const borradorBtnPrimaryStyle: React.CSSProperties = {
 
 const borradorBtnSecondaryStyle: React.CSSProperties = {
   padding: "8px 14px",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.17)",
-  background: "#FFFFFF",
-  color: "#3F3F3F",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#3A3A3C",
   cursor: "pointer",
   fontSize: 13,
   fontWeight: 500,
@@ -2145,7 +2144,7 @@ const sectionHeaderStyle: React.CSSProperties = {
 
 const sectionTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 700,
 }
@@ -2158,7 +2157,7 @@ const itemRowStyle: React.CSSProperties = {
 }
 
 const libCellStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
   textAlign: "right",
   whiteSpace: "nowrap",
@@ -2170,7 +2169,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 6,
   border: "1px solid rgba(52,211,153,0.25)",
   background: "rgba(52,211,153,0.06)",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 12,
   outline: "none",
   textAlign: "right",
@@ -2183,7 +2182,7 @@ const selectStyle: React.CSSProperties = {
   borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.13)",
   background: "#FFFFFF",
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 12,
   outline: "none",
   boxSizing: "border-box",
@@ -2191,7 +2190,7 @@ const selectStyle: React.CSSProperties = {
 
 const inputLabelStyle: React.CSSProperties = {
   margin: "0 0 3px",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 10,
   fontWeight: 600,
 }
@@ -2210,7 +2209,7 @@ const mobileGroupTitle: React.CSSProperties = {
 
 const mobileDetailStyle: React.CSSProperties = {
   margin: 0,
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
   lineHeight: 1.5,
 }
@@ -2225,7 +2224,7 @@ const comparisonPanelStyle: React.CSSProperties = {
 
 const comparisonTitleStyle: React.CSSProperties = {
   margin: "0 0 14px",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 700,
   letterSpacing: -0.2,
@@ -2256,12 +2255,12 @@ const comparisonRowStyle: React.CSSProperties = {
 }
 
 const comparisonLabelStyle: React.CSSProperties = {
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
 const comparisonValueStyle: React.CSSProperties = {
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
 }
@@ -2305,7 +2304,7 @@ const addProvCloseStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "#FFFFFF",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 13,
   flexShrink: 0,
@@ -2318,7 +2317,7 @@ const addProvBodyStyle: React.CSSProperties = {
 const addProvLabelStyle: React.CSSProperties = {
   display: "block",
   marginBottom: 5,
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -2329,7 +2328,7 @@ const addProvInputStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   outline: "none",
   boxSizing: "border-box",
@@ -2348,7 +2347,7 @@ const addProvCancelStyle: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "transparent",
-  color: "#737373",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 13,
   fontWeight: 500,
@@ -2358,7 +2357,7 @@ const addProvSaveStyle: React.CSSProperties = {
   padding: "9px 20px",
   borderRadius: 8,
   border: "none",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   cursor: "pointer",
   fontSize: 13,
@@ -2373,7 +2372,7 @@ const internoBadgeStyle: React.CSSProperties = {
   borderRadius: 999,
   fontSize: 10,
   fontWeight: 700,
-  color: "#1F8A55",
+  color: "#248A3D",
   background: "rgba(52,211,153,0.10)",
   border: "1px solid rgba(52,211,153,0.22)",
   flexShrink: 0,
@@ -2381,7 +2380,7 @@ const internoBadgeStyle: React.CSSProperties = {
 
 function pagoModoSelectStyle(modo: string | null): React.CSSProperties {
   const active = !!modo
-  const color = modo === "anticipo" ? "#1F8A55" : modo === "comprobacion" ? "#A86B00" : "#8A8A8A"
+  const color = modo === "anticipo" ? "#248A3D" : modo === "comprobacion" ? "#B25000" : "#86868B"
   const bg = modo === "anticipo" ? "rgba(52,211,153,0.12)" : modo === "comprobacion" ? "rgba(251,191,36,0.12)" : "rgba(0,0,0,0.07)"
   const border = modo === "anticipo" ? "rgba(52,211,153,0.4)" : modo === "comprobacion" ? "rgba(251,191,36,0.4)" : "rgba(0,0,0,0.15)"
   return {
@@ -2405,7 +2404,7 @@ const extraInputStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.15)",
   borderRadius: 8,
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 13,
   boxSizing: "border-box",
   outline: "none",
@@ -2417,8 +2416,8 @@ const addExtraBtnStyle: React.CSSProperties = {
   padding: "9px 12px",
   background: "rgba(248,113,113,0.08)",
   border: "1px dashed rgba(248,113,113,0.35)",
-  borderRadius: 10,
-  color: "#B42318",
+  borderRadius: 999,
+  color: "#D70015",
   fontSize: 12,
   fontWeight: 600,
   cursor: "pointer",

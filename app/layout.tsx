@@ -1,26 +1,25 @@
 import "./globals.css"
-import { Archivo } from "next/font/google"
+import type { Viewport } from "next"
 import { ToastOverride } from "../components/ToastOverride"
 
-// Autoalojada por next/font: no depende de Google en vivo y no parpadea.
-// Una sola familia variable con eje de ancho (wdth): ancha para títulos,
-// normal para la interfaz y angosta para horas y montos.
-const archivo = Archivo({
-  subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-  variable: "--font-sans",
-  display: "swap",
-})
+// Sin webfont: la app usa la letra del sistema (San Francisco en Mac y iPhone).
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // La barra de pestañas del celular se acomoda con env(safe-area-inset-bottom)
+  viewportFit: "cover",
+  themeColor: "#FFFFFF",
+}
 
 export const metadata = {
   title: "Llamados Retro",
   description: "Sistema de llamados de producción audiovisual",
   manifest: "/manifest.json",
-  themeColor: "#18181A",
 
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Llamados Retro",
   },
 
@@ -39,10 +38,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html
-      lang="es"
-      className={archivo.variable}
-    >
+    <html lang="es">
       <body>
         <ToastOverride />
         {children}

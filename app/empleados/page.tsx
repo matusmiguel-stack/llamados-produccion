@@ -412,11 +412,10 @@ export default function EmpleadosPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
             <div>
-              <p style={eyebrowStyle}>Admin</p>
               <h1 style={pageTitleStyle}>Empleados</h1>
               <p style={pageSubtitleStyle}>
                 {employees.length} persona{employees.length === 1 ? "" : "s"} registrada
@@ -580,7 +579,7 @@ export default function EmpleadosPage() {
                         if (employee.vac_mes_reseteo == null || employee.vac_anios == null) {
                           return (
                             <div style={vacBarStyle}>
-                              <span style={{ color: "#737373", fontSize: 12 }}>
+                              <span style={{ color: "#6E6E73", fontSize: 12 }}>
                                 Vacaciones sin configurar · usa “Editar” para asignar años y mes de reseteo
                               </span>
                             </div>
@@ -588,17 +587,17 @@ export default function EmpleadosPage() {
                         }
                         const r = resumenVacaciones(employee, vacRangesByEmp[employee.id] || [])
                         const pct = r.corresponden > 0 ? Math.max(0, Math.min(100, (r.restantes / r.corresponden) * 100)) : 0
-                        const barColor = r.restantes <= 0 ? "#C2362B" : r.restantes <= 3 ? "#C2410C" : "#1F8A55"
+                        const barColor = r.restantes <= 0 ? "#D70015" : r.restantes <= 3 ? "#C2410C" : "#248A3D"
                         return (
                           <div style={vacBarStyle}>
-                            <span style={{ color: "#262626", fontSize: 12, fontWeight: 700 }}>
-                              {r.restantes} <span style={{ color: "#737373", fontWeight: 400 }}>de {r.corresponden} días restantes</span>
+                            <span style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 700 }}>
+                              {r.restantes} <span style={{ color: "#6E6E73", fontWeight: 400 }}>de {r.corresponden} días restantes</span>
                             </span>
-                            <span style={{ color: "#737373", fontSize: 11 }}>· {r.tomados} tomados</span>
+                            <span style={{ color: "#6E6E73", fontSize: 11 }}>· {r.tomados} tomados</span>
                             <div style={{ flex: 1, minWidth: 60, maxWidth: 160, height: 6, borderRadius: 999, background: "rgba(0,0,0,0.06)", overflow: "hidden" }}>
                               <div style={{ width: `${pct}%`, height: "100%", background: barColor }} />
                             </div>
-                            <span style={{ color: "#737373", fontSize: 11, marginLeft: "auto" }}>
+                            <span style={{ color: "#6E6E73", fontSize: 11, marginLeft: "auto" }}>
                               {r.anios} año{r.anios !== 1 ? "s" : ""} · resetea el {diaMesLargo(r.reseteoISO)}
                             </span>
                           </div>
@@ -672,7 +671,7 @@ export default function EmpleadosPage() {
                                       {change.sueldo_anterior != null
                                         ? `${formatSalary(change.sueldo_anterior)} → `
                                         : ""}
-                                      <strong style={{ color: "#1F7A4D" }}>
+                                      <strong style={{ color: "#248A3D" }}>
                                         {formatSalary(change.sueldo_nuevo)}
                                       </strong>
                                     </span>
@@ -724,8 +723,8 @@ function EmployeeFormFields({
   if (vacOnly) {
     return (
       <div style={formSectionsStyle}>
-        <p style={{ margin: 0, fontSize: 13, color: "#6B6B6B" }}>
-          Vacaciones de <strong style={{ color: "#262626" }}>{values.nombre} {values.apellido_paterno}</strong>
+        <p style={{ margin: 0, fontSize: 13, color: "#6E6E73" }}>
+          Vacaciones de <strong style={{ color: "#1D1D1F" }}>{values.nombre} {values.apellido_paterno}</strong>
         </p>
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr" }}>
           <Field label="Antigüedad (automática)">
@@ -854,7 +853,7 @@ function EmployeeFormFields({
       </div>
 
       {/* Vacaciones */}
-      <p style={{ margin: "6px 0 0", fontSize: 11, fontWeight: 700, color: "#858585",}}>Vacaciones</p>
+      <p style={{ margin: "6px 0 0", fontSize: 11, fontWeight: 700, color: "#86868B",}}>Vacaciones</p>
       <div
         style={{
           display: "grid",
@@ -883,7 +882,7 @@ function EmployeeFormFields({
 // ingreso — ya no se capturan a mano (ver lib/vacaciones.ts: antiguedadDesdeIngreso).
 function AntiguedadAuto({ fechaIngreso }: { fechaIngreso: string }) {
   if (!fechaIngreso) {
-    return <div style={{ ...inputStyle, color: "#858585", cursor: "default" }}>Captura la fecha de ingreso primero</div>
+    return <div style={{ ...inputStyle, color: "#86868B", cursor: "default" }}>Captura la fecha de ingreso primero</div>
   }
   const { anios } = antiguedadDesdeIngreso(fechaIngreso)
   const { endISO } = periodoPorIngreso(fechaIngreso)
@@ -892,10 +891,10 @@ function AntiguedadAuto({ fechaIngreso }: { fechaIngreso: string }) {
   const reseteoISO = sig.toLocaleDateString("sv")
   return (
     <div style={{ ...inputStyle, display: "grid", gap: 2, cursor: "default" }}>
-      <span style={{ color: "#262626", fontWeight: 600 }}>
+      <span style={{ color: "#1D1D1F", fontWeight: 600 }}>
         {anios} año{anios === 1 ? "" : "s"} · resetea el {diaMesLargo(reseteoISO)}
       </span>
-      <span style={{ fontSize: 11, color: "#1F8A55" }}>Le corresponden {diasPorAnios(anios)} días</span>
+      <span style={{ fontSize: 11, color: "#248A3D" }}>Le corresponden {diasPorAnios(anios)} días</span>
     </div>
   )
 }
@@ -924,9 +923,9 @@ function avatarStyle(name: string): React.CSSProperties {
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-    background: "#EDEDED",
+    background: "#EFEFF2",
     border: "none",
-    color: "#262626",
+    color: "#1D1D1F",
     fontSize: 13,
     fontWeight: 700,
   }
@@ -942,7 +941,7 @@ const positionBadgeStyle: React.CSSProperties = {
   fontWeight: 600,
   background: "rgba(14,165,233,0.14)",
   border: "1px solid rgba(56,189,248,0.24)",
-  color: "#1D5FA8",
+  color: "#0066CC",
 }
 
 const appShellStyle: React.CSSProperties = {
@@ -957,38 +956,30 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 980,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
   marginBottom: 18,
 }
 
-const eyebrowStyle: React.CSSProperties = {
-  margin: 0,
-  color: "#131313",
-  fontSize: 11,
-  fontWeight: 700,
-}
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#141414",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
 const panelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -1002,14 +993,14 @@ const panelHeaderStyle: React.CSSProperties = {
 
 const panelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const panelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1037,7 +1028,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -1048,7 +1039,7 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.35,
@@ -1059,7 +1050,7 @@ const tableHeaderStyle: React.CSSProperties = {
   gridTemplateColumns: "minmax(180px, 1.2fr) 120px 110px 90px 90px 210px",
   gap: 12,
   padding: "0 4px 10px",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -1107,7 +1098,7 @@ const employeeCellStyle: React.CSSProperties = {
 
 const employeeNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
   wordBreak: "break-word",
@@ -1115,7 +1106,7 @@ const employeeNameStyle: React.CSSProperties = {
 
 const employeeMetaStyle: React.CSSProperties = {
   margin: "2px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1125,13 +1116,13 @@ const metaCellStyle: React.CSSProperties = {
 }
 
 const salaryStyle: React.CSSProperties = {
-  color: "#1F7A4D",
+  color: "#248A3D",
   fontSize: 13,
   fontWeight: 600,
 }
 
 const dateStyle: React.CSSProperties = {
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 13,
 }
 
@@ -1142,7 +1133,7 @@ const rowActionsStyle: React.CSSProperties = {
 }
 
 const pendingRaiseStyle: React.CSSProperties = {
-  color: "#A86B00",
+  color: "#B25000",
   fontSize: 11,
   fontWeight: 600,
 }
@@ -1156,7 +1147,7 @@ const adjustPanelStyle: React.CSSProperties = {
 
 const adjustTitleStyle: React.CSSProperties = {
   margin: "0 0 12px",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
 }
@@ -1169,14 +1160,14 @@ const historyBlockStyle: React.CSSProperties = {
 
 const historyTitleStyle: React.CSSProperties = {
   margin: "0 0 8px",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 600,
 }
 
 const historyEmptyStyle: React.CSSProperties = {
   margin: 0,
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -1192,7 +1183,7 @@ const historyRowStyle: React.CSSProperties = {
 }
 
 const historyAmountStyle: React.CSSProperties = {
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 13,
   flex: 1,
 }
@@ -1204,7 +1195,7 @@ const historyBadgeAppliedStyle: React.CSSProperties = {
   fontWeight: 600,
   background: "rgba(52,211,153,0.12)",
   border: "1px solid rgba(52,211,153,0.24)",
-  color: "#1F7A4D",
+  color: "#248A3D",
 }
 
 const historyBadgePendingStyle: React.CSSProperties = {
@@ -1214,14 +1205,14 @@ const historyBadgePendingStyle: React.CSSProperties = {
   fontWeight: 600,
   background: "rgba(251,191,36,0.12)",
   border: "1px solid rgba(251,191,36,0.26)",
-  color: "#A86B00",
+  color: "#B25000",
 }
 
 const emptyStateStyle: React.CSSProperties = {
   padding: "18px 12px",
   borderRadius: 12,
   textAlign: "center",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   background: "#FFFFFF",
   border: "1px dashed rgba(0,0,0,0.1)",
@@ -1229,23 +1220,22 @@ const emptyStateStyle: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "8px 14px",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 600,
   fontSize: 13,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
   whiteSpace: "nowrap",
 }
 
 const secondaryButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   border: "1px solid rgba(0,0,0,0.12)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,
@@ -1255,9 +1245,9 @@ const secondaryButtonStyle: React.CSSProperties = {
 const dangerButtonStyle: React.CSSProperties = {
   padding: "8px 12px",
   background: "transparent",
-  color: "#C2362B",
+  color: "#D70015",
   border: "1px solid rgba(248,113,113,0.24)",
-  borderRadius: 8,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 500,
   fontSize: 13,

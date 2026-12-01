@@ -88,7 +88,7 @@ function renderLineWithLinks(line: string): React.ReactNode {
         target="_blank"
         rel="noreferrer"
         style={{
-          color: "#1D6FB8",
+          color: "#0066CC",
           textDecoration: "underline",
           wordBreak: "break-all",
         }}
@@ -110,7 +110,7 @@ function ValueView({
   center?: boolean
   bold?: boolean
 }) {
-  if (!val || !val.trim()) return <span style={{ color: "#D4D4D4" }}>—</span>
+  if (!val || !val.trim()) return <span style={{ color: "#D2D2D7" }}>—</span>
   // Cada línea se muestra por separado; los enlaces se vuelven clickeables.
   const lines = val.split("\n")
   return (
@@ -119,7 +119,7 @@ function ValueView({
         display: "flex",
         flexDirection: "column",
         gap: 4,
-        color: "#262626",
+        color: "#1D1D1F",
         fontSize: 13,
         lineHeight: 1.5,
         fontWeight: bold ? 700 : 400,
@@ -294,7 +294,7 @@ function BackupRow({
                 alignItems: "center",
               }}
             >
-              <span style={{ color: "#737373", fontSize: 12 }}>Backup de producción:</span>
+              <span style={{ color: "#6E6E73", fontSize: 12 }}>Backup de producción:</span>
               <textarea
                 value={draft.backup_produccion}
                 onChange={(e) => onChange("backup_produccion", e.target.value)}
@@ -311,7 +311,7 @@ function BackupRow({
                 alignItems: "center",
               }}
             >
-              <span style={{ color: "#737373", fontSize: 12 }}>Backup de post:</span>
+              <span style={{ color: "#6E6E73", fontSize: 12 }}>Backup de post:</span>
               <textarea
                 value={draft.backup_post}
                 onChange={(e) => onChange("backup_post", e.target.value)}
@@ -324,11 +324,11 @@ function BackupRow({
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
             <div>
-              <span style={{ fontSize: 12, color: "#737373" }}>Backup de producción:</span>
+              <span style={{ fontSize: 12, color: "#6E6E73" }}>Backup de producción:</span>
               <ValueView val={draft.backup_produccion} />
             </div>
             <div>
-              <span style={{ fontSize: 12, color: "#737373" }}>Backup de post:</span>
+              <span style={{ fontSize: 12, color: "#6E6E73" }}>Backup de post:</span>
               <ValueView val={draft.backup_post} />
             </div>
           </div>
@@ -578,7 +578,7 @@ export function MatrizPanel({
   if (loading) {
     return (
       <div style={{ padding: "32px 16px", textAlign: "center" }}>
-        <p style={{ color: "#737373", fontSize: 13 }}>Cargando matriz...</p>
+        <p style={{ color: "#6E6E73", fontSize: 13 }}>Cargando matriz...</p>
       </div>
     )
   }
@@ -648,11 +648,11 @@ export function MatrizPanel({
               }}
             />
           ) : (
-            <p style={{ margin: 0, color: "#141414", fontSize: 15, fontWeight: 600 }}>
+            <p style={{ margin: 0, color: "#1D1D1F", fontSize: 15, fontWeight: 600 }}>
               {draft.nombre || "Matriz de proyecto"}
             </p>
           )}
-          <p style={{ margin: "4px 0 0", color: "#737373", fontSize: 12 }}>
+          <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }}>
             {isNew
               ? "Sin datos aún — llena el formulario y guarda"
               : "Información general, recursos y entregables del proyecto"}
@@ -785,10 +785,10 @@ export function MatrizPanel({
       {shareOpen && (
         <div style={shareOverlayStyle} onClick={() => !shareBusy && setShareOpen(false)}>
           <div style={sharePanelStyle} onClick={(e) => e.stopPropagation()}>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#1D5FA8" }}>
+            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#0066CC" }}>
               Compartir matriz
             </p>
-            <p style={{ margin: "6px 0 18px", fontSize: 13, color: "#6B6B6B", lineHeight: 1.5 }}>
+            <p style={{ margin: "6px 0 18px", fontSize: 13, color: "#6E6E73", lineHeight: 1.5 }}>
               {draft.nombre || "Matriz de proyecto"}
             </p>
 
@@ -799,7 +799,7 @@ export function MatrizPanel({
                   <input readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} style={shareInputStyle} />
                   <button onClick={copiarLiga} style={shareCopyStyle}>{copiado ? "✓ Copiada" : "Copiar"}</button>
                 </div>
-                <p style={{ margin: "8px 0 0", fontSize: 11.5, color: "#737373", lineHeight: 1.6 }}>
+                <p style={{ margin: "8px 0 0", fontSize: 11.5, color: "#6E6E73", lineHeight: 1.6 }}>
                   Quien tenga esta liga puede ver la matriz sin usuario, y siempre verá la versión
                   actual. No puede editar nada. Si se comparte de más, revócala y genera otra.
                 </p>
@@ -809,7 +809,7 @@ export function MatrizPanel({
               </>
             ) : (
               <>
-                <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "#6B6B6B", lineHeight: 1.6 }}>
+                <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "#6E6E73", lineHeight: 1.6 }}>
                   Genera una liga secreta para que alguien de fuera pueda ver esta matriz sin
                   necesidad de usuario. Es de solo lectura y la puedes revocar cuando quieras.
                 </p>
@@ -822,7 +822,7 @@ export function MatrizPanel({
             <div style={{ height: 1, background: "rgba(0,0,0,0.06)", margin: "20px 0 16px" }} />
 
             <p style={shareLabelStyle}>Descargar</p>
-            <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "#6B6B6B", lineHeight: 1.6 }}>
+            <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "#6E6E73", lineHeight: 1.6 }}>
               PDF con las ligas clickeables. Es una foto del momento: si la matriz cambia,
               hay que volver a generarlo.
             </p>
@@ -843,9 +843,9 @@ export function MatrizPanel({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const shareBtnStyle: React.CSSProperties = {
-  display: "inline-flex", alignItems: "center", gap: 5, padding: "8px 16px", borderRadius: 8,
+  display: "inline-flex", alignItems: "center", gap: 5, padding: "8px 16px", borderRadius: 999,
   border: "1px solid rgba(96,165,250,0.32)", background: "rgba(59,130,246,0.10)",
-  color: "#1D5FA8", cursor: "pointer", fontSize: 13, fontWeight: 600,
+  color: "#0066CC", cursor: "pointer", fontSize: 13, fontWeight: 600,
 }
 const shareOverlayStyle: React.CSSProperties = {
   position: "fixed", inset: 0, zIndex: 1000020, background: "rgba(17,17,17,0.32)",
@@ -858,36 +858,36 @@ const sharePanelStyle: React.CSSProperties = {
   maxHeight: "88vh", overflowY: "auto",
 }
 const shareLabelStyle: React.CSSProperties = {
-  margin: "0 0 8px", fontSize: 11, fontWeight: 700, color: "#737373",
+  margin: "0 0 8px", fontSize: 11, fontWeight: 700, color: "#6E6E73",
 }
 const shareInputStyle: React.CSSProperties = {
   flex: 1, minWidth: 0, padding: "9px 11px", borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.15)", background: "#FFFFFF",
-  color: "#262626", fontSize: 12, outline: "none",
+  color: "#1D1D1F", fontSize: 12, outline: "none",
 }
 const shareCopyStyle: React.CSSProperties = {
   padding: "9px 14px", borderRadius: 8, border: "1px solid rgba(96,165,250,0.4)",
-  background: "rgba(59,130,246,0.16)", color: "#1D5FA8", cursor: "pointer",
+  background: "rgba(59,130,246,0.16)", color: "#0066CC", cursor: "pointer",
   fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap",
 }
 const shareCreateStyle: React.CSSProperties = {
   padding: "10px 18px", borderRadius: 8, border: "1px solid rgba(96,165,250,0.4)",
-  background: "rgba(59,130,246,0.16)", color: "#1D5FA8", cursor: "pointer",
+  background: "rgba(59,130,246,0.16)", color: "#0066CC", cursor: "pointer",
   fontSize: 13, fontWeight: 700,
 }
 const shareRevokeStyle: React.CSSProperties = {
   marginTop: 12, padding: "8px 14px", borderRadius: 8,
   border: "1px solid rgba(248,113,113,0.3)", background: "rgba(248,113,113,0.08)",
-  color: "#C2362B", cursor: "pointer", fontSize: 12.5, fontWeight: 600,
+  color: "#D70015", cursor: "pointer", fontSize: 12.5, fontWeight: 600,
 }
 const sharePdfStyle: React.CSSProperties = {
   padding: "10px 18px", borderRadius: 8, border: "1px solid rgba(52,211,153,0.32)",
-  background: "rgba(52,211,153,0.10)", color: "#1F8A55", cursor: "pointer",
+  background: "rgba(52,211,153,0.10)", color: "#248A3D", cursor: "pointer",
   fontSize: 13, fontWeight: 700,
 }
 const shareCloseStyle: React.CSSProperties = {
   padding: "8px 16px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.15)",
-  background: "transparent", color: "#6B6B6B", cursor: "pointer", fontSize: 13,
+  background: "transparent", color: "#6E6E73", cursor: "pointer", fontSize: 13,
 }
 
 const sectionHeaderStyle: React.CSSProperties = {
@@ -895,7 +895,7 @@ const sectionHeaderStyle: React.CSSProperties = {
   borderTop: "1px solid rgba(59,130,246,0.20)",
   borderBottom: "1px solid rgba(59,130,246,0.20)",
   padding: "8px 16px",
-  color: "#1D5FA8",
+  color: "#0066CC",
   fontSize: 11,
   fontWeight: 700,
   textAlign: "center",
@@ -905,7 +905,7 @@ const sectionHeaderStyle: React.CSSProperties = {
 const genLabelCellStyle: React.CSSProperties = {
   padding: "10px 12px",
   background: "#FFFFFF",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
   textAlign: "right",
   borderBottom: "1px solid rgba(0,0,0,0.08)",
@@ -920,7 +920,7 @@ const genLabelCellStyle: React.CSSProperties = {
 const genValueCellStyle: React.CSSProperties = {
   padding: "10px 14px",
   borderBottom: "1px solid rgba(0,0,0,0.08)",
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 13,
   lineHeight: 1.45,
   minHeight: 44,
@@ -931,7 +931,7 @@ function singleLabelCellStyle(isMobile: boolean): React.CSSProperties {
   return {
     padding: isMobile ? "10px 12px 4px" : "12px 14px",
     background: "#FFFFFF",
-    color: "#737373",
+    color: "#6E6E73",
     fontSize: 11,
     textAlign: isMobile ? "left" : "right",
     borderRight: isMobile ? "none" : "1px solid rgba(0,0,0,0.08)",
@@ -945,7 +945,7 @@ function singleLabelCellStyle(isMobile: boolean): React.CSSProperties {
 // Single-column value cell
 const singleValueCellStyle: React.CSSProperties = {
   padding: "12px 16px",
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 13,
   lineHeight: 1.5,
 }
@@ -956,7 +956,6 @@ const matrixDocStyle: React.CSSProperties = {
   overflow: "hidden",
   background: "#FFFFFF",
   backdropFilter: "blur(14px)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
 }
 
 const tabStyle: React.CSSProperties = {
@@ -964,7 +963,7 @@ const tabStyle: React.CSSProperties = {
   borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "#FFFFFF",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 12.5,
   fontWeight: 600,
@@ -978,7 +977,7 @@ const tabActiveStyle: React.CSSProperties = {
   ...tabStyle,
   border: "1px solid rgba(0,0,0,0.2)",
   background: "rgba(0,0,0,0.05)",
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   cursor: "default",
 }
 
@@ -986,17 +985,17 @@ const addTabStyle: React.CSSProperties = {
   ...tabStyle,
   border: "1px dashed rgba(52,211,153,0.40)",
   background: "rgba(52,211,153,0.06)",
-  color: "#1F8A55",
+  color: "#248A3D",
 }
 
 const deleteBtnStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   padding: "8px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(248,113,113,0.30)",
   background: "rgba(248,113,113,0.08)",
-  color: "#C2362B",
+  color: "#D70015",
   cursor: "pointer",
   fontSize: 13,
 }
@@ -1005,24 +1004,23 @@ const saveBtnStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   padding: "8px 20px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "none",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   cursor: "pointer",
   fontSize: 13,
   fontWeight: 600,
-  boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
 }
 
 const cancelBtnStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   padding: "8px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "transparent",
-  color: "#737373",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 13,
 }
@@ -1032,10 +1030,10 @@ const editBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "8px 16px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(52,211,153,0.30)",
   background: "rgba(52,211,153,0.08)",
-  color: "#1F8A55",
+  color: "#248A3D",
   cursor: "pointer",
   fontSize: 13,
   fontWeight: 600,
@@ -1047,7 +1045,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.15)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   outline: "none",
   boxSizing: "border-box",
@@ -1059,7 +1057,7 @@ const textareaStyle: React.CSSProperties = {
   borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.15)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   outline: "none",
   resize: "vertical",

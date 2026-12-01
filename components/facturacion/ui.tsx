@@ -8,14 +8,14 @@ export const fInput: React.CSSProperties = {
   borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.1)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 13,
   outline: "none",
   width: "100%",
   boxSizing: "border-box",
 }
 
-export const fLabel: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "#737373" }
+export const fLabel: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "#6E6E73" }
 
 export const fOverlay: React.CSSProperties = {
   position: "fixed", inset: 0, background: "rgba(17,17,17,0.32)", backdropFilter: "blur(6px)",
@@ -42,25 +42,25 @@ export const fHeader: React.CSSProperties = {
 
 export const fBody: React.CSSProperties = { padding: "20px 24px", overflowY: "auto", display: "grid", gap: 14, flex: 1 }
 
-export const fClose: React.CSSProperties = { background: "none", border: "none", color: "#737373", fontSize: 16, cursor: "pointer", padding: "2px 6px" }
+export const fClose: React.CSSProperties = { background: "none", border: "none", color: "#6E6E73", fontSize: 16, cursor: "pointer", padding: "2px 6px" }
 
 export const fBtnGhost: React.CSSProperties = {
-  flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)",
-  background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer",
+  flex: 1, padding: "11px 0", borderRadius: 999, border: "1px solid rgba(0,0,0,0.1)",
+  background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer",
 }
 
 export const fBtnPrimary = (busy = false): React.CSSProperties => ({
   flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)",
-  background: "rgba(0,0,0,0.05)", color: "#131313", fontSize: 13, fontWeight: 700,
+  background: "rgba(0,0,0,0.05)", color: "#1D1D1F", fontSize: 13, fontWeight: 700,
   cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1,
 })
 
 export const fBtnSmall: React.CSSProperties = {
-  padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.15)",
-  background: "rgba(0,0,0,0.03)", color: "#3F3F3F", fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
+  padding: "6px 12px", borderRadius: 999, border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)", color: "#3A3A3C", fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap",
 }
 
-export const fNote = (color = "#8A8A8A"): React.CSSProperties => ({ margin: 0, fontSize: 11, color, lineHeight: 1.5 })
+export const fNote = (color = "#86868B"): React.CSSProperties => ({ margin: 0, fontSize: 11, color, lineHeight: 1.5 })
 
 export function FField({ label, children }: { label: string; children: React.ReactNode }) {
   return (

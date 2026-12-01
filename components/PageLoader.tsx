@@ -37,7 +37,7 @@ export function PageLoader() {
 const wrapStyle: CSSProperties = {
   position: "fixed",
   inset: 0,
-  background: "#F3F3F3",
+  background: "#FFFFFF",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -71,7 +71,7 @@ function dotStyle(i: number): CSSProperties {
     width: 8,
     height: 8,
     borderRadius: "50%",
-    background: "#131313",
+    background: "#C7C7CC",
     animation: `rc-pulse 1.4s ease-in-out ${i * 0.2}s infinite`,
   }
 }

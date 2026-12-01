@@ -15,12 +15,12 @@ import { DatePickerField } from "../../components/DatePickerField"
 import { CalendarSearch, type CalendarSearchItem } from "../../components/CalendarSearch"
 
 const TIPOS_ENTREGA = [
-  { label: "CDT Interna",       color: "#131313" },
+  { label: "CDT Interna",       color: "#1D1D1F" },
   { label: "CDT Cliente",       color: "#2C6FB7" },
   { label: "CDT Agencia",       color: "#B45309" },
   { label: "Entrega final",     color: "#15803D" },
   { label: "Ronda Ajustes",     color: "#C2410C" },
-  { label: "Edición y Post",    color: "#131313" },
+  { label: "Edición y Post",    color: "#1D1D1F" },
   { label: "Online CC y Audio", color: "#C93F5D" },
 ] as const
 
@@ -43,7 +43,7 @@ function coincideTexto(texto: string, candidatos: string[]): boolean {
 }
 
 function colorForTipo(tipo: string): string {
-  return TIPOS_ENTREGA.find((t) => t.label === tipo)?.color || "#131313"
+  return TIPOS_ENTREGA.find((t) => t.label === tipo)?.color || "#48484A"
 }
 
 export default function PostproduccionPage() {
@@ -170,7 +170,7 @@ export default function PostproduccionPage() {
         return coincideTexto(e.proyecto || "", variantes)
       })
       .map((e) => {
-        const color = colorForTipo(e.tipo) || e.color || "#131313"
+        const color = colorForTipo(e.tipo) || e.color || "#1D1D1F"
         // fecha_fin es inclusiva → FullCalendar necesita +1 día como end exclusivo
         let end: string | undefined
         if (e.fecha_fin && e.fecha_fin >= e.fecha) {
@@ -322,14 +322,14 @@ export default function PostproduccionPage() {
         onLogout={logout}
       />
 
-      <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: isMobile ? "76px 14px 24px" : "28px 32px", gap: 20 }}>
+      <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px", gap: 20 }}>
 
         <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: isMobile ? 22 : 28, fontWeight: 800, color: "#141414" }}>
+            <h1 style={{ margin: 0, fontSize: isMobile ? 22 : 28, fontWeight: 800, color: "#1D1D1F" }}>
               Post Producción
             </h1>
-            <p style={{ margin: "4px 0 0", color: "#737373", fontSize: 13 }}>
+            <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 13 }}>
               Calendario de entregas y deadlines
             </p>
           </div>
@@ -347,19 +347,19 @@ export default function PostproduccionPage() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <CalendarSearch items={searchItems} onSelect={(it) => irAFecha(it.date)} placeholder="Buscar entrega…" />
           <select value={filtroEditor} onChange={(e) => setFiltroEditor(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroEditor ? "#141414" : "#8A8A8A", fontSize: 12 }}>
+            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroEditor ? "#1D1D1F" : "#86868B", fontSize: 12 }}>
             <option value="">Editor</option>
             {postproductores.map((e: any) => (
               <option key={e.id} value={e.id}>{employeeDisplayName(e)}</option>
             ))}
           </select>
           <select value={filtroCliente} onChange={(e) => { setFiltroCliente(e.target.value); setFiltroProyecto("") }}
-            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroCliente ? "#141414" : "#8A8A8A", fontSize: 12 }}>
+            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroCliente ? "#1D1D1F" : "#86868B", fontSize: 12 }}>
             <option value="">Cliente</option>
             {allClients.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
           </select>
           <select value={filtroProyecto} onChange={(e) => setFiltroProyecto(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroProyecto ? "#141414" : "#8A8A8A", fontSize: 12 }}>
+            style={{ padding: "6px 10px", borderRadius: 8, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)", color: filtroProyecto ? "#1D1D1F" : "#86868B", fontSize: 12 }}>
             <option value="">Proyecto</option>
             {allProjects
               .filter((p) => !filtroCliente || (p.name || "").toLowerCase().includes(filtroCliente.toLowerCase()) || allClients.find((c) => c.id === p.client_id)?.name === filtroCliente)
@@ -367,7 +367,7 @@ export default function PostproduccionPage() {
           </select>
           {(filtroEditor || filtroCliente || filtroProyecto) && (
             <button onClick={() => { setFiltroEditor(""); setFiltroCliente(""); setFiltroProyecto("") }}
-              style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.14)", background: "transparent", color: "#737373", fontSize: 12, cursor: "pointer" }}>
+              style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.14)", background: "transparent", color: "#6E6E73", fontSize: 12, cursor: "pointer" }}>
               Limpiar
             </button>
           )}
@@ -389,7 +389,7 @@ export default function PostproduccionPage() {
                 padding: "4px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600, cursor: "pointer",
                 border: `1px solid ${active ? t.color : "rgba(0,0,0,0.14)"}`,
                 background: active ? `${t.color}22` : "transparent",
-                color: active ? t.color : "#8A8A8A",
+                color: active ? t.color : "#86868B",
                 opacity: active ? 1 : 0.5,
                 transition: "all 0.15s",
               }}>
@@ -402,7 +402,7 @@ export default function PostproduccionPage() {
         {/* Calendario */}
         <section style={calendarPanelStyle}>
           <div style={{ marginBottom: 8 }}>
-            <p style={{ margin: 0, color: "#737373", fontSize: 11 }}>
+            <p style={{ margin: 0, color: "#6E6E73", fontSize: 11 }}>
               {canManage ? "Clic en la celda para crear una entrega; clic en un evento para ver detalle" : "Clic en un evento para ver detalle"}
             </p>
           </div>
@@ -467,16 +467,16 @@ export default function PostproduccionPage() {
               <div style={{ display: "flex", gap: 8 }}>
                 <button type="button" onClick={() => setModoLibre(false)}
                   style={{ flex: 1, padding: "7px 0", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                    border: !modoLibre ? "1px solid #131313" : "1px solid rgba(0,0,0,0.14)",
+                    border: !modoLibre ? "1px solid #0071E3" : "1px solid rgba(0,0,0,0.14)",
                     background: !modoLibre ? "rgba(0,0,0,0.05)" : "transparent",
-                    color: !modoLibre ? "#3F3F3F" : "#8A8A8A" }}>
+                    color: !modoLibre ? "#3A3A3C" : "#86868B" }}>
                   Desde catálogo
                 </button>
                 <button type="button" onClick={() => setModoLibre(true)}
                   style={{ flex: 1, padding: "7px 0", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                    border: modoLibre ? "1px solid #131313" : "1px solid rgba(0,0,0,0.14)",
+                    border: modoLibre ? "1px solid #0071E3" : "1px solid rgba(0,0,0,0.14)",
                     background: modoLibre ? "rgba(0,0,0,0.05)" : "transparent",
-                    color: modoLibre ? "#3F3F3F" : "#8A8A8A" }}>
+                    color: modoLibre ? "#3A3A3C" : "#86868B" }}>
                   Escribir manualmente
                 </button>
               </div>
@@ -551,7 +551,7 @@ export default function PostproduccionPage() {
                         padding: "5px 12px", borderRadius: 999, fontSize: 12, fontWeight: 600, cursor: "pointer",
                         border: formTipo === t.label ? `1px solid ${t.color}` : "1px solid rgba(0,0,0,0.14)",
                         background: formTipo === t.label ? `${t.color}22` : "transparent",
-                        color: formTipo === t.label ? t.color : "#8A8A8A",
+                        color: formTipo === t.label ? t.color : "#86868B",
                       }}>
                       {t.label}
                     </button>
@@ -574,10 +574,10 @@ export default function PostproduccionPage() {
                           padding: "3px 10px", borderRadius: 999,
                           background: esFreelance ? "rgba(251,191,36,0.12)" : "rgba(0,0,0,0.05)",
                           border: `1px solid ${esFreelance ? "rgba(251,191,36,0.35)" : "rgba(0,0,0,0.08)"}`,
-                          color: esFreelance ? "#A86B00" : "#3F3F3F", fontSize: 12, fontWeight: 600 }}>
+                          color: esFreelance ? "#B25000" : "#3A3A3C", fontSize: 12, fontWeight: 600 }}>
                           {etiqueta}
                           <button type="button" onClick={() => setFormEditores((prev) => prev.filter((i) => i !== id))}
-                            style={{ background: "none", border: "none", color: "#3F3F3F", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
+                            style={{ background: "none", border: "none", color: "#3A3A3C", cursor: "pointer", padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
                         </span>
                       )
                     })}
@@ -623,9 +623,9 @@ export default function PostproduccionPage() {
                           onClick={() => { setFormEditores((prev) => [...prev, e.id]); setEditorSearch("") }}
                           style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 12px",
                             background: "#FFFFFF", border: "none", borderBottom: "1px solid rgba(0,0,0,0.08)",
-                            color: "#262626", fontSize: 13, cursor: "pointer" }}>
+                            color: "#1D1D1F", fontSize: 13, cursor: "pointer" }}>
                           {employeeDisplayName(e)}
-                          <span style={{ color: "#737373", fontSize: 11, marginLeft: 8 }}>{e.puesto}</span>
+                          <span style={{ color: "#6E6E73", fontSize: 11, marginLeft: 8 }}>{e.puesto}</span>
                         </button>
                       ))}
                       {ofrecerFreelance && (
@@ -636,19 +636,19 @@ export default function PostproduccionPage() {
                           }}
                           style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 12px",
                             background: "rgba(251,191,36,0.08)", border: "none",
-                            color: "#A86B00", fontSize: 13, cursor: "pointer", fontWeight: 600 }}>
+                            color: "#B25000", fontSize: 13, cursor: "pointer", fontWeight: 600 }}>
                           + Freelance: “{escrito}”
-                          <span style={{ color: "#737373", fontSize: 11, marginLeft: 8, fontWeight: 400 }}>externo</span>
+                          <span style={{ color: "#6E6E73", fontSize: 11, marginLeft: 8, fontWeight: 400 }}>externo</span>
                         </button>
                       )}
                       {!sugerencias.length && !ofrecerFreelance && (
-                        <p style={{ margin: 0, padding: "8px 12px", color: "#737373", fontSize: 12 }}>Sin resultados</p>
+                        <p style={{ margin: 0, padding: "8px 12px", color: "#6E6E73", fontSize: 12 }}>Sin resultados</p>
                       )}
                     </div>
                   )
                 })()}
                 {postproductores.length === 0 && (
-                  <p style={{ margin: "4px 0 0", color: "#737373", fontSize: 11 }}>
+                  <p style={{ margin: "4px 0 0", color: "#6E6E73", fontSize: 11 }}>
                     No hay empleados con puesto "Postproductor" registrados.
                   </p>
                 )}
@@ -677,10 +677,10 @@ export default function PostproduccionPage() {
           <div style={{ ...panelStyle, maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
             <div style={panelHeaderStyle}>
               <div>
-                <h2 style={{ ...panelTitleStyle, borderLeft: `4px solid ${colorForTipo(selectedEntrega.tipo) || "#131313"}`, paddingLeft: 10 }}>
+                <h2 style={{ ...panelTitleStyle, borderLeft: `4px solid ${colorForTipo(selectedEntrega.tipo) || "#48484A"}`, paddingLeft: 10 }}>
                   {selectedEntrega.titulo}
                 </h2>
-                <p style={{ margin: "4px 0 0 14px", color: "#737373", fontSize: 13 }}>
+                <p style={{ margin: "4px 0 0 14px", color: "#6E6E73", fontSize: 13 }}>
                   {formatFecha(selectedEntrega.fecha)}
                   {selectedEntrega.hora ? ` · ${selectedEntrega.hora} hrs` : ""}
                 </p>
@@ -711,7 +711,7 @@ export default function PostproduccionPage() {
                   <span style={detailLabelStyle}>Proyecto</span>
                   {selectedEntrega.project_id ? (
                     <a href={`/proyectos/${selectedEntrega.project_id}`}
-                      style={{ color: "#3F3F3F", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>
+                      style={{ color: "#3A3A3C", fontSize: 14, fontWeight: 600, textDecoration: "none" }}>
                       {selectedEntrega.proyecto} →
                     </a>
                   ) : (
@@ -727,8 +727,8 @@ export default function PostproduccionPage() {
               )}
               {selectedEntrega.notas && (
                 <div style={{ padding: "12px 14px", background: "#FFFFFF", borderRadius: 8, border: "1px solid rgba(0,0,0,0.08)" }}>
-                  <p style={{ margin: 0, color: "#737373", fontSize: 11, fontWeight: 600 }}>Notas</p>
-                  <p style={{ margin: "6px 0 0", color: "#3F3F3F", fontSize: 14, lineHeight: 1.6 }}>{selectedEntrega.notas}</p>
+                  <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontWeight: 600 }}>Notas</p>
+                  <p style={{ margin: "6px 0 0", color: "#3A3A3C", fontSize: 14, lineHeight: 1.6 }}>{selectedEntrega.notas}</p>
                 </div>
               )}
             </div>
@@ -772,13 +772,12 @@ export default function PostproduccionPage() {
 // ── Estilos ───────────────────────────────────────────────────────────────────
 
 const shellStyle: React.CSSProperties = {
-  display: "flex", minHeight: "100vh", background: "transparent", color: "#141414",
+  display: "flex", minHeight: "100vh", background: "transparent", color: "#1D1D1F",
 }
 
 const calendarPanelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "10px 12px 12px",
@@ -810,7 +809,7 @@ const panelHeaderStyle: React.CSSProperties = {
 }
 
 const panelTitleStyle: React.CSSProperties = {
-  margin: 0, fontSize: 18, fontWeight: 700, color: "#141414",
+  margin: 0, fontSize: 18, fontWeight: 700, color: "#1D1D1F",
 }
 
 const panelBodyStyle: React.CSSProperties = {
@@ -823,19 +822,19 @@ const panelFooterStyle: React.CSSProperties = {
 }
 
 const closeStyle: React.CSSProperties = {
-  background: "none", border: "none", color: "#737373", fontSize: 22,
+  background: "none", border: "none", color: "#6E6E73", fontSize: 22,
   cursor: "pointer", padding: "0 4px", lineHeight: 1,
 }
 
 const labelStyle: React.CSSProperties = {
   display: "block", marginBottom: 5, fontSize: 12, fontWeight: 600,
-  color: "#6B6B6B",
+  color: "#6E6E73",
 }
 
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "9px 12px", borderRadius: 8, boxSizing: "border-box",
   background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.14)",
-  color: "#141414", fontSize: 14, outline: "none",
+  color: "#1D1D1F", fontSize: 14, outline: "none",
 }
 
 const rowStyle: React.CSSProperties = {
@@ -843,20 +842,20 @@ const rowStyle: React.CSSProperties = {
 }
 
 const primaryBtnStyle: React.CSSProperties = {
-  padding: "8px 18px", borderRadius: 8, border: "none",
-  background: "#131313", color: "#FFFFFF",
+  padding: "8px 18px", borderRadius: 999, border: "none",
+  background: "#0071E3", color: "#FFFFFF",
   fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 
 const secondaryBtnStyle: React.CSSProperties = {
-  padding: "8px 18px", borderRadius: 8,
+  padding: "8px 18px", borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.14)", background: "transparent",
-  color: "#6B6B6B", fontSize: 13, fontWeight: 600, cursor: "pointer",
+  color: "#6E6E73", fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 
 const dangerBtnStyle: React.CSSProperties = {
-  padding: "8px 18px", borderRadius: 8, border: "none",
-  background: "rgba(220,38,38,0.15)", color: "#C2362B",
+  padding: "8px 18px", borderRadius: 999, border: "none",
+  background: "rgba(220,38,38,0.15)", color: "#D70015",
   fontSize: 13, fontWeight: 600, cursor: "pointer",
 }
 
@@ -866,9 +865,9 @@ const detailRowStyle: React.CSSProperties = {
 }
 
 const detailLabelStyle: React.CSSProperties = {
-  minWidth: 80, color: "#737373", fontSize: 12, fontWeight: 600,
+  minWidth: 80, color: "#6E6E73", fontSize: 12, fontWeight: 600,
 }
 
 const detailValueStyle: React.CSSProperties = {
-  color: "#141414", fontSize: 14,
+  color: "#1D1D1F", fontSize: 14,
 }

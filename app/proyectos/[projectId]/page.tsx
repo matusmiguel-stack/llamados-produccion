@@ -468,7 +468,7 @@ export default function ProjectDetailPage() {
       />
 
       <main
-        style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}
+        style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}
       >
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
@@ -522,7 +522,7 @@ export default function ProjectDetailPage() {
                     style={{
                       padding: "10px 12px", borderRadius: 10, fontSize: 13, fontWeight: 600,
                       border: "1px solid rgba(0,0,0,0.17)", background: "#FFFFFF",
-                      color: "#262626", outline: "none",
+                      color: "#1D1D1F", outline: "none",
                     }}
                   >
                     {gruposReporte.map((g, i) => (
@@ -538,7 +538,7 @@ export default function ProjectDetailPage() {
                     padding: "10px 18px", borderRadius: 10,
                     cursor: generatingReport ? "not-allowed" : "pointer",
                     background: generatingReport ? "rgba(0,0,0,0.05)" : "rgba(0,0,0,0.05)",
-                    border: "1px solid rgba(0,0,0,0.2)", color: "#3F3F3F",
+                    border: "1px solid rgba(0,0,0,0.2)", color: "#3A3A3C",
                     fontSize: 13, fontWeight: 600,
                     opacity: generatingReport ? 0.6 : 1,
                   }}
@@ -553,7 +553,7 @@ export default function ProjectDetailPage() {
                     padding: "10px 18px", borderRadius: 10,
                     cursor: generatingXlsx ? "not-allowed" : "pointer",
                     background: generatingXlsx ? "rgba(52,211,153,0.06)" : "rgba(52,211,153,0.10)",
-                    border: "1px solid rgba(52,211,153,0.3)", color: "#1F7A4D",
+                    border: "1px solid rgba(52,211,153,0.3)", color: "#248A3D",
                     fontSize: 13, fontWeight: 600,
                     opacity: generatingXlsx ? 0.6 : 1,
                   }}
@@ -808,10 +808,10 @@ export default function ProjectDetailPage() {
                       fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
                       border: esEgresosDirectos ? "1px solid rgba(52,211,153,0.45)" : "1px solid rgba(0,0,0,0.17)",
                       background: esEgresosDirectos ? "rgba(52,211,153,0.14)" : "transparent",
-                      color: esEgresosDirectos ? "#1F8A55" : "#6B6B6B",
+                      color: esEgresosDirectos ? "#248A3D" : "#6E6E73",
                     }}
                   >
-                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: esEgresosDirectos ? "#1F8A55" : "#D4D4D4" }} />
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: esEgresosDirectos ? "#248A3D" : "#D2D2D7" }} />
                     {isMobile ? "Iguala" : "Egresos directos (iguala)"}
                   </button>
                 )}
@@ -999,10 +999,10 @@ function PresupuestoPanel({
 
   // ── Con cotización liberada ────────────────────────────────────────────────
   const t = totals
-  const realColor = !t ? "#6B6B6B"
-    : t.realUtilidad >= t.libUtilidad ? "#1F8A55"
-    : t.realUtilidad > 0 ? "#A86B00"
-    : "#C2362B"
+  const realColor = !t ? "#6E6E73"
+    : t.realUtilidad >= t.libUtilidad ? "#248A3D"
+    : t.realUtilidad > 0 ? "#B25000"
+    : "#D70015"
 
   const hasAnyReal = sections.some((s) =>
     s.items.some((i) => i.actual_qty != null || i.actual_days != null || i.actual_unit_price != null)
@@ -1017,9 +1017,9 @@ function PresupuestoPanel({
             <p style={modulePanelTitleStyle}>Presupuesto</p>
             <p style={modulePanelHintStyle}>
               Basado en cotización liberada:{" "}
-              <strong style={{ color: "#262626" }}>{releasedQuote.name}</strong>
+              <strong style={{ color: "#1D1D1F" }}>{releasedQuote.name}</strong>
               {!hasAnyReal && (
-                <span style={{ color: "#A86B00", marginLeft: 10 }}>
+                <span style={{ color: "#B25000", marginLeft: 10 }}>
                   · Sin costos reales registrados aún
                 </span>
               )}
@@ -1046,7 +1046,7 @@ function PresupuestoPanel({
         }}>
           {/* Proyectado */}
           <div style={budgetCardStyle("rgba(0,0,0,0.05)", "rgba(0,0,0,0.08)")}>
-            <p style={{ ...budgetCardTitleStyle, color: "#131313" }}>Proyectado — Liberado</p>
+            <p style={{ ...budgetCardTitleStyle, color: "#1D1D1F" }}>Proyectado — Liberado</p>
             <div style={budgetRowStyle}>
               <span style={budgetLabelStyle}>Gasto liberado</span>
               <span style={budgetValueStyle}>{fmt(t.libGasto)}</span>
@@ -1056,12 +1056,12 @@ function PresupuestoPanel({
               <span style={budgetValueStyle}>{fmt(t.libVenta)}</span>
             </div>
             <div style={{ ...budgetRowStyle, borderTop: "1px solid rgba(0,0,0,0.09)", paddingTop: 10, marginTop: 4 }}>
-              <span style={{ ...budgetLabelStyle, color: "#262626", fontWeight: 600 }}>Utilidad proyectada</span>
-              <span style={{ ...budgetValueStyle, color: "#131313", fontSize: 20, fontWeight: 700 }}>{fmt(t.libUtilidad)}</span>
+              <span style={{ ...budgetLabelStyle, color: "#1D1D1F", fontWeight: 600 }}>Utilidad proyectada</span>
+              <span style={{ ...budgetValueStyle, color: "#1D1D1F", fontSize: 20, fontWeight: 700 }}>{fmt(t.libUtilidad)}</span>
             </div>
             <div style={budgetRowStyle}>
               <span style={budgetLabelStyle}>% sobre venta</span>
-              <span style={{ ...budgetValueStyle, color: "#131313", fontWeight: 600 }}>{t.libPct.toFixed(1)}%</span>
+              <span style={{ ...budgetValueStyle, color: "#1D1D1F", fontWeight: 600 }}>{t.libPct.toFixed(1)}%</span>
             </div>
           </div>
 
@@ -1075,14 +1075,14 @@ function PresupuestoPanel({
             </p>
             <div style={budgetRowStyle}>
               <span style={budgetLabelStyle}>Gasto real (ítems)</span>
-              <span style={{ ...budgetValueStyle, color: t.realGasto > t.libGasto ? "#C2362B" : t.realGasto < t.libGasto ? "#1F8A55" : "#6B6B6B" }}>
+              <span style={{ ...budgetValueStyle, color: t.realGasto > t.libGasto ? "#D70015" : t.realGasto < t.libGasto ? "#248A3D" : "#6E6E73" }}>
                 {fmt(t.realGasto - t.extraAmt)}
               </span>
             </div>
             {t.extraAmt > 0 && (
               <div style={budgetRowStyle}>
                 <span style={budgetLabelStyle}>Gastos adicionales</span>
-                <span style={{ ...budgetValueStyle, color: "#C2362B" }}>{fmt(t.extraAmt)}</span>
+                <span style={{ ...budgetValueStyle, color: "#D70015" }}>{fmt(t.extraAmt)}</span>
               </div>
             )}
             <div style={budgetRowStyle}>
@@ -1090,7 +1090,7 @@ function PresupuestoPanel({
               <span style={budgetValueStyle}>{fmt(t.libVenta)}</span>
             </div>
             <div style={{ ...budgetRowStyle, borderTop: "1px solid rgba(0,0,0,0.09)", paddingTop: 10, marginTop: 4 }}>
-              <span style={{ ...budgetLabelStyle, color: "#262626", fontWeight: 600 }}>Utilidad real</span>
+              <span style={{ ...budgetLabelStyle, color: "#1D1D1F", fontWeight: 600 }}>Utilidad real</span>
               <span style={{ ...budgetValueStyle, color: realColor, fontSize: 20, fontWeight: 700 }}>{fmt(t.realUtilidad)}</span>
             </div>
             <div style={budgetRowStyle}>
@@ -1111,17 +1111,17 @@ function PresupuestoPanel({
           padding: "8px 14px",
           gap: 8,
         }}>
-          <span style={{ color: "#858585", fontSize: 10, fontWeight: 700,}}>Rubro</span>
-          <span style={{ color: "#858585", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Proyectado</span>
-          <span style={{ color: "#858585", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Real</span>
-          {!isMobile && <span style={{ color: "#858585", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Diferencia</span>}
+          <span style={{ color: "#86868B", fontSize: 10, fontWeight: 700,}}>Rubro</span>
+          <span style={{ color: "#86868B", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Proyectado</span>
+          <span style={{ color: "#86868B", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Real</span>
+          {!isMobile && <span style={{ color: "#86868B", fontSize: 10, fontWeight: 700, textAlign: "right" }}>Diferencia</span>}
         </div>
 
         {sections.filter((s) => s.items.some((i) => libItemFin(i).venta > 0)).map((sec, idx) => {
           const libSecVenta = sec.items.reduce((sum, i) => sum + libItemFin(i).venta, 0)
           const realSecGasto = sec.items.reduce((sum, i) => sum + realItemGastoForBudget(i), 0)
           const diff = libSecVenta - realSecGasto
-          const diffColor = diff > 0 ? "#1F8A55" : diff < 0 ? "#C2362B" : "#6B6B6B"
+          const diffColor = diff > 0 ? "#248A3D" : diff < 0 ? "#D70015" : "#6E6E73"
           const isOdd = idx % 2 === 1
           return (
             <div
@@ -1136,9 +1136,9 @@ function PresupuestoPanel({
                 alignItems: "center",
               }}
             >
-              <span style={{ color: "#3F3F3F", fontSize: 13 }}>{sec.name}</span>
-              <span style={{ color: "#6B6B6B", fontSize: 13, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(libSecVenta)}</span>
-              <span style={{ color: "#262626", fontSize: 13, fontWeight: 600, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(realSecGasto)}</span>
+              <span style={{ color: "#3A3A3C", fontSize: 13 }}>{sec.name}</span>
+              <span style={{ color: "#6E6E73", fontSize: 13, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(libSecVenta)}</span>
+              <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 600, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(realSecGasto)}</span>
               {!isMobile && (
                 <span style={{ color: diffColor, fontSize: 13, fontWeight: 600, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                   {diff >= 0 ? "+" : ""}{fmt(diff)}
@@ -1159,11 +1159,11 @@ function PresupuestoPanel({
             borderTop: "1px solid rgba(0,0,0,0.11)",
             alignItems: "center",
           }}>
-            <span style={{ color: "#262626", fontSize: 13, fontWeight: 700 }}>TOTAL</span>
-            <span style={{ color: "#131313", fontSize: 13, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(t.libVenta)}</span>
+            <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 700 }}>TOTAL</span>
+            <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(t.libVenta)}</span>
             <span style={{ color: realColor, fontSize: 13, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmt(t.realGasto)}</span>
             {!isMobile && (
-              <span style={{ color: t.libVenta - t.realGasto >= 0 ? "#1F8A55" : "#C2362B", fontSize: 13, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+              <span style={{ color: t.libVenta - t.realGasto >= 0 ? "#248A3D" : "#D70015", fontSize: 13, fontWeight: 700, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                 {t.libVenta - t.realGasto >= 0 ? "+" : ""}{fmt(t.libVenta - t.realGasto)}
               </span>
             )}
@@ -1192,10 +1192,10 @@ const budgetRowStyle: React.CSSProperties = {
   display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8,
 }
 const budgetLabelStyle: React.CSSProperties = {
-  color: "#737373", fontSize: 12,
+  color: "#6E6E73", fontSize: 12,
 }
 const budgetValueStyle: React.CSSProperties = {
-  color: "#6B6B6B", fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums",
+  color: "#6E6E73", fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums",
 }
 
 function TrashIcon() {
@@ -1265,7 +1265,7 @@ function QuotesPanel({
       ) : quotes.length === 0 ? (
         <div style={emptyStyle}>
           No hay cotizaciones en este proyecto.{" "}
-          <Link href={newQuoteHref} style={{ color: "#131313" }}>
+          <Link href={newQuoteHref} style={{ color: "#1D1D1F" }}>
             Crea la primera.
           </Link>
         </div>
@@ -1569,7 +1569,7 @@ function QuoteModal({
               <span style={statusBadgeStyle(quote.status)}>
                 {quote.status === "approved" ? "APROBADO" : "DRAFT"}
               </span>
-              <span style={{ color: "#737373", fontSize: 12 }}>
+              <span style={{ color: "#6E6E73", fontSize: 12 }}>
                 Markup {quote.markup_percentage}%
                 {(quote.financiamiento_percentage || 0) > 0 ? ` · Financiamiento ${quote.financiamiento_percentage}%` : ""}
               </span>
@@ -1619,13 +1619,13 @@ function QuoteModal({
         {/* Panel de mover cotización */}
         {showMove && (
           <div style={movePanelStyle}>
-            <p style={{ color: "#131313", fontSize: 11, fontWeight: 700, margin: "0 0 12px", letterSpacing: 0.5 }}>
+            <p style={{ color: "#1D1D1F", fontSize: 11, fontWeight: 700, margin: "0 0 12px", letterSpacing: 0.5 }}>
               MOVER COTIZACIÓN A OTRO PROYECTO
             </p>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
               {/* Paso 1: Cliente */}
               <div>
-                <p style={{ color: "#737373", fontSize: 11, margin: "0 0 4px" }}>1. Cliente</p>
+                <p style={{ color: "#6E6E73", fontSize: 11, margin: "0 0 4px" }}>1. Cliente</p>
                 <select
                   value={moveClientId}
                   onChange={(e) => { setMoveClientId(e.target.value); setMoveSubfolderId(""); setMoveProjectId("") }}
@@ -1637,7 +1637,7 @@ function QuoteModal({
               </div>
               {/* Paso 2: Subcarpeta */}
               <div>
-                <p style={{ color: "#737373", fontSize: 11, margin: "0 0 4px" }}>2. Subcarpeta</p>
+                <p style={{ color: "#6E6E73", fontSize: 11, margin: "0 0 4px" }}>2. Subcarpeta</p>
                 <select
                   value={moveSubfolderId}
                   onChange={(e) => { setMoveSubfolderId(e.target.value); setMoveProjectId("") }}
@@ -1652,7 +1652,7 @@ function QuoteModal({
               </div>
               {/* Paso 3: Proyecto */}
               <div>
-                <p style={{ color: "#737373", fontSize: 11, margin: "0 0 4px" }}>3. Proyecto</p>
+                <p style={{ color: "#6E6E73", fontSize: 11, margin: "0 0 4px" }}>3. Proyecto</p>
                 <select
                   value={moveProjectId}
                   onChange={(e) => setMoveProjectId(e.target.value)}
@@ -1687,7 +1687,7 @@ function QuoteModal({
         {/* Sections */}
         <div style={modalBodyStyle}>
           {sections.length === 0 ? (
-            <p style={{ color: "#737373", fontSize: 13 }}>
+            <p style={{ color: "#6E6E73", fontSize: 13 }}>
               Esta cotización no tiene secciones.
             </p>
           ) : (
@@ -1708,7 +1708,7 @@ function QuoteModal({
                         gridTemplateColumns: COL,
                         gap: 8,
                         padding: "0 4px 6px",
-                        color: "#737373",
+                        color: "#6E6E73",
                         fontSize: 10,
                         fontWeight: 600,
                       }}
@@ -1745,7 +1745,7 @@ function QuoteModal({
                               <p
                                 style={{
                                   margin: 0,
-                                  color: "#141414",
+                                  color: "#1D1D1F",
                                   fontSize: 13,
                                   fontWeight: 500,
                                 }}
@@ -1755,7 +1755,7 @@ function QuoteModal({
                               <p
                                 style={{
                                   margin: 0,
-                                  color: "#737373",
+                                  color: "#6E6E73",
                                   fontSize: 11,
                                 }}
                               >
@@ -1765,7 +1765,7 @@ function QuoteModal({
                               <p
                                 style={{
                                   margin: 0,
-                                  color: "#131313",
+                                  color: "#1D1D1F",
                                   fontSize: 13,
                                   fontWeight: 600,
                                 }}
@@ -1777,7 +1777,7 @@ function QuoteModal({
                             <>
                               <span
                                 style={{
-                                  color: "#262626",
+                                  color: "#1D1D1F",
                                   fontSize: 13,
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
@@ -1792,10 +1792,10 @@ function QuoteModal({
                               <span style={readCellStyle}>
                                 {fmt(libItemFin(item).gasto)}
                               </span>
-                              <span style={{ ...readCellStyle, color: "#1F8A55" }}>{fmt(libItemFin(item).utilidad)}</span>
+                              <span style={{ ...readCellStyle, color: "#248A3D" }}>{fmt(libItemFin(item).utilidad)}</span>
                               <span
                                 style={{
-                                  color: "#6B6B6B",
+                                  color: "#6E6E73",
                                   fontSize: 12,
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
@@ -1807,7 +1807,7 @@ function QuoteModal({
                               <span
                                 style={{
                                   ...readCellStyle,
-                                  color: "#131313",
+                                  color: "#1D1D1F",
                                   fontWeight: 600,
                                 }}
                               >
@@ -1827,25 +1827,25 @@ function QuoteModal({
           {/* Totals */}
           <div style={modalTotalsStyle}>
             <div style={modalTotalRowStyle}>
-              <span style={{ color: "#737373", fontSize: 13 }}>Subtotal</span>
-              <span style={{ color: "#262626", fontSize: 13, fontWeight: 600 }}>
+              <span style={{ color: "#6E6E73", fontSize: 13 }}>Subtotal</span>
+              <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 600 }}>
                 {fmt(subtotal)}
               </span>
             </div>
             <div style={modalTotalRowStyle}>
-              <span style={{ color: "#737373", fontSize: 13 }}>
+              <span style={{ color: "#6E6E73", fontSize: 13 }}>
                 Markup ({quote.markup_percentage}%)
               </span>
-              <span style={{ color: "#262626", fontSize: 13, fontWeight: 600 }}>
+              <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 600 }}>
                 {fmt(markupAmt)}
               </span>
             </div>
             {(quote.financiamiento_percentage || 0) > 0 && (
               <div style={modalTotalRowStyle}>
-                <span style={{ color: "#737373", fontSize: 13 }}>
+                <span style={{ color: "#6E6E73", fontSize: 13 }}>
                   Financiamiento ({quote.financiamiento_percentage}%)
                 </span>
-                <span style={{ color: "#262626", fontSize: 13, fontWeight: 600 }}>
+                <span style={{ color: "#1D1D1F", fontSize: 13, fontWeight: 600 }}>
                   {fmt(financiamientoAmt)}
                 </span>
               </div>
@@ -1859,12 +1859,12 @@ function QuoteModal({
               }}
             >
               <span
-                style={{ color: "#141414", fontSize: 15, fontWeight: 700 }}
+                style={{ color: "#1D1D1F", fontSize: 15, fontWeight: 700 }}
               >
                 Total
               </span>
               <span
-                style={{ color: "#131313", fontSize: 20, fontWeight: 700 }}
+                style={{ color: "#1D1D1F", fontSize: 20, fontWeight: 700 }}
               >
                 {fmt(total)}
               </span>
@@ -1882,9 +1882,9 @@ function QuoteModal({
             style={{ background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.1)", borderRadius: 20, boxShadow: "0 32px 80px rgba(0,0,0,0.13)", padding: "28px 28px 24px", width: "100%", maxWidth: 400 }}
             onClick={e => e.stopPropagation()}
           >
-            <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700, color: "#141414", textAlign: "center" }}>{aprobarCodigo?.adicional ? "Aprobar cotización adicional" : "Aprobar proyecto"}</h2>
-            <p style={{ margin: "0 0 18px", color: "#6B6B6B", fontSize: 13, textAlign: "center", lineHeight: 1.6 }}>
-              Esto creará una entrada en <strong style={{ color: "#262626" }}>Ingresos</strong> con los totales de esta cotización.
+            <h2 style={{ margin: "0 0 6px", fontSize: 18, fontWeight: 700, color: "#1D1D1F", textAlign: "center" }}>{aprobarCodigo?.adicional ? "Aprobar cotización adicional" : "Aprobar proyecto"}</h2>
+            <p style={{ margin: "0 0 18px", color: "#6E6E73", fontSize: 13, textAlign: "center", lineHeight: 1.6 }}>
+              Esto creará una entrada en <strong style={{ color: "#1D1D1F" }}>Ingresos</strong> con los totales de esta cotización.
             </p>
 
             {/* Resumen */}
@@ -1898,17 +1898,17 @@ function QuoteModal({
                 { label: "Total",     value: fmt(total * 1.16), bold: true },
               ].map(r => (
                 <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
-                  <span style={{ color: "#737373", fontSize: 13 }}>{r.label}</span>
-                  <span style={{ color: r.bold ? "#141414" : "#3F3F3F", fontWeight: r.bold ? 700 : 500, fontSize: 13, fontFamily: r.bold ? "monospace" : undefined }}>{r.value}</span>
+                  <span style={{ color: "#6E6E73", fontSize: 13 }}>{r.label}</span>
+                  <span style={{ color: r.bold ? "#1D1D1F" : "#3A3A3C", fontWeight: r.bold ? 700 : 500, fontSize: 13, fontFamily: r.bold ? "monospace" : undefined }}>{r.value}</span>
                 </div>
               ))}
             </div>
 
             {aprobarCodigo?.adicional && (
               <div style={{ marginTop: 16 }}>
-                <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 600, color: "#737373" }}>Nombre en Ingresos</p>
-                <p style={{ margin: "0 0 8px", fontSize: 11, color: "#858585", lineHeight: 1.5 }}>
-                  El proyecto ya tiene una línea aprobada, esta se agrega aparte como <strong style={{ color: "#3F3F3F" }}>{aprobarCodigo.codigo}</strong>.
+                <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 600, color: "#6E6E73" }}>Nombre en Ingresos</p>
+                <p style={{ margin: "0 0 8px", fontSize: 11, color: "#86868B", lineHeight: 1.5 }}>
+                  El proyecto ya tiene una línea aprobada, esta se agrega aparte como <strong style={{ color: "#3A3A3C" }}>{aprobarCodigo.codigo}</strong>.
                 </p>
                 <input
                   value={aprobarNombre}
@@ -1917,24 +1917,24 @@ function QuoteModal({
                   style={{
                     width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: 9, fontSize: 13,
                     border: "1px solid rgba(0,0,0,0.14)", background: "#FFFFFF",
-                    color: "#262626", outline: "none",
+                    color: "#1D1D1F", outline: "none",
                   }}
                 />
-                <p style={{ margin: "6px 0 0", fontSize: 11, color: "#737373" }}>
-                  Quedará como: <strong style={{ color: "#262626" }}>{aprobarCodigo.codigo} {aprobarNombre.trim() || quote.name}</strong>
+                <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6E6E73" }}>
+                  Quedará como: <strong style={{ color: "#1D1D1F" }}>{aprobarCodigo.codigo} {aprobarNombre.trim() || quote.name}</strong>
                 </p>
               </div>
             )}
 
             {/* Empresa */}
             <div style={{ marginTop: 16 }}>
-              <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "#737373" }}>Empresa</p>
+              <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "#6E6E73" }}>Empresa</p>
               <div style={{ display: "flex", gap: 8 }}>
                 {(["retro_studio", "retro_films"] as const).map(e => (
                   <button
                     key={e}
                     onClick={() => setAprobarEmpresa(e)}
-                    style={{ flex: 1, padding: "9px 0", borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: "pointer", border: aprobarEmpresa === e ? "1px solid rgba(52,211,153,0.4)" : "1px solid rgba(0,0,0,0.1)", background: aprobarEmpresa === e ? "rgba(16,185,129,0.15)" : "transparent", color: aprobarEmpresa === e ? "#1F8A55" : "#8A8A8A" }}
+                    style={{ flex: 1, padding: "9px 0", borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: "pointer", border: aprobarEmpresa === e ? "1px solid rgba(52,211,153,0.4)" : "1px solid rgba(0,0,0,0.1)", background: aprobarEmpresa === e ? "rgba(16,185,129,0.15)" : "transparent", color: aprobarEmpresa === e ? "#248A3D" : "#86868B" }}
                   >
                     {e === "retro_studio" ? "Retro Studio" : "Retro Films"}
                   </button>
@@ -1944,14 +1944,14 @@ function QuoteModal({
 
             {/* Responsable */}
             <div style={{ marginTop: 16 }}>
-              <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "#737373" }}>Responsable</p>
+              <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "#6E6E73" }}>Responsable</p>
               <select
                 value={aprobarResponsable}
                 onChange={(e) => setAprobarResponsable(e.target.value)}
                 style={{
                   width: "100%", padding: "9px 12px", borderRadius: 9, fontSize: 13,
                   border: "1px solid rgba(0,0,0,0.14)", background: "#FFFFFF",
-                  color: aprobarResponsable ? "#262626" : "#8A8A8A", outline: "none",
+                  color: aprobarResponsable ? "#1D1D1F" : "#86868B", outline: "none",
                 }}
               >
                 <option value="">Sin asignar</option>
@@ -1963,10 +1963,10 @@ function QuoteModal({
 
             {/* Actions */}
             <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button onClick={() => setShowAprobar(false)} disabled={aproving} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6B6B6B", fontSize: 13, cursor: "pointer" }}>
+              <button onClick={() => setShowAprobar(false)} disabled={aproving} style={{ flex: 1, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", color: "#6E6E73", fontSize: 13, cursor: "pointer" }}>
                 Cancelar
               </button>
-              <button onClick={confirmarAprobacion} disabled={aproving} style={{ flex: 2, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(52,211,153,0.3)", background: "#1F8A55", color: "#FFFFFF", fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 24px rgba(16,185,129,0.25)" }}>
+              <button onClick={confirmarAprobacion} disabled={aproving} style={{ flex: 2, padding: "11px 0", borderRadius: 10, border: "1px solid rgba(52,211,153,0.3)", background: "#248A3D", color: "#FFFFFF", fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 24px rgba(16,185,129,0.25)" }}>
                 {aproving ? "Aprobando…" : "✓ Confirmar aprobación"}
               </button>
             </div>
@@ -2200,7 +2200,7 @@ function statusBadgeStyle(
     approved: {
       bg: "rgba(34,197,94,0.12)",
       border: "rgba(74,222,128,0.22)",
-      text: "#1F7A4D",
+      text: "#248A3D",
     },
   }
   const c = map[status]
@@ -2230,7 +2230,7 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 980,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
@@ -2239,29 +2239,27 @@ const pageHeaderStyle: React.CSSProperties = {
 
 const eyebrowStyle: React.CSSProperties = {
   margin: 0,
-  color: "#131313",
+  color: "#1D1D1F",
   fontSize: 11,
   fontWeight: 700,
 }
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#141414",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
 const drivePanelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -2281,10 +2279,10 @@ const backButtonStyle: React.CSSProperties = {
   alignItems: "center",
   width: "fit-content",
   padding: "8px 12px",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.12)",
-  background: "#FFFFFF",
-  color: "#3F3F3F",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#3A3A3C",
   textDecoration: "none",
   fontSize: 13,
   fontWeight: 500,
@@ -2298,31 +2296,31 @@ const breadcrumbStyle: React.CSSProperties = {
 }
 
 const breadcrumbLinkStyle: React.CSSProperties = {
-  color: "#131313",
+  color: "#1D1D1F",
   textDecoration: "none",
   fontSize: 12,
   fontWeight: 600,
 }
 
 const breadcrumbDividerStyle: React.CSSProperties = {
-  color: "#858585",
+  color: "#86868B",
   fontSize: 12,
 }
 
 const breadcrumbMutedStyle: React.CSSProperties = {
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
 const breadcrumbCurrentStyle: React.CSSProperties = {
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 12,
   fontWeight: 600,
 }
 
 const projectDescriptionStyle: React.CSSProperties = {
   margin: "0 0 14px",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 13,
   lineHeight: 1.5,
 }
@@ -2349,7 +2347,6 @@ const moduleCardStyle: React.CSSProperties = {
 const moduleCardActiveStyle: React.CSSProperties = {
   background: "rgba(0,0,0,0.05)",
   border: "1px solid rgba(0,0,0,0.12)",
-  boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
 }
 
 function moduleIconWrapStyle(
@@ -2364,7 +2361,7 @@ function moduleIconWrapStyle(
     width: 40,
     height: 40,
     borderRadius: 11,
-    color: active ? "#262626" : isQuotes ? "#3F3F3F" : "#1D5FA8",
+    color: active ? "#1D1D1F" : isQuotes ? "#3A3A3C" : "#0066CC",
     background: active
       ? "rgba(0,0,0,0.05)"
       : isQuotes
@@ -2379,13 +2376,13 @@ function moduleIconWrapStyle(
 }
 
 const moduleLabelStyle: React.CSSProperties = {
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const moduleDescriptionStyle: React.CSSProperties = {
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
   lineHeight: 1.45,
 }
@@ -2397,7 +2394,7 @@ const comingSoonBadgeStyle: React.CSSProperties = {
   borderRadius: 999,
   background: "rgba(0,0,0,0.04)",
   border: "1px solid rgba(0,0,0,0.12)",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 10,
   fontWeight: 600,
 }
@@ -2417,14 +2414,14 @@ const modulePanelHeaderStyle: React.CSSProperties = {
 
 const modulePanelTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 15,
   fontWeight: 600,
 }
 
 const modulePanelHintStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -2438,27 +2435,27 @@ const placeholderBoxStyle: React.CSSProperties = {
 
 const placeholderTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const placeholderTextStyle: React.CSSProperties = {
   margin: "8px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   lineHeight: 1.5,
 }
 
 const placeholderStrongStyle: React.CSSProperties = {
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontWeight: 600,
 }
 
 const emptyStyle: React.CSSProperties = {
   padding: "28px 16px",
   textAlign: "center",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
@@ -2466,13 +2463,12 @@ const newQuoteButtonStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   padding: "7px 14px",
-  borderRadius: 8,
-  background: "#131313",
+  borderRadius: 999,
+  background: "#0071E3",
   color: "#FFFFFF",
   textDecoration: "none",
   fontSize: 13,
   fontWeight: 600,
-  boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
   whiteSpace: "nowrap",
   flexShrink: 0,
 }
@@ -2501,25 +2497,25 @@ const quoteRowIconStyle: React.CSSProperties = {
   borderRadius: 10,
   background: "rgba(0,0,0,0.05)",
   border: "1px solid rgba(0,0,0,0.12)",
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   flexShrink: 0,
 }
 
 const quoteRowNameStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const quoteRowMetaStyle: React.CSSProperties = {
   margin: "3px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
 const quoteRowArrowStyle: React.CSSProperties = {
-  color: "#858585",
+  color: "#86868B",
   fontSize: 16,
   flexShrink: 0,
 }
@@ -2546,10 +2542,10 @@ const deleteQuoteBtnStyle: React.CSSProperties = {
   justifyContent: "center",
   width: 32,
   height: 32,
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(248,113,113,0.25)",
   background: "rgba(248,113,113,0.08)",
-  color: "#C2362B",
+  color: "#D70015",
   cursor: "pointer",
   flexShrink: 0,
 }
@@ -2588,14 +2584,14 @@ const modalHeaderStyle: React.CSSProperties = {
 
 const modalEyebrowStyle: React.CSSProperties = {
   margin: 0,
-  color: "#131313",
+  color: "#1D1D1F",
   fontSize: 10,
   fontWeight: 700,
 }
 
 const modalTitleStyle: React.CSSProperties = {
   margin: "4px 0 0",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 20,
   fontWeight: 700,
   letterSpacing: -0.4,
@@ -2607,7 +2603,7 @@ const modalCloseStyle: React.CSSProperties = {
   borderRadius: 9,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "#FFFFFF",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 14,
   flexShrink: 0,
@@ -2637,20 +2633,20 @@ const modalSectionHeaderStyle: React.CSSProperties = {
 
 const modalSectionTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: "#262626",
+  color: "#1D1D1F",
   fontSize: 14,
   fontWeight: 600,
 }
 
 const modalSectionTotalStyle: React.CSSProperties = {
-  color: "#131313",
+  color: "#1D1D1F",
   fontSize: 13,
   fontWeight: 600,
   whiteSpace: "nowrap",
 }
 
 const readCellStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 12,
   textAlign: "right",
 }
@@ -2676,10 +2672,10 @@ const pdfExportButtonStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "7px 14px",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.15)",
-  background: "#FFFFFF",
-  color: "#6B6B6B",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
@@ -2691,10 +2687,10 @@ const editQuoteBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "7px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(52,211,153,0.3)",
   background: "rgba(52,211,153,0.08)",
-  color: "#1F8A55",
+  color: "#248A3D",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
@@ -2707,10 +2703,10 @@ const liberarBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "7px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(251,191,36,0.3)",
   background: "rgba(251,191,36,0.08)",
-  color: "#A86B00",
+  color: "#B25000",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
@@ -2723,10 +2719,10 @@ const moveQuoteBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "7px 14px",
-  borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.2)",
-  background: "rgba(0,0,0,0.05)",
-  color: "#131313",
+  borderRadius: 999,
+  border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)",
+  color: "#1D1D1F",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
@@ -2738,10 +2734,10 @@ const aprobarQuoteBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "7px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(52,211,153,0.35)",
   background: "rgba(16,185,129,0.12)",
-  color: "#1F8A55",
+  color: "#248A3D",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
@@ -2762,7 +2758,7 @@ const moveSelectStyle: React.CSSProperties = {
   border: "1px solid rgba(0,0,0,0.12)",
   borderRadius: 8,
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   boxSizing: "border-box",
@@ -2770,9 +2766,9 @@ const moveSelectStyle: React.CSSProperties = {
 
 const moveConfirmBtnStyle: React.CSSProperties = {
   padding: "8px 18px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "none",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   cursor: "pointer",
   fontSize: 13,
@@ -2781,10 +2777,10 @@ const moveConfirmBtnStyle: React.CSSProperties = {
 
 const moveCancelBtnStyle: React.CSSProperties = {
   padding: "8px 14px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.14)",
   background: "transparent",
-  color: "#737373",
+  color: "#6E6E73",
   cursor: "pointer",
   fontSize: 13,
 }

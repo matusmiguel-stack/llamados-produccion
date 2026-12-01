@@ -11,7 +11,7 @@ export function ContactChip({
 }: {
   label: string
   icon?: string
-  color: string        // hex, p. ej. "#131313"
+  color: string        // hex, p. ej. "#48484A"
   style?: React.CSSProperties
 }) {
   const [principal, secundario] = splitLabel(label)

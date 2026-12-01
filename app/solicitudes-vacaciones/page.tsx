@@ -164,10 +164,9 @@ export default function SolicitudesVacacionesPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 24px" : "28px 32px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 24px" : "30px 24px" }}>
         <div style={pageContainerStyle}>
           <header style={pageHeaderStyle}>
-            <p style={eyebrowStyle}>Equipo</p>
             <h1 style={pageTitleStyle}>Solicitudes de vacaciones</h1>
             <p style={pageSubtitleStyle}>
               {pendientes > 0
@@ -243,7 +242,7 @@ export default function SolicitudesVacacionesPage() {
                       </div>
                       {resumen && (
                         <p style={saldoStyle}>
-                          Le quedan <strong style={{ color: resumen.restantes - (esPendiente ? dias : 0) < 0 ? "#C2362B" : "#1F8A55" }}>
+                          Le quedan <strong style={{ color: resumen.restantes - (esPendiente ? dias : 0) < 0 ? "#D70015" : "#248A3D" }}>
                             {resumen.restantes}
                           </strong> de {resumen.corresponden} días
                           {esPendiente && ` · quedarían ${resumen.restantes - dias}`}
@@ -339,31 +338,24 @@ const mainStyle: React.CSSProperties = {
 
 const pageContainerStyle: React.CSSProperties = {
   maxWidth: 780,
-  margin: "0 auto",
+  margin: 0,
 }
 
 const pageHeaderStyle: React.CSSProperties = {
   marginBottom: 18,
 }
 
-const eyebrowStyle: React.CSSProperties = {
-  margin: 0,
-  color: "#131313",
-  fontSize: 11,
-  fontWeight: 700,
-}
 
 const pageTitleStyle: React.CSSProperties = {
-  margin: "6px 0 0",
-  color: "#141414",
-  fontSize: 28,
-  letterSpacing: -0.6,
-  lineHeight: 1.1,
+  margin: 0,
+  color: "#1D1D1F",
+  fontSize: 26,
+    lineHeight: 1.1,
 }
 
 const pageSubtitleStyle: React.CSSProperties = {
   margin: "6px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
 }
 
@@ -384,14 +376,14 @@ const filtroButtonStyle: React.CSSProperties = {
   fontWeight: 600,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   cursor: "pointer",
 }
 
 const filtroActivoStyle: React.CSSProperties = {
   background: "rgba(0,0,0,0.05)",
   border: "1px solid rgba(0,0,0,0.2)",
-  color: "#262626",
+  color: "#1D1D1F",
 }
 
 const filtroCountStyle: React.CSSProperties = {
@@ -403,7 +395,6 @@ const filtroCountStyle: React.CSSProperties = {
 const panelStyle: React.CSSProperties = {
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.05)",
   backdropFilter: "blur(16px)",
   borderRadius: 16,
   padding: "16px 18px",
@@ -412,7 +403,7 @@ const panelStyle: React.CSSProperties = {
 
 const emptyStyle: React.CSSProperties = {
   margin: 0,
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 13,
   textAlign: "center",
   padding: "12px 0",
@@ -430,14 +421,14 @@ const cardHeaderStyle: React.CSSProperties = {
 
 const solicitanteStyle: React.CSSProperties = {
   margin: 0,
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 15,
   fontWeight: 700,
 }
 
 const puestoStyle: React.CSSProperties = {
   margin: "3px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -472,14 +463,14 @@ const diasBlockStyle: React.CSSProperties = {
 const diasNumStyle: React.CSSProperties = {
   fontSize: 24,
   fontWeight: 700,
-  color: "#262626",
+  color: "#1D1D1F",
   lineHeight: 1.1,
   fontVariantNumeric: "tabular-nums",
 }
 
 const diasLabelStyle: React.CSSProperties = {
   fontSize: 10,
-  color: "#131313",
+  color: "#1D1D1F",
   fontWeight: 600,
 }
 
@@ -496,12 +487,12 @@ const chipStyle: React.CSSProperties = {
   fontWeight: 600,
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.1)",
-  color: "#262626",
+  color: "#1D1D1F",
 }
 
 const saldoStyle: React.CSSProperties = {
   margin: "8px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 12,
 }
 
@@ -511,7 +502,7 @@ const notaStyle: React.CSSProperties = {
   borderRadius: 10,
   background: "#FFFFFF",
   border: "1px solid rgba(0,0,0,0.13)",
-  color: "#3F3F3F",
+  color: "#3A3A3C",
   fontSize: 13,
   fontStyle: "italic",
   lineHeight: 1.45,
@@ -519,14 +510,14 @@ const notaStyle: React.CSSProperties = {
 
 const motivoRechazoStyle: React.CSSProperties = {
   margin: "12px 0 0",
-  color: "#B42318",
+  color: "#D70015",
   fontSize: 12,
   lineHeight: 1.45,
 }
 
 const resueltoPorStyle: React.CSSProperties = {
   margin: "10px 0 0",
-  color: "#737373",
+  color: "#6E6E73",
   fontSize: 11,
 }
 
@@ -540,8 +531,8 @@ const accionesStyle: React.CSSProperties = {
 const approveButtonStyle: React.CSSProperties = {
   padding: "9px 18px",
   border: "none",
-  borderRadius: 8,
-  background: "#1F8A55",
+  borderRadius: 999,
+  background: "#248A3D",
   color: "#FFFFFF",
   fontWeight: 600,
   fontSize: 13,
@@ -551,10 +542,10 @@ const approveButtonStyle: React.CSSProperties = {
 
 const dangerButtonStyle: React.CSSProperties = {
   padding: "9px 16px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(248,113,113,0.28)",
   background: "rgba(248,113,113,0.10)",
-  color: "#B42318",
+  color: "#D70015",
   fontWeight: 600,
   fontSize: 13,
   cursor: "pointer",
@@ -562,10 +553,10 @@ const dangerButtonStyle: React.CSSProperties = {
 
 const secondaryButtonStyle: React.CSSProperties = {
   padding: "9px 16px",
-  borderRadius: 8,
+  borderRadius: 999,
   border: "1px solid rgba(0,0,0,0.12)",
   background: "transparent",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontWeight: 600,
   fontSize: 13,
   cursor: "pointer",
@@ -583,7 +574,7 @@ const fieldStyle: React.CSSProperties = {
 }
 
 const fieldLabelStyle: React.CSSProperties = {
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 11,
   fontWeight: 500,
 }
@@ -595,7 +586,7 @@ const textareaStyle: React.CSSProperties = {
   resize: "vertical",
   border: "1px solid rgba(0,0,0,0.12)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   outline: "none",
   fontSize: 13,
   lineHeight: 1.4,

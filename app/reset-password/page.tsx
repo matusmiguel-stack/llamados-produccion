@@ -37,20 +37,20 @@ export default function ResetPasswordPage() {
 
   return (
     <main style={mainStyle}>
-      {/* Logo blanco sobre el grafito, fuera de la tarjeta */}
+      {/* El PNG del logo es blanco: en fondo claro va en negro */}
       <Image
         src="/logo-retro.png"
         alt="Retro"
         width={150}
         height={54}
-        style={{ objectFit: "contain", height: "auto", marginBottom: 28 }}
+        style={{ objectFit: "contain", height: "auto", marginBottom: 28, filter: "brightness(0)" }}
         priority
       />
       <div style={cardStyle}>
 
         {/* ── Loading ── */}
         {view === "loading" && (
-          <p style={{ color: "#737373", textAlign: "center", fontSize: 14 }}>Verificando enlace…</p>
+          <p style={{ color: "#6E6E73", textAlign: "center", fontSize: 14 }}>Verificando enlace…</p>
         )}
 
         {/* ── Invalid / expired ── */}
@@ -141,7 +141,7 @@ function strengthText(pw: string) {
 
 function strengthBar(pw: string): React.CSSProperties {
   const l = strengthLevel(pw)
-  const colors = ["#D92D20", "#C2410C", "#A86B00", "#1F8A55"]
+  const colors = ["#D70015", "#C2410C", "#B25000", "#248A3D"]
   const widths = ["20%", "45%", "70%", "100%"]
   return {
     height: 4,
@@ -153,7 +153,7 @@ function strengthBar(pw: string): React.CSSProperties {
 }
 
 function strengthLabel(pw: string): React.CSSProperties {
-  const colors = ["#D92D20", "#C2410C", "#A86B00", "#1F8A55"]
+  const colors = ["#D70015", "#C2410C", "#B25000", "#248A3D"]
   return {
     fontSize: 11,
     color: colors[strengthLevel(pw)],
@@ -170,8 +170,8 @@ const mainStyle: React.CSSProperties = {
   justifyContent: "center",
   padding: 20,
   flexDirection: "column",
-  background: "#18181A",
-  color: "#141414",
+  background: "#F5F5F7",
+  color: "#1D1D1F",
 }
 
 const cardStyle: React.CSSProperties = {
@@ -179,20 +179,20 @@ const cardStyle: React.CSSProperties = {
   maxWidth: 400,
   background: "#FFFFFF",
   padding: "28px 28px 22px",
-  borderRadius: 14,
+  borderRadius: 18,
 }
 
 const titleStyle: React.CSSProperties = {
   margin: "0 0 8px",
   fontSize: 20,
   fontWeight: 700,
-  color: "#141414",
+  color: "#1D1D1F",
   textAlign: "center",
 }
 
 const subtitleStyle: React.CSSProperties = {
   margin: "0 0 20px",
-  color: "#6B6B6B",
+  color: "#6E6E73",
   fontSize: 14,
   lineHeight: 1.6,
   textAlign: "center",
@@ -207,10 +207,10 @@ const iconStyle: React.CSSProperties = {
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "14px 16px",
-  borderRadius: 12,
+  borderRadius: 11,
   border: "1px solid rgba(0,0,0,0.15)",
   background: "#FFFFFF",
-  color: "#141414",
+  color: "#1D1D1F",
   fontSize: 14,
   outline: "none",
   boxSizing: "border-box",
@@ -230,14 +230,13 @@ const primaryBtnStyle: React.CSSProperties = {
   width: "100%",
   marginTop: 20,
   padding: "14px 0",
-  background: "#131313",
+  background: "#0071E3",
   color: "#FFFFFF",
   border: "none",
-  borderRadius: 12,
+  borderRadius: 999,
   cursor: "pointer",
   fontWeight: 700,
   fontSize: 15,
-  boxShadow: "0 18px 45px rgba(0,0,0,0.06)",
 }
 
 const errorStyle: React.CSSProperties = {
@@ -246,6 +245,6 @@ const errorStyle: React.CSSProperties = {
   borderRadius: 10,
   background: "rgba(239,68,68,0.10)",
   border: "1px solid rgba(239,68,68,0.22)",
-  color: "#B42318",
+  color: "#D70015",
   fontSize: 13,
 }

@@ -55,8 +55,8 @@ export function useVistaPrevia() {
         style={{ width: "100%", maxWidth: 900, height: "92vh", display: "flex", flexDirection: "column", borderRadius: 14, overflow: "hidden", border: "1px solid rgba(0,0,0,0.13)", background: "#FFFFFF" }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: "1px solid rgba(0,0,0,0.09)", flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 700, color: "#141414", fontSize: 14 }}>Vista previa</span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: "#A86B00", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(251,191,36,0.3)", borderRadius: 6, padding: "2px 7px" }}>
+          <span style={{ fontWeight: 700, color: "#1D1D1F", fontSize: 14 }}>Vista previa</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: "#B25000", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(251,191,36,0.3)", borderRadius: 6, padding: "2px 7px" }}>
             SIN TIMBRAR · no es válida ante el SAT
           </span>
           <span style={{ flex: 1 }} />

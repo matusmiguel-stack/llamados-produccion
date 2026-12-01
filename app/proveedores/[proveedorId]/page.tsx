@@ -87,9 +87,9 @@ function fmtDate(iso: string | null): string {
 
 // Estatus de factura (mismos nombres/colores que la página de Finanzas)
 const FAC_STATUS: Record<string, { label: string; bg: string; border: string; text: string }> = {
-  aceptada:  { label: "Por pagar", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.30)", text: "#A86B00" },
-  pagada:    { label: "Pagada",    bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.30)", text: "#1F8A55" },
-  rechazada: { label: "Rechazada", bg: "rgba(248,113,113,0.12)", border: "rgba(248,113,113,0.30)", text: "#C2362B" },
+  aceptada:  { label: "Por pagar", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.30)", text: "#B25000" },
+  pagada:    { label: "Pagada",    bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.30)", text: "#248A3D" },
+  rechazada: { label: "Rechazada", bg: "rgba(248,113,113,0.12)", border: "rgba(248,113,113,0.30)", text: "#D70015" },
 }
 
 const ORIGEN_LABEL: Record<string, string> = {
@@ -502,7 +502,7 @@ export default function ProveedorDetailPage() {
         onLogout={logout}
       />
 
-      <main style={{ ...mainStyle, padding: isMobile ? "76px 14px 40px" : "28px 32px 60px" }}>
+      <main style={{ ...mainStyle, padding: isMobile ? "calc(20px + env(safe-area-inset-top)) 16px 40px" : "30px 24px 60px" }}>
         <div style={pageContainerStyle}>
 
           <Link href="/proveedores" style={backBtnStyle}>← Directorio de proveedores</Link>
@@ -538,20 +538,20 @@ export default function ProveedorDetailPage() {
           {/* Resumen único — lo urgente primero */}
           {canSeeFacturas ? (
             <div style={summaryRowStyle}>
-              <SummaryCard label="Por pagar" value={fmt(totalPorPagar)} color="#A86B00"
+              <SummaryCard label="Por pagar" value={fmt(totalPorPagar)} color="#B25000"
                 hint={`${facCounts.aceptada} factura${facCounts.aceptada === 1 ? "" : "s"}`} />
-              <SummaryCard label="Vencido" value={fmt(totalVencido)} color="#C2362B"
+              <SummaryCard label="Vencido" value={fmt(totalVencido)} color="#D70015"
                 hint={vencidas.length === 0 ? "nada vencido" : `${vencidas.length} factura${vencidas.length === 1 ? "" : "s"}`} />
-              <SummaryCard label="Pagado" value={fmt(totalPagado)} color="#1F8A55"
+              <SummaryCard label="Pagado" value={fmt(totalPagado)} color="#248A3D"
                 hint={`${facCounts.pagada} pago${facCounts.pagada === 1 ? "" : "s"}`} />
-              <SummaryCard label="Total egresado" value={fmt(totalEgresos)} color="#6B6B6B"
+              <SummaryCard label="Total egresado" value={fmt(totalEgresos)} color="#6E6E73"
                 hint={`${egresos.length} rubro${egresos.length === 1 ? "" : "s"} · ${Object.keys(byProject).length} proyecto${Object.keys(byProject).length === 1 ? "" : "s"}`} />
             </div>
           ) : (
             <div style={summaryRowStyle}>
-              <SummaryCard label="Total egresado" value={fmt(totalEgresos)} color="#C2362B" big />
-              <SummaryCard label="Proyectos"      value={String(Object.keys(byProject).length)} color="#6B6B6B" />
-              <SummaryCard label="Ítems"          value={String(egresos.length)} color="#6B6B6B" />
+              <SummaryCard label="Total egresado" value={fmt(totalEgresos)} color="#D70015" big />
+              <SummaryCard label="Proyectos"      value={String(Object.keys(byProject).length)} color="#6E6E73" />
+              <SummaryCard label="Ítems"          value={String(egresos.length)} color="#6E6E73" />
             </div>
           )}
 
@@ -577,8 +577,8 @@ export default function ProveedorDetailPage() {
 
             {egresos.length === 0 ? (
               <div style={emptyStateStyle}>
-                <p style={{ margin: 0, fontSize: 15, color: "#858585" }}>Sin egresos asignados</p>
-                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#858585" }}>Este proveedor aún no tiene rubros capturados en ninguna liberación.</p>
+                <p style={{ margin: 0, fontSize: 15, color: "#86868B" }}>Sin egresos asignados</p>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#86868B" }}>Este proveedor aún no tiene rubros capturados en ninguna liberación.</p>
               </div>
             ) : (
               Object.entries(byProject).map(([grupo, { project_name, client_name, project_id: pid, rows }]) => {
@@ -591,10 +591,10 @@ export default function ProveedorDetailPage() {
                       title={colProj[grupo] ? "Mostrar rubros" : "Ocultar rubros"}
                     >
                       <div>
-                        <span style={{ color: "#737373", fontSize: 12, marginRight: 8 }}>{colProj[grupo] ? "▸" : "▾"}</span>
+                        <span style={{ color: "#6E6E73", fontSize: 12, marginRight: 8 }}>{colProj[grupo] ? "▸" : "▾"}</span>
                         <Link href={`/proyectos/${pid}`} style={projectNameLinkStyle} onClick={e => e.stopPropagation()}>{project_name}</Link>
                         <span style={clientNameStyle}> · {client_name}</span>
-                        <span style={{ color: "#858585", fontSize: 11, marginLeft: 8 }}>({rows.length} rubro{rows.length === 1 ? "" : "s"})</span>
+                        <span style={{ color: "#86868B", fontSize: 11, marginLeft: 8 }}>({rows.length} rubro{rows.length === 1 ? "" : "s"})</span>
                       </div>
                       <span style={projectTotalStyle}>{fmt(projectTotal)}</span>
                     </div>
@@ -622,9 +622,9 @@ export default function ProveedorDetailPage() {
                                     <Link href={`/proyectos/${row.project_id}/liberar/${row.quote_id}`} style={quoteLinkStyle}>{row.quote_name}</Link>
                                   </td>
                                   {/* Sección */}
-                                  <td style={{ ...tdStyle, color: "#737373", fontSize: 12 }}>{row.section_name}</td>
+                                  <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 12 }}>{row.section_name}</td>
                                   {/* Descripción */}
-                                  <td style={{ ...tdStyle, color: "#262626", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.description}</td>
+                                  <td style={{ ...tdStyle, color: "#1D1D1F", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.description}</td>
                                   {/* Combobox proveedor */}
                                   <td style={{ ...tdStyle, minWidth: 200 }}>
                                     <SupplierCombobox
@@ -656,7 +656,7 @@ export default function ProveedorDetailPage() {
                                       style={{ ...editInputStyle, width: 90 }} />
                                   </td>
                                   {/* Preview monto */}
-                                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                                  <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
                                     {fmt(previewMonto)}
                                   </td>
                                   {/* Acciones */}
@@ -683,18 +683,18 @@ export default function ProveedorDetailPage() {
                                 <td style={tdStyle}>
                                   <Link href={`/proyectos/${row.project_id}/liberar/${row.quote_id}`} style={quoteLinkStyle}>{row.quote_name}</Link>
                                 </td>
-                                <td style={{ ...tdStyle, color: "#737373", fontSize: 12 }}>{row.section_name}</td>
-                                <td style={{ ...tdStyle, color: "#262626", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.description}</td>
+                                <td style={{ ...tdStyle, color: "#6E6E73", fontSize: 12 }}>{row.section_name}</td>
+                                <td style={{ ...tdStyle, color: "#1D1D1F", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.description}</td>
                                 <td style={tdStyle}>
-                                  <ContactChip label={contactLabel} icon={isThisProv ? "" : ""} color={isThisProv ? "#A86B00" : "#1F8A55"} style={{ maxWidth: 220 }} />
+                                  <ContactChip label={contactLabel} icon={isThisProv ? "" : ""} color={isThisProv ? "#B25000" : "#248A3D"} style={{ maxWidth: 220 }} />
                                 </td>
-                                <td style={{ ...tdStyle, textAlign: "right", color: "#6B6B6B", fontSize: 12 }}>{qty}</td>
-                                <td style={{ ...tdStyle, textAlign: "right", color: "#6B6B6B", fontSize: 12 }}>{days}</td>
-                                <td style={{ ...tdStyle, textAlign: "right", color: "#6B6B6B", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{price != null ? fmt(price) : "—"}</td>
-                                <td style={{ ...tdStyle, textAlign: "right", color: "#C2362B", fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(row.monto)}</td>
+                                <td style={{ ...tdStyle, textAlign: "right", color: "#6E6E73", fontSize: 12 }}>{qty}</td>
+                                <td style={{ ...tdStyle, textAlign: "right", color: "#6E6E73", fontSize: 12 }}>{days}</td>
+                                <td style={{ ...tdStyle, textAlign: "right", color: "#6E6E73", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{price != null ? fmt(price) : "—"}</td>
+                                <td style={{ ...tdStyle, textAlign: "right", color: "#D70015", fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{fmt(row.monto)}</td>
                                 <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                                   {row.pago_estado === "pagado" ? (
-                                    <span style={{ ...facPillStyle("#1F8A55"), marginRight: 8 }} title="Pago registrado">
+                                    <span style={{ ...facPillStyle("#248A3D"), marginRight: 8 }} title="Pago registrado">
                                       ✓ Pagado{row.pago_fecha ? ` ${fmtDate(row.pago_fecha)}` : ""}
                                     </span>
                                   ) : isThisProv && (
@@ -708,10 +708,10 @@ export default function ProveedorDetailPage() {
                         </tbody>
                         <tfoot>
                           <tr style={{ borderTop: "1px solid rgba(0,0,0,0.1)" }}>
-                            <td colSpan={7} style={{ ...tdStyle, color: "#737373", fontSize: 12, paddingTop: 10 }}>
+                            <td colSpan={7} style={{ ...tdStyle, color: "#6E6E73", fontSize: 12, paddingTop: 10 }}>
                               {rows.length} rubro{rows.length !== 1 ? "s" : ""}
                             </td>
-                            <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", paddingTop: 10 }}>
+                            <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", paddingTop: 10 }}>
                               {fmt(projectTotal)}
                             </td>
                             <td />
@@ -747,7 +747,7 @@ export default function ProveedorDetailPage() {
                         padding: "6px 13px", borderRadius: 999, fontSize: 12, fontWeight: 600, cursor: "pointer",
                         border: `1px solid ${active ? cfg.border : "rgba(0,0,0,0.13)"}`,
                         background: active ? cfg.bg : "transparent",
-                        color: active ? cfg.text : "#6B6B6B",
+                        color: active ? cfg.text : "#6E6E73",
                       }}
                     >
                       {label} ({facCounts[key]})
@@ -758,10 +758,10 @@ export default function ProveedorDetailPage() {
 
               {facturasFiltradas.length === 0 ? (
                 <div style={emptyStateStyle}>
-                  <p style={{ margin: 0, fontSize: 15, color: "#858585" }}>
+                  <p style={{ margin: 0, fontSize: 15, color: "#86868B" }}>
                     {facFilter === "aceptada" ? "Sin facturas por pagar" : facFilter === "pagada" ? "Sin facturas pagadas" : "Sin facturas rechazadas"}
                   </p>
-                  <p style={{ margin: "6px 0 0", fontSize: 12, color: "#858585" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: 12, color: "#86868B" }}>
                     {facturas.length === 0 ? "Este proveedor aún no ha subido facturas al sistema." : "Prueba con otro filtro."}
                   </p>
                 </div>
@@ -785,29 +785,29 @@ export default function ProveedorDetailPage() {
                         opacity: f.status === "pagada" ? 0.78 : 1,
                       }}>
                         <div style={{ flex: 1, minWidth: 220 }}>
-                          <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#262626", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#1D1D1F", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                             {f.concepto || "Factura"}
-                            {vencida && <span style={facPillStyle("#C2362B")}>Vencida</span>}
-                            {f.status === "pagada" && <span style={facPillStyle("#1F8A55")}>✓ Pagada{f.paid_at ? ` ${fmtDate(f.paid_at)}` : ""}</span>}
-                            {f.status === "rechazada" && <span style={facPillStyle("#C2362B")}>Rechazada</span>}
+                            {vencida && <span style={facPillStyle("#D70015")}>Vencida</span>}
+                            {f.status === "pagada" && <span style={facPillStyle("#248A3D")}>✓ Pagada{f.paid_at ? ` ${fmtDate(f.paid_at)}` : ""}</span>}
+                            {f.status === "rechazada" && <span style={facPillStyle("#D70015")}>Rechazada</span>}
                             {f.es_historico && <span style={facPillStyle("#C2410C")}>PASADO</span>}
-                            {f.origen && f.origen !== "proveedor" && <span style={{ fontSize: 11, color: "#1D5FA8", fontWeight: 400 }}>{ORIGEN_LABEL[f.origen] || f.origen}</span>}
+                            {f.origen && f.origen !== "proveedor" && <span style={{ fontSize: 11, color: "#0066CC", fontWeight: 400 }}>{ORIGEN_LABEL[f.origen] || f.origen}</span>}
                           </p>
-                          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#737373" }}>
+                          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#6E6E73" }}>
                             {proyecto}
                             {f.status === "aceptada" && f.fecha_pago && (
                               <> · {vencida ? "venció el" : "pago programado"}{" "}
-                              <span style={{ color: vencida ? "#C2362B" : "#A86B00", fontWeight: 600 }}>{fmtDate(f.fecha_pago)}</span></>
+                              <span style={{ color: vencida ? "#D70015" : "#B25000", fontWeight: 600 }}>{fmtDate(f.fecha_pago)}</span></>
                             )}
                             {f.status === "rechazada" && f.motivo_rechazo && <> · {f.motivo_rechazo}</>}
                           </p>
                         </div>
                         <div style={{ textAlign: "right" }}>
-                          <p style={{ margin: 0, fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: vencida ? "#C2362B" : "#141414" }}>
+                          <p style={{ margin: 0, fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: vencida ? "#D70015" : "#1D1D1F" }}>
                             {pagar > 0 ? fmt(pagar) : "—"}
                           </p>
                           {pagar > 0 && sub > 0 && Math.abs(pagar - sub) > 0.01 && (
-                            <p style={{ margin: 0, fontSize: 11, color: "#737373" }}>{fmt(sub)} + imp.</p>
+                            <p style={{ margin: 0, fontSize: 11, color: "#6E6E73" }}>{fmt(sub)} + imp.</p>
                           )}
                         </div>
                         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -828,7 +828,7 @@ export default function ProveedorDetailPage() {
                             <button
                               onClick={() => downloadFile(f.pdf_path!)}
                               title="Descargar PDF de la factura"
-                              style={facFileBtnStyle("#C2362B")}
+                              style={facFileBtnStyle("#D70015")}
                             >
                               PDF
                             </button>
@@ -837,7 +837,7 @@ export default function ProveedorDetailPage() {
                             <button
                               onClick={() => downloadFile(f.xml_path!)}
                               title="Descargar XML de la factura"
-                              style={facFileBtnStyle("#1D6FB8")}
+                              style={facFileBtnStyle("#0066CC")}
                             >
                               XML
                             </button>
@@ -848,7 +848,7 @@ export default function ProveedorDetailPage() {
                               title="Descargar comprobante de pago"
                               style={{
                                 padding: "6px 10px", borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: "pointer",
-                                border: "1px solid rgba(52,211,153,0.35)", background: "rgba(52,211,153,0.10)", color: "#1F7A4D",
+                                border: "1px solid rgba(52,211,153,0.35)", background: "rgba(52,211,153,0.10)", color: "#248A3D",
                               }}
                             >
 
@@ -882,22 +882,22 @@ export default function ProveedorDetailPage() {
               }}
               onClick={e => e.stopPropagation()}
             >
-              <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1A1A1A" }}>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1D1D1F" }}>
                 Marcar pago{payModalFac.concepto ? ` — ${payModalFac.concepto}` : ""}
               </p>
-              <p style={{ margin: "6px 0 0", fontSize: 13, color: "#6B6B6B" }}>
-                Monto: <span style={{ fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#262626", fontWeight: 700 }}>{fmt(Number(payModalFac.subtotal || 0))}</span>
+              <p style={{ margin: "6px 0 0", fontSize: 13, color: "#6E6E73" }}>
+                Monto: <span style={{ fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", color: "#1D1D1F", fontWeight: 700 }}>{fmt(Number(payModalFac.subtotal || 0))}</span>
               </p>
-              <p style={{ margin: "14px 0 6px", fontSize: 12, fontWeight: 600, color: "#3F3F3F" }}>
-                Comprobante de pago del banco <span style={{ color: "#C2362B" }}>*</span>
+              <p style={{ margin: "14px 0 6px", fontSize: 12, fontWeight: 600, color: "#3A3A3C" }}>
+                Comprobante de pago del banco <span style={{ color: "#D70015" }}>*</span>
               </p>
               <input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 onChange={e => setPayFile(e.target.files?.[0] || null)}
-                style={{ fontSize: 12, color: "#6B6B6B", width: "100%" }}
+                style={{ fontSize: 12, color: "#6E6E73", width: "100%" }}
               />
-              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#737373", lineHeight: 1.5 }}>
+              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#6E6E73", lineHeight: 1.5 }}>
                 PDF o JPG. Queda guardado y vinculado a esta transacción. Al confirmar se
                 le envía el correo de pago al proveedor.
               </p>
@@ -908,7 +908,7 @@ export default function ProveedorDetailPage() {
                   style={{
                     padding: "8px 16px", borderRadius: 8, cursor: "pointer",
                     border: "1px solid rgba(0,0,0,0.14)", background: "transparent",
-                    color: "#6B6B6B", fontSize: 13, fontWeight: 600,
+                    color: "#6E6E73", fontSize: 13, fontWeight: 600,
                   }}
                 >
                   Cancelar
@@ -920,7 +920,7 @@ export default function ProveedorDetailPage() {
                     padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
                     cursor: payingId === payModalFac.id || !payFile ? "not-allowed" : "pointer",
                     opacity: !payFile ? 0.5 : 1,
-                    border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.14)", color: "#1F8A55",
+                    border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.14)", color: "#248A3D",
                   }}
                 >
                   {payingId === payModalFac.id ? "Guardando…" : "✓ Confirmar pago"}
@@ -944,9 +944,9 @@ export default function ProveedorDetailPage() {
               }}
               onClick={e => e.stopPropagation()}
             >
-              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#1F8A55" }}>Pagar egreso</p>
-              <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#1A1A1A" }}>{payEgreso.description}</p>
-              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6B6B6B" }}>{payEgreso.project_name} · {payEgreso.quote_name}</p>
+              <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#248A3D" }}>Pagar egreso</p>
+              <p style={{ margin: "6px 0 0", fontSize: 15, fontWeight: 700, color: "#1D1D1F" }}>{payEgreso.description}</p>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6E6E73" }}>{payEgreso.project_name} · {payEgreso.quote_name}</p>
 
               <p style={payEgresoLabelStyle}>Monto pagado *</p>
               <input type="number" min="0" step="0.01" value={eMonto} onChange={e => setEMonto(e.target.value)} style={payEgresoInputStyle} />
@@ -966,14 +966,14 @@ export default function ProveedorDetailPage() {
               </select>
 
               <p style={payEgresoLabelStyle}>
-                Comprobante de pago del banco {eForma === "Efectivo" ? "(opcional)" : <span style={{ color: "#C2362B" }}>*</span>}
+                Comprobante de pago del banco {eForma === "Efectivo" ? "(opcional)" : <span style={{ color: "#D70015" }}>*</span>}
               </p>
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 onChange={e => setEComp(e.target.files?.[0] || null)} style={payEgresoFileStyle} />
 
               <div style={{ marginTop: 16, padding: "12px 12px 10px", borderRadius: 10, border: "1px dashed rgba(0,0,0,0.15)" }}>
-                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "#3F3F3F" }}>Factura del proveedor (opcional)</p>
-                <p style={{ margin: "2px 0 8px", fontSize: 11, color: "#737373", lineHeight: 1.5 }}>
+                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "#3A3A3C" }}>Factura del proveedor (opcional)</p>
+                <p style={{ margin: "2px 0 8px", fontSize: 11, color: "#6E6E73", lineHeight: 1.5 }}>
                   Súbela si el proveedor te la dio. Si se le pagó sin factura (p. ej. en efectivo), déjalo vacío.
                 </p>
                 <p style={{ ...payEgresoLabelStyle, marginTop: 0 }}>XML (CFDI)</p>
@@ -986,7 +986,7 @@ export default function ProveedorDetailPage() {
                 <button
                   onClick={() => setPayEgreso(null)}
                   disabled={ePaying}
-                  style={{ padding: "8px 16px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(0,0,0,0.14)", background: "transparent", color: "#6B6B6B", fontSize: 13, fontWeight: 600 }}
+                  style={{ padding: "8px 16px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(0,0,0,0.14)", background: "transparent", color: "#6E6E73", fontSize: 13, fontWeight: 600 }}
                 >
                   Cancelar
                 </button>
@@ -996,7 +996,7 @@ export default function ProveedorDetailPage() {
                   style={{
                     padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 700,
                     cursor: ePaying ? "not-allowed" : "pointer", opacity: ePaying ? 0.6 : 1,
-                    border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.14)", color: "#1F8A55",
+                    border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.14)", color: "#248A3D",
                   }}
                 >
                   {ePaying ? "Guardando…" : "✓ Registrar pago"}
@@ -1010,15 +1010,15 @@ export default function ProveedorDetailPage() {
   )
 }
 
-const payEgresoLabelStyle: React.CSSProperties = { margin: "14px 0 6px", fontSize: 12, fontWeight: 600, color: "#3F3F3F" }
+const payEgresoLabelStyle: React.CSSProperties = { margin: "14px 0 6px", fontSize: 12, fontWeight: 600, color: "#3A3A3C" }
 const payEgresoInputStyle: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", padding: "8px 10px", borderRadius: 8,
-  border: "1px solid rgba(0,0,0,0.14)", background: "#FFFFFF", color: "#141414", fontSize: 13, outline: "none",
+  border: "1px solid rgba(0,0,0,0.14)", background: "#FFFFFF", color: "#1D1D1F", fontSize: 13, outline: "none",
 }
-const payEgresoFileStyle: React.CSSProperties = { fontSize: 12, color: "#6B6B6B", width: "100%" }
+const payEgresoFileStyle: React.CSSProperties = { fontSize: 12, color: "#6E6E73", width: "100%" }
 const payEgresoBtnStyle: React.CSSProperties = {
-  padding: "5px 12px", borderRadius: 7, marginRight: 8, cursor: "pointer", fontSize: 12, fontWeight: 700,
-  border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.12)", color: "#1F8A55",
+  padding: "5px 12px", borderRadius: 999, marginRight: 8, cursor: "pointer", fontSize: 12, fontWeight: 700,
+  border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.12)", color: "#248A3D",
 }
 
 // ─── SupplierCombobox ─────────────────────────────────────────────────────────
@@ -1086,18 +1086,18 @@ function SupplierCombobox({
           style={{
             width: "100%", padding: "4px 24px 4px 8px", borderRadius: 6,
             border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)",
-            color: open ? "#141414" : (value ? "#262626" : "#8F8F8F"),
+            color: open ? "#1D1D1F" : (value ? "#1D1D1F" : "#86868B"),
             fontSize: 12, outline: "none", boxSizing: "border-box" as const,
           }}
         />
         {value && !open && (
           <button type="button"
             onMouseDown={e => { e.preventDefault(); onChange(""); setQuery("") }}
-            style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#858585", cursor: "pointer", fontSize: 11, padding: "0 2px", lineHeight: 1 }}
+            style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#86868B", cursor: "pointer", fontSize: 11, padding: "0 2px", lineHeight: 1 }}
           >✕</button>
         )}
         {!value && !open && (
-          <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: "#858585", fontSize: 10, pointerEvents: "none" as const }}>▾</span>
+          <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: "#86868B", fontSize: 10, pointerEvents: "none" as const }}>▾</span>
         )}
       </div>
 
@@ -1109,18 +1109,18 @@ function SupplierCombobox({
           maxHeight: 260, overflowY: "auto" as const, padding: "4px 0",
         }}>
           {!hasResults && q && (
-            <div style={{ padding: 12, color: "#858585", fontSize: 12, textAlign: "center" as const }}>Sin resultados para "{query}"</div>
+            <div style={{ padding: 12, color: "#86868B", fontSize: 12, textAlign: "center" as const }}>Sin resultados para "{query}"</div>
           )}
           {filteredEmps.length > 0 && (
             <>
-              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#858585",}}>Empleados RETRO</div>
+              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#86868B",}}>Empleados RETRO</div>
               {filteredEmps.map(e => {
                 const ap = e.apellido_materno ? `${e.apellido_paterno} ${e.apellido_materno}` : e.apellido_paterno
                 return (
                   <div key={e.id} onMouseDown={() => { onChange(`emp:${e.id}`); setOpen(false); setQuery("") }}
                     style={{ padding: "7px 12px", cursor: "pointer" }}>
-                    <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{e.nombre} {ap}</div>
-                    <div style={{ color: "#737373", fontSize: 11 }}>{e.puesto}</div>
+                    <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{e.nombre} {ap}</div>
+                    <div style={{ color: "#6E6E73", fontSize: 11 }}>{e.puesto}</div>
                   </div>
                 )
               })}
@@ -1128,15 +1128,15 @@ function SupplierCombobox({
           )}
           {filteredProvs.length > 0 && (
             <>
-              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#858585", borderTop: "1px solid rgba(0,0,0,0.07)", marginTop: 2 }}>Proveedores</div>
+              <div style={{ padding: "8px 12px 4px", fontSize: 10, fontWeight: 700, color: "#86868B", borderTop: "1px solid rgba(0,0,0,0.07)", marginTop: 2 }}>Proveedores</div>
               {filteredProvs.map(p => {
                 const lbl = p.empresa ? `${p.empresa} — ${p.nombre} ${p.apellido}` : `${p.nombre} ${p.apellido}`
                 const sub = p.empresa ? `${p.nombre} ${p.apellido} · ${p.actividad}` : p.actividad
                 return (
                   <div key={p.id} onMouseDown={() => { onChange(`prov:${p.id}`); setOpen(false); setQuery("") }}
                     style={{ padding: "7px 12px", cursor: "pointer" }}>
-                    <div style={{ color: "#262626", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
-                    <div style={{ color: "#737373", fontSize: 11 }}>{sub}</div>
+                    <div style={{ color: "#1D1D1F", fontSize: 12, fontWeight: 500 }}>{lbl}</div>
+                    <div style={{ color: "#6E6E73", fontSize: 11 }}>{sub}</div>
                   </div>
                 )
               })}
@@ -1155,8 +1155,8 @@ function InfoCard({ icon, label, value }: { icon?: string; label: string; value:
     <div style={infoCardStyle}>
       {icon && <span style={{ fontSize: 16 }}>{icon}</span>}
       <div>
-        <p style={{ margin: 0, color: "#737373", fontSize: 10, fontWeight: 600,}}>{label}</p>
-        <p style={{ margin: "3px 0 0", color: "#262626", fontSize: 13, wordBreak: "break-word" }}>{value}</p>
+        <p style={{ margin: 0, color: "#6E6E73", fontSize: 10, fontWeight: 600,}}>{label}</p>
+        <p style={{ margin: "3px 0 0", color: "#1D1D1F", fontSize: 13, wordBreak: "break-word" }}>{value}</p>
       </div>
     </div>
   )
@@ -1165,9 +1165,9 @@ function InfoCard({ icon, label, value }: { icon?: string; label: string; value:
 function SummaryCard({ label, value, color, big, hint }: { label: string; value: string; color: string; big?: boolean; hint?: string }) {
   return (
     <div style={{ padding: "14px 18px", borderRadius: 12, background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.08)", flex: big ? "1.5 1 0" : "1 1 0", minWidth: 0, boxShadow: `0 0 0 1px ${color}22` }}>
-      <p style={{ margin: 0, color: "#737373", fontSize: 11, fontWeight: 600,}}>{label}</p>
+      <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontWeight: 600,}}>{label}</p>
       <p style={{ margin: "6px 0 0", color, fontSize: big ? 22 : 20, fontWeight: 700, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>{value}</p>
-      {hint && <p style={{ margin: "4px 0 0", color: "#858585", fontSize: 11 }}>{hint}</p>}
+      {hint && <p style={{ margin: "4px 0 0", color: "#86868B", fontSize: 11 }}>{hint}</p>}
     </div>
   )
 }
@@ -1176,7 +1176,7 @@ function SummaryCard({ label, value, color, big, hint }: { label: string; value:
 
 const appShellStyle: React.CSSProperties = { display: "flex", minHeight: "100vh" }
 const mainStyle: React.CSSProperties     = { flex: 1, minWidth: 0 }
-const pageContainerStyle: React.CSSProperties = { maxWidth: 1200, margin: "0 auto", display: "grid", gap: 18 }
+const pageContainerStyle: React.CSSProperties = { maxWidth: 1200, margin: 0, display: "grid", gap: 18 }
 
 // ── Pestañas y elementos del rediseño ─────────────────────────────────────────
 const tabBarStyle: React.CSSProperties = {
@@ -1186,13 +1186,13 @@ const tabBarStyle: React.CSSProperties = {
 const tabBtnStyle = (active: boolean): React.CSSProperties => ({
   padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer",
   background: "transparent", border: "none",
-  color: active ? "#1A1A1A" : "#8A8A8A",
-  borderBottom: active ? "2px solid #131313" : "2px solid transparent",
+  color: active ? "#1D1D1F" : "#86868B",
+  borderBottom: active ? "2px solid #0071E3" : "2px solid transparent",
   marginBottom: -1,
 })
 const contactToggleStyle: React.CSSProperties = {
   background: "transparent", border: "none", cursor: "pointer", padding: 0,
-  color: "#737373", fontSize: 12, fontWeight: 600,
+  color: "#6E6E73", fontSize: 12, fontWeight: 600,
 }
 const facPillStyle = (color: string): React.CSSProperties => ({
   padding: "2px 9px", borderRadius: 999, fontSize: 10, fontWeight: 700, whiteSpace: "nowrap",
@@ -1208,8 +1208,8 @@ const facFileBtnStyle = (color: string): React.CSSProperties => ({
 
 const backBtnStyle: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", width: "fit-content",
-  padding: "7px 12px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.12)",
-  background: "#FFFFFF", color: "#3F3F3F", textDecoration: "none", fontSize: 13, fontWeight: 500,
+  padding: "7px 12px", borderRadius: 999, border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)", color: "#3A3A3C", textDecoration: "none", fontSize: 13, fontWeight: 500,
 }
 
 const profileCardStyle: React.CSSProperties = {
@@ -1223,12 +1223,12 @@ const avatarBigStyle: React.CSSProperties = {
   width: 64, height: 64, borderRadius: 16, flexShrink: 0,
   display: "flex", alignItems: "center", justifyContent: "center",
   background: "linear-gradient(135deg, rgba(245,158,11,0.40), rgba(234,88,12,0.28))",
-  border: "1px solid rgba(251,191,36,0.28)", color: "#141414", fontSize: 22, fontWeight: 700,
+  border: "1px solid rgba(251,191,36,0.28)", color: "#1D1D1F", fontSize: 22, fontWeight: 700,
 }
 
-const eyebrowStyle: React.CSSProperties = { margin: 0, color: "#A86B00", fontSize: 10, fontWeight: 700 }
-const nameTitleStyle: React.CSSProperties = { margin: "4px 0 2px", color: "#141414", fontSize: 24, fontWeight: 700, letterSpacing: -0.4 }
-const empresaStyle: React.CSSProperties = { margin: "0 0 6px", color: "#6B6B6B", fontSize: 14 }
+const eyebrowStyle: React.CSSProperties = { margin: 0, color: "#B25000", fontSize: 10, fontWeight: 700 }
+const nameTitleStyle: React.CSSProperties = { margin: "4px 0 2px", color: "#1D1D1F", fontSize: 24, fontWeight: 700, letterSpacing: -0.4 }
+const empresaStyle: React.CSSProperties = { margin: "0 0 6px", color: "#6E6E73", fontSize: 14 }
 
 const activityBadgeStyle: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", padding: "3px 10px", borderRadius: 999,
@@ -1238,7 +1238,7 @@ const activityBadgeStyle: React.CSSProperties = {
 const editLinkStyle: React.CSSProperties = {
   marginLeft: "auto", alignSelf: "flex-start", padding: "6px 12px", borderRadius: 8,
   border: "1px solid rgba(0,0,0,0.12)", background: "#FFFFFF",
-  color: "#6B6B6B", textDecoration: "none", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap",
+  color: "#6E6E73", textDecoration: "none", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap",
 }
 
 const infoGridStyle: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }
@@ -1257,8 +1257,8 @@ const sectionStyle: React.CSSProperties = {
 }
 
 const sectionHeaderStyle: React.CSSProperties = { marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid rgba(0,0,0,0.08)" }
-const sectionTitleStyle: React.CSSProperties  = { margin: 0, color: "#141414", fontSize: 14, fontWeight: 700 }
-const sectionHintStyle: React.CSSProperties   = { margin: "4px 0 0", color: "#737373", fontSize: 12 }
+const sectionTitleStyle: React.CSSProperties  = { margin: 0, color: "#1D1D1F", fontSize: 14, fontWeight: 700 }
+const sectionHintStyle: React.CSSProperties   = { margin: "4px 0 0", color: "#6E6E73", fontSize: 12 }
 
 const projectHeaderStyle: React.CSSProperties = {
   display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -1267,20 +1267,20 @@ const projectHeaderStyle: React.CSSProperties = {
   flexWrap: "wrap", gap: 8,
 }
 
-const projectNameLinkStyle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#262626", textDecoration: "none" }
-const clientNameStyle: React.CSSProperties       = { fontSize: 12, color: "#737373" }
-const projectTotalStyle: React.CSSProperties     = { fontSize: 14, fontWeight: 700, color: "#C2362B", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }
+const projectNameLinkStyle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: "#1D1D1F", textDecoration: "none" }
+const clientNameStyle: React.CSSProperties       = { fontSize: 12, color: "#6E6E73" }
+const projectTotalStyle: React.CSSProperties     = { fontSize: 14, fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }
 
 const tableWrapStyle: React.CSSProperties = { overflowX: "auto", borderRadius: "0 0 10px 10px", border: "1px solid rgba(0,0,0,0.08)" }
-const tableStyle: React.CSSProperties     = { width: "100%", borderCollapse: "collapse", fontSize: 13, color: "#3F3F3F" }
+const tableStyle: React.CSSProperties     = { width: "100%", borderCollapse: "collapse", fontSize: 13, color: "#3A3A3C" }
 
 const thStyle: React.CSSProperties = {
-  padding: "9px 12px", fontSize: 11, fontWeight: 700, color: "#858585",
+  padding: "9px 12px", fontSize: 11, fontWeight: 700, color: "#86868B",
   borderBottom: "1px solid rgba(0,0,0,0.09)", background: "#FFFFFF", whiteSpace: "nowrap",
 }
 
-const tdStyle: React.CSSProperties = { padding: "9px 12px", fontSize: 13, color: "#3F3F3F", verticalAlign: "middle" }
-const quoteLinkStyle: React.CSSProperties = { color: "#131313", textDecoration: "none", fontSize: 12, fontWeight: 600 }
+const tdStyle: React.CSSProperties = { padding: "9px 12px", fontSize: 13, color: "#3A3A3C", verticalAlign: "middle" }
+const quoteLinkStyle: React.CSSProperties = { color: "#1D1D1F", textDecoration: "none", fontSize: 12, fontWeight: 600 }
 
 const emptyStateStyle: React.CSSProperties = {
   padding: "36px 24px", textAlign: "center", borderRadius: 12,
@@ -1290,22 +1290,22 @@ const emptyStateStyle: React.CSSProperties = {
 const editInputStyle: React.CSSProperties = {
   width: 64, padding: "4px 6px", borderRadius: 6,
   border: "1px solid rgba(0,0,0,0.2)", background: "rgba(0,0,0,0.05)",
-  color: "#141414", fontSize: 12, outline: "none", textAlign: "right" as const,
+  color: "#1D1D1F", fontSize: 12, outline: "none", textAlign: "right" as const,
 }
 
 const saveBtnStyle: React.CSSProperties = {
-  padding: "4px 10px", borderRadius: 6, border: "none",
-  background: "rgba(52,211,153,0.18)", color: "#1F8A55",
+  padding: "4px 10px", borderRadius: 999, border: "none",
+  background: "rgba(52,211,153,0.18)", color: "#248A3D",
   cursor: "pointer", fontSize: 13, fontWeight: 700, marginRight: 4,
 }
 
 const cancelBtnStyle: React.CSSProperties = {
-  padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(0,0,0,0.13)",
-  background: "transparent", color: "#737373", cursor: "pointer", fontSize: 12,
+  padding: "4px 8px", borderRadius: 999, border: "1px solid rgba(0,0,0,0.13)",
+  background: "transparent", color: "#6E6E73", cursor: "pointer", fontSize: 12,
 }
 
 const editBtnStyle: React.CSSProperties = {
-  padding: "3px 10px", borderRadius: 6, border: "1px solid rgba(0,0,0,0.13)",
-  background: "#FFFFFF", color: "#6B6B6B", cursor: "pointer", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
+  padding: "3px 10px", borderRadius: 999, border: "1px solid transparent",
+  background: "rgba(118,118,128,0.1)", color: "#6E6E73", cursor: "pointer", fontSize: 11, fontWeight: 600, whiteSpace: "nowrap",
 }
 
