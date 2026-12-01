@@ -1,4 +1,4 @@
-import { dibujarLogos } from "./pdf-estilo"
+import { dibujarEncabezado } from "./pdf-estilo"
 
 type ReportItem = {
   id: string
@@ -55,24 +55,21 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   const empresaLabel = data.empresa === "retro_films" ? "Retro Films" : data.empresa === "retro_studio" ? "Retro Studio" : "—"
   const proyectoLabel = data.projectCode ? `${data.projectCode} ${data.projectName}` : data.projectName
 
-  // ── Encabezado: logos a los lados y el proyecto al centro ────────────────────
+  // ── Encabezado: franja negra, logos a los lados y el proyecto al centro ────────────────
   const headerH = 32
-  await dibujarLogos(doc, mL, headerH / 2 + 1)
-  doc.setTextColor(29, 29, 31)
+  await dibujarEncabezado(doc, mL, headerH)
+  doc.setTextColor(255, 255, 255)
   doc.setFont("helvetica", "bold")
   // El nombre se achica hasta caber entre los dos logos
   const anchoTitulo = pageW - 2 * (mL + 41 + 4)
   let tamTitulo = 16
   doc.setFontSize(tamTitulo)
   while (tamTitulo > 9 && doc.getTextWidth(proyectoLabel) > anchoTitulo) doc.setFontSize(--tamTitulo)
-  doc.text(proyectoLabel, pageW / 2, headerH / 2, { align: "center", baseline: "middle" })
+  doc.text(proyectoLabel, pageW / 2, headerH / 2 - 0.5, { align: "center", baseline: "middle" })
   doc.setFontSize(8.5)
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(110, 110, 115)
+  doc.setTextColor(161, 161, 166)
   doc.text("REPORTE FINANCIERO", pageW / 2, headerH / 2 + 6.5, { align: "center", baseline: "middle" })
-  doc.setDrawColor(229, 229, 234)
-  doc.setLineWidth(0.3)
-  doc.line(mL, headerH, pageW - mR, headerH)
 
   let y = headerH + 8
 

@@ -1,7 +1,7 @@
 // lib/exportQuotePdf.ts
 // PDF de cotización orientado al cliente — márgenes ocultos, precios finales
 
-import { dibujarLogos, PDF, RUBRO_COLOR } from "./pdf-estilo"
+import { dibujarEncabezado, PDF, RUBRO_COLOR } from "./pdf-estilo"
 
 export interface QuoteItemPDF {
   label: string
@@ -171,12 +171,9 @@ async function drawCoverPage(doc: any, data: QuotePDFData): Promise<void> {
   const mR = 15
   const contentW = pageW - mL - mR
 
-  // ── Header image ─────────────────────────────────────────────────────────────
+  // ── Encabezado ───────────────────────────────────────────────────────────────
   const headerH = 40
-  await dibujarLogos(doc, mL, headerH / 2 + 1)
-  doc.setDrawColor(229, 229, 234)
-  doc.setLineWidth(0.3)
-  doc.line(mL, headerH, pageW - mR, headerH)
+  await dibujarEncabezado(doc, mL, headerH)
 
   let y = headerH + 13
 
@@ -423,12 +420,9 @@ export async function exportQuotePdf(data: QuotePDFData): Promise<void> {
     approved: [22, 163, 74],
   }
 
-  // ── Encabezado del detalle (imagen limpia, sin texto encima) ─────────────────
+  // ── Encabezado del detalle (limpio, sin texto encima) ─────────────────
   const detailHeaderH = 30
-  await dibujarLogos(doc, mL, detailHeaderH / 2)
-  doc.setDrawColor(229, 229, 234)
-  doc.setLineWidth(0.3)
-  doc.line(mL, detailHeaderH, pageW - mR, detailHeaderH)
+  await dibujarEncabezado(doc, mL, detailHeaderH)
 
   let y = detailHeaderH + 7
 

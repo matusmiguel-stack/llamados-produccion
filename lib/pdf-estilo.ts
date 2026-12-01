@@ -1,7 +1,11 @@
-// Colores de todos los PDFs de la app (cotización, hoja de llamado y plan de
-// rodaje): hoja blanca, tinta casi negra, grises neutros y un solo acento azul.
+// Estilo de los PDFs de la app (cotización, hoja de llamado, plan de rodaje y
+// reporte de egresos): encabezado negro con los logos, hoja blanca, grises
+// neutros y un solo acento azul.
 
 export const PDF = {
+  negro: "#111111", // el mismo fondo de /public/pdf-logo-*.jpg
+  sobreNegro: "#FFFFFF",
+  sobreNegroGris: "#A1A1A6",
   tinta: "#1D1D1F",
   gris: "#6E6E73",
   grisClaro: "#A1A1A6",
@@ -30,8 +34,10 @@ export const RUBRO_COLOR: Record<string, string> = {
   "Postproducción": "#3A3A3C",
 }
 
-// ── Logos del encabezado ──────────────────────────────────────────────────────
+// ── Encabezado ──────────────────────────────────────────────────────
 type DocPdf = {
+  setFillColor: (r: number, g: number, b: number) => unknown
+  rect: (x: number, y: number, w: number, h: number, estilo: string) => unknown
   addImage: (datos: string, formato: string, x: number, y: number, w: number, h: number) => unknown
   internal: { pageSize: { getWidth: () => number } }
 }
@@ -56,15 +62,21 @@ async function imagen(url: string): Promise<string | null> {
   }
 }
 
-/** Dibuja Retro a la izquierda y #TODOesPOSIBLE a la derecha, al ras del margen. */
-export async function dibujarLogos(doc: DocPdf, margen: number, centroY: number): Promise<void> {
+/**
+ * Franja negra a todo lo ancho con Retro a la izquierda y #TODOesPOSIBLE a la
+ * derecha, al ras del margen. El título lo escribe cada PDF encima, en blanco.
+ */
+export async function dibujarEncabezado(doc: DocPdf, margen: number, alto: number): Promise<void> {
   const [retro, todo] = await Promise.all([imagen("/pdf-logo-retro.jpg"), imagen("/pdf-logo-todo.jpg")])
+  const ancho = doc.internal.pageSize.getWidth()
+  doc.setFillColor(17, 17, 17)
+  doc.rect(0, 0, ancho, alto, "F")
   if (retro) {
-    const alto = RETRO.ancho * RETRO.razon
-    doc.addImage(retro, "JPEG", margen, centroY - alto / 2, RETRO.ancho, alto)
+    const h = RETRO.ancho * RETRO.razon
+    doc.addImage(retro, "JPEG", margen, alto / 2 - h / 2, RETRO.ancho, h)
   }
   if (todo) {
-    const alto = TODO.ancho * TODO.razon
-    doc.addImage(todo, "JPEG", doc.internal.pageSize.getWidth() - margen - TODO.ancho, centroY - alto / 2, TODO.ancho, alto)
+    const h = TODO.ancho * TODO.razon
+    doc.addImage(todo, "JPEG", ancho - margen - TODO.ancho, alto / 2 - h / 2, TODO.ancho, h)
   }
 }

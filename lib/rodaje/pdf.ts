@@ -8,7 +8,7 @@
 // Corre en el navegador; jsPDF se carga solo cuando se pide un PDF.
 
 import type { jsPDF as JsPDF } from "jspdf"
-import { dibujarLogos, PDF } from "../pdf-estilo"
+import { dibujarEncabezado, PDF } from "../pdf-estilo"
 import type { DatosPlan } from "./datos"
 import { bloquesDia, comparadorGuion, diasVista, secuenciaDia, slugEscena, type DiaVista } from "./orden"
 import { ETIQUETAS, nombrePieza, palabras, type RodajeEscena, type RodajeGuion, type RodajeToma } from "./tipos"
@@ -100,16 +100,16 @@ function pincel(doc: JsPDF) {
 }
 type Pincel = ReturnType<typeof pincel>
 
-/** Logos a los lados y el título al centro. Devuelve dónde sigue el contenido. */
+/** Franja negra con los logos a los lados y el título al centro. Devuelve dónde sigue el contenido. */
 async function encabezado(doc: JsPDF, p: Pincel, titulo: string, subtitulo: string): Promise<number> {
   const alto = 30
-  await dibujarLogos(doc, MARGIN, alto / 2 + 1)
+  await dibujarEncabezado(doc, MARGIN, alto)
   const centro = PAGE_W / 2
-  p.color(C_TEXTO); p.fuente("bold", 20)
-  doc.text(textoPdf(titulo), centro, alto / 2 + 1.5, { align: "center" })
-  p.color(C_GRIS); p.fuente("normal", 8)
-  doc.text(p.ajustar(subtitulo.toUpperCase(), 108), centro, alto / 2 + 7.5, { align: "center" })
-  return alto + 1
+  p.color(PDF.sobreNegro); p.fuente("bold", 20)
+  doc.text(textoPdf(titulo), centro, alto / 2 + 1, { align: "center" })
+  p.color(PDF.sobreNegroGris); p.fuente("normal", 8)
+  doc.text(p.ajustar(subtitulo.toUpperCase(), 108), centro, alto / 2 + 7, { align: "center" })
+  return alto + 4
 }
 
 /** Tira azul: fecha a la izquierda, nombre del proyecto al centro. */

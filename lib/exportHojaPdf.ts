@@ -2,7 +2,7 @@
 // funciona en Node (el build CJS no tiene default), lo que permite probar la
 // generación del PDF fuera de la app.
 import { jsPDF } from "jspdf"
-import { dibujarLogos, PDF } from "./pdf-estilo"
+import { dibujarEncabezado, PDF } from "./pdf-estilo"
 
 // ─── Types (mirror HojaLlamadoPanel) ─────────────────────────────────────────
 
@@ -258,23 +258,23 @@ export async function buildHojaDoc(data: HojaPDFData): Promise<jsPDF> {
   const x = MARGIN
   const W = CONTENT_W
 
-  // ── Encabezado: logos al ras del margen, solo en la primera página
+  // ── Encabezado: franja negra con los logos, solo en la primera página
   const headerImgH = 30
   let y = 0
-  await dibujarLogos(doc, MARGIN, headerImgH / 2 + 1)
+  await dibujarEncabezado(doc, MARGIN, headerImgH)
 
   // Día X / Y
   const centerX = PAGE_W / 2
-  setColor(doc, C_TEXT)
+  setColor(doc, PDF.sobreNegro)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(22)
-  doc.text(`DÍA ${data.dia_num}`, centerX, headerImgH/2 + 1.5, { align: "center" })
-  setColor(doc, C_MUTED)
+  doc.text(`DÍA ${data.dia_num}`, centerX, headerImgH/2 + 1, { align: "center" })
+  setColor(doc, PDF.sobreNegroGris)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8)
-  doc.text(`de ${data.dia_total}`, centerX, headerImgH/2 + 7.5, { align: "center" })
+  doc.text(`de ${data.dia_total}`, centerX, headerImgH/2 + 7, { align: "center" })
 
-  y = headerImgH + 1
+  y = headerImgH + 4
 
   // ── Info strip ──────────────────────────────────────────────────
   setBg(doc, PDF.azul)
