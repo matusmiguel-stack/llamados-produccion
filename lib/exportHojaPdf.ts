@@ -2,6 +2,7 @@
 // funciona en Node (el build CJS no tiene default), lo que permite probar la
 // generación del PDF fuera de la app.
 import { jsPDF } from "jspdf"
+import { dibujarLogos, PDF } from "./pdf-estilo"
 
 // ─── Types (mirror HojaLlamadoPanel) ─────────────────────────────────────────
 
@@ -79,13 +80,11 @@ const BOTTOM_LIMIT = PAGE_H - MARGIN - 8
 // solo protege contra un texto absurdamente largo.
 const MAX_CELL_LINES = 60
 
-const C_BG_HEADER   = "#1a0a3e"
-const C_PURPLE      = "#7c3aed"
-const C_TEXT        = "#1e293b"
-const C_MUTED       = "#64748b"
-const C_ROW_ALT     = "#f8fafc"
-const C_ROW         = "#ffffff"
-const C_BORDER      = "#e2e8f0"
+const C_TEXT        = PDF.tinta
+const C_MUTED       = PDF.gris
+const C_ROW_ALT     = PDF.filaAlt
+const C_ROW         = PDF.fila
+const C_BORDER      = PDF.linea
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -118,7 +117,7 @@ function drawTable(
   doc: jsPDF,
   x: number, y: number,
   tableW: number,
-  cols: { header: string; width: number; align?: "left"|"center"|"right"; bgHex?: string }[],
+  cols: { header: string; width: number; align?: "left"|"center"|"right"; fgHex?: string }[],
   rows: string[][],
   rowH = 6.5,
 ): number {
@@ -131,9 +130,9 @@ function drawTable(
     setDraw(doc, C_BORDER)
     doc.setLineWidth(0.1)
     for (const col of cols) {
-      setBg(doc, col.bgHex || "#334155")
+      setBg(doc, PDF.grupo)
       doc.rect(cx, yy, col.width, headerH, "F")
-      setColor(doc, "#ffffff")
+      setColor(doc, col.fgHex || C_MUTED)
       doc.setFont("helvetica", "bold")
       doc.setFontSize(fs)
       const tx = col.align === "center" ? cx + col.width/2 : col.align === "right" ? cx + col.width - 1.5 : cx + 1.5
@@ -190,9 +189,9 @@ function drawTable(
 
 function sectionBar(doc: jsPDF, x: number, y: number, w: number, title: string): number {
   const h = 5.5
-  setBg(doc, C_PURPLE)
-  doc.rect(x, y, w, h, "F")
-  setColor(doc, "#ffffff")
+  setBg(doc, PDF.azulClaro)
+  doc.roundedRect(x, y, w, h, 1.2, 1.2, "F")
+  setColor(doc, PDF.azulTexto)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(9.5)
   doc.text(title.toUpperCase(), x + 2, y + 3.8)
@@ -200,7 +199,7 @@ function sectionBar(doc: jsPDF, x: number, y: number, w: number, title: string):
 }
 
 function kv(doc: jsPDF, x: number, y: number, w: number, label: string, value: string, h = 9) {
-  setBg(doc, "#f1f5f9")
+  setBg(doc, PDF.grupo)
   setDraw(doc, C_BORDER)
   doc.setLineWidth(0.1)
   doc.rect(x, y, w, h, "FD")
@@ -252,21 +251,6 @@ function boxRow(
   return y + boxH
 }
 
-// ─── Fetch image ──────────────────────────────────────────────────────────────
-
-async function fetchImageBase64(url: string): Promise<string | null> {
-  try {
-    const resp = await fetch(url)
-    const blob = await resp.blob()
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload  = () => resolve(reader.result as string)
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
-  } catch { return null }
-}
-
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export async function buildHojaDoc(data: HojaPDFData): Promise<jsPDF> {
@@ -274,48 +258,28 @@ export async function buildHojaDoc(data: HojaPDFData): Promise<jsPDF> {
   const x = MARGIN
   const W = CONTENT_W
 
-  // ── Header: altura FIJA según la proporción real de la imagen (a ancho
-  // completo, solo en la primera página).
-  const headerDataUrl = await fetchImageBase64("/pdf-header-detail.jpg")
-  let headerImgH = 30
-  if (headerDataUrl) {
-    try {
-      const p = doc.getImageProperties(headerDataUrl)
-      if (p?.width && p?.height) headerImgH = PAGE_W * (p.height / p.width)
-    } catch { headerImgH = 30 }
-  }
-
+  // ── Encabezado: logos al ras del margen, solo en la primera página
+  const headerImgH = 30
   let y = 0
-
-  // ── Header image ────────────────────────────────────────────────
-  if (headerDataUrl) {
-    doc.addImage(headerDataUrl, "JPEG", 0, 0, PAGE_W, headerImgH)
-  } else {
-    setBg(doc, C_BG_HEADER)
-    doc.rect(0, 0, PAGE_W, headerImgH, "F")
-    setColor(doc, "#ffffff")
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(11)
-    doc.text("RETRO CASA PRODUCTORA", x + 3, 12)
-  }
+  await dibujarLogos(doc, MARGIN, headerImgH / 2 + 1)
 
   // Día X / Y
   const centerX = PAGE_W / 2
-  setColor(doc, "#ffffff")
+  setColor(doc, C_TEXT)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(22)
-  doc.text(`DÍA ${data.dia_num}`, centerX, headerImgH/2 - 1, { align: "center" })
-  setColor(doc, "#a78bfa")
+  doc.text(`DÍA ${data.dia_num}`, centerX, headerImgH/2 + 1.5, { align: "center" })
+  setColor(doc, C_MUTED)
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8)
-  doc.text(`de ${data.dia_total}`, centerX, headerImgH/2 + 6, { align: "center" })
+  doc.text(`de ${data.dia_total}`, centerX, headerImgH/2 + 7.5, { align: "center" })
 
-  y = headerImgH + 4
+  y = headerImgH + 1
 
   // ── Info strip ──────────────────────────────────────────────────
-  setBg(doc, "#7c3aed")
-  doc.rect(x, y, W, 8, "F")
-  setColor(doc, "#ede9fe")
+  setBg(doc, PDF.azul)
+  doc.roundedRect(x, y, W, 8, 1.6, 1.6, "F")
+  setColor(doc, PDF.azulSobreAzul)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(10)
   doc.text(formatDate(data.fecha_rodaje) || "Fecha no definida", x + 3, y + 5)
@@ -408,9 +372,9 @@ export async function buildHojaDoc(data: HojaPDFData): Promise<jsPDF> {
       { header: "#",        width: W*0.04, align: "center" as const },
       { header: "Puesto",   width: W*0.22 },
       { header: "Nombre",   width: W*0.24 },
-      { header: "RETRO",    width: W*0.10, align: "center" as const, bgHex: "#4c1d95" },
-      { header: "LOCACIÓN", width: W*0.10, align: "center" as const, bgHex: "#0c4a6e" },
-      { header: "PICKUP",   width: W*0.10, align: "center" as const, bgHex: "#064e3b" },
+      { header: "RETRO",    width: W*0.10, align: "center" as const, fgHex: PDF.azulTexto },
+      { header: "LOCACIÓN", width: W*0.10, align: "center" as const, fgHex: PDF.verde },
+      { header: "PICKUP",   width: W*0.10, align: "center" as const, fgHex: PDF.ambar },
       { header: "Notas",    width: W*0.20 },
     ]
     y = drawTable(doc, x, y, W, crewCols,
@@ -449,10 +413,10 @@ export async function buildHojaDoc(data: HojaPDFData): Promise<jsPDF> {
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p)
     const footerY = PAGE_H - MARGIN - 4
-    setDraw(doc, "#e2e8f0")
+    setDraw(doc, C_BORDER)
     doc.setLineWidth(0.3)
     doc.line(x, footerY, x + W, footerY)
-    setColor(doc, "#94a3b8")
+    setColor(doc, PDF.grisClaro)
     doc.setFont("helvetica", "normal")
     doc.setFontSize(7.5)
     doc.text("RETRO CASA PRODUCTORA — Documento de uso interno", x, footerY + 3)

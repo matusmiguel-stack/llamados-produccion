@@ -2,12 +2,13 @@
 // de tomas buenas (en orden de guion o de rodaje). Los dos salen del plan de
 // UNA unidad: reciben el plan ya visto desde esa unidad.
 //
-// Mismo lenguaje visual que la hoja de llamado (lib/exportHojaPdf.ts): imagen
-// de encabezado de Retro con el título al centro, tira morada, cajas de datos,
-// barras de sección moradas, tablas con encabezado oscuro y pie interno.
+// Mismo lenguaje visual que la hoja de llamado (lib/exportHojaPdf.ts): logos de Retro
+// a los lados y el título al centro, tira azul, cajas de datos,
+// barras de sección azul claro, tablas con encabezado gris y pie interno.
 // Corre en el navegador; jsPDF se carga solo cuando se pide un PDF.
 
 import type { jsPDF as JsPDF } from "jspdf"
+import { dibujarLogos, PDF } from "../pdf-estilo"
 import type { DatosPlan } from "./datos"
 import { bloquesDia, comparadorGuion, diasVista, secuenciaDia, slugEscena, type DiaVista } from "./orden"
 import { ETIQUETAS, nombrePieza, palabras, type RodajeEscena, type RodajeGuion, type RodajeToma } from "./tipos"
@@ -20,22 +21,18 @@ const W = PAGE_W - MARGIN * 2
 const X = MARGIN
 const FONDO = PAGE_H - MARGIN - 8 // límite inferior del contenido (deja el pie)
 
-const C_ENCABEZADO = "#1a0a3e"
-const C_MORADO = "#7c3aed"
-const C_MORADO_CLARO = "#a78bfa"
-const C_LILA = "#ede9fe"
-const C_MORADO_TEXTO = "#5b21b6"
-const C_TEXTO = "#1e293b"
-const C_GRIS = "#64748b"
-const C_GRIS_CLARO = "#94a3b8"
-const C_FILA = "#ffffff"
-const C_FILA_ALT = "#f8fafc"
-const C_CAJA = "#f1f5f9"
-const C_BORDE = "#e2e8f0"
-const C_CABEZA_TABLA = "#334155"
-const C_VERDE = "#059669"
-const C_AMBAR = "#b45309"
-const C_LIMA = "#c8f068" // el verde del "es" de #TODOesPOSIBLE
+const C_AZUL = PDF.azul
+const C_AZUL_CLARO = PDF.azulClaro
+const C_AZUL_TEXTO = PDF.azulTexto
+const C_TEXTO = PDF.tinta
+const C_GRIS = PDF.gris
+const C_GRIS_CLARO = PDF.grisClaro
+const C_FILA = PDF.fila
+const C_FILA_ALT = PDF.filaAlt
+const C_CAJA = PDF.grupo
+const C_BORDE = PDF.linea
+const C_VERDE = PDF.verde
+const C_AMBAR = PDF.ambar
 
 export type AlcancePlan =
   | { tipo: "todo" }
@@ -77,22 +74,6 @@ function plural(n: number, uno: string, varios: string): string {
   return `${n} ${n === 1 ? uno : varios}`
 }
 
-async function imagenBase64(url: string): Promise<string | null> {
-  try {
-    const resp = await fetch(url)
-    if (!resp.ok) return null
-    const blob = await resp.blob()
-    return await new Promise((resolve) => {
-      const lector = new FileReader()
-      lector.onload = () => resolve(lector.result as string)
-      lector.onerror = () => resolve(null)
-      lector.readAsDataURL(blob)
-    })
-  } catch {
-    return null
-  }
-}
-
 /** Atajos de dibujo sobre un documento. */
 function pincel(doc: JsPDF) {
   const p = {
@@ -119,37 +100,23 @@ function pincel(doc: JsPDF) {
 }
 type Pincel = ReturnType<typeof pincel>
 
-/** Imagen de encabezado de Retro a todo lo ancho, con el título al centro. Devuelve dónde sigue el contenido. */
+/** Logos a los lados y el título al centro. Devuelve dónde sigue el contenido. */
 async function encabezado(doc: JsPDF, p: Pincel, titulo: string, subtitulo: string): Promise<number> {
-  const img = await imagenBase64("/pdf-header-detail.jpg")
-  let alto = 30
-  if (img) {
-    try {
-      const props = doc.getImageProperties(img)
-      if (props?.width && props?.height) alto = PAGE_W * (props.height / props.width)
-    } catch {
-      alto = 30
-    }
-    doc.addImage(img, "JPEG", 0, 0, PAGE_W, alto)
-  } else {
-    p.fondo(C_ENCABEZADO)
-    doc.rect(0, 0, PAGE_W, alto, "F")
-    p.color("#ffffff"); p.fuente("bold", 11)
-    doc.text("RETRO CASA PRODUCTORA", X + 3, 12)
-  }
+  const alto = 30
+  await dibujarLogos(doc, MARGIN, alto / 2 + 1)
   const centro = PAGE_W / 2
-  p.color("#ffffff"); p.fuente("bold", 20)
-  doc.text(textoPdf(titulo), centro, alto / 2 - 0.5, { align: "center" })
-  p.color(C_MORADO_CLARO); p.fuente("normal", 8)
-  doc.text(p.ajustar(subtitulo.toUpperCase(), 108), centro, alto / 2 + 6, { align: "center" })
-  return alto + 4
+  p.color(C_TEXTO); p.fuente("bold", 20)
+  doc.text(textoPdf(titulo), centro, alto / 2 + 1.5, { align: "center" })
+  p.color(C_GRIS); p.fuente("normal", 8)
+  doc.text(p.ajustar(subtitulo.toUpperCase(), 108), centro, alto / 2 + 7.5, { align: "center" })
+  return alto + 1
 }
 
-/** Tira morada: fecha a la izquierda, nombre del proyecto al centro. */
+/** Tira azul: fecha a la izquierda, nombre del proyecto al centro. */
 function tira(doc: JsPDF, p: Pincel, y: number, izquierda: string, centro: string): number {
-  p.fondo(C_MORADO)
-  doc.rect(X, y, W, 8, "F")
-  p.color(C_LILA); p.fuente("bold", 10)
+  p.fondo(C_AZUL)
+  doc.roundedRect(X, y, W, 8, 1.6, 1.6, "F")
+  p.color(PDF.azulSobreAzul); p.fuente("bold", 10)
   doc.text(textoPdf(izquierda), X + 3, y + 5.4)
   const anchoIzq = doc.getTextWidth(textoPdf(izquierda)) + 6
   p.color("#ffffff"); p.fuente("bold", 11)
@@ -174,7 +141,7 @@ function cajas(doc: JsPDF, p: Pincel, y: number, datos: [string, string][]): num
 }
 
 /** Caja de etiqueta + texto que crece con el texto (nota del día, pendientes). */
-function cajaTexto(doc: JsPDF, p: Pincel, y: number, etiqueta: string, texto: string, colorEtiqueta = C_GRIS): number {
+function cajaTexto(doc: JsPDF, p: Pincel, y: number, etiqueta: string, texto: string, colorEtiqueta: string = C_GRIS): number {
   p.fuente("normal", 9)
   const lineas = p.partir(texto, W - 3)
   const h = 5.2 + Math.max(1, lineas.length) * 3.6 + 1.3
@@ -190,16 +157,16 @@ function cajaTexto(doc: JsPDF, p: Pincel, y: number, etiqueta: string, texto: st
 
 function barraSeccion(doc: JsPDF, p: Pincel, y: number, titulo: string, derecha = ""): number {
   const h = 5.5
-  p.fondo(C_MORADO)
-  doc.rect(X, y, W, h, "F")
+  p.fondo(C_AZUL_CLARO)
+  doc.roundedRect(X, y, W, h, 1.2, 1.2, "F")
   p.fuente("normal", 8)
   const d = textoPdf(derecha)
   const anchoDer = d ? doc.getTextWidth(d) + 6 : 0
   if (d) {
-    p.color(C_LILA)
+    p.color(C_AZUL_TEXTO)
     doc.text(d, X + W - 2, y + 3.8, { align: "right" })
   }
-  p.color("#ffffff"); p.fuente("bold", 9.5)
+  p.color(C_AZUL_TEXTO); p.fuente("bold", 9.5)
   doc.text(p.ajustar(titulo.toUpperCase(), W - anchoDer - 4), X + 2, y + 3.8)
   return y + h
 }
@@ -209,9 +176,9 @@ type Columna = { titulo: string; w: number; centro?: boolean }
 function cabezaTabla(doc: JsPDF, p: Pincel, y: number, cols: Columna[]): number {
   const h = 6
   let cx = X
-  p.fondo(C_CABEZA_TABLA)
+  p.fondo(C_CAJA)
   doc.rect(X, y, W, h, "F")
-  p.color("#ffffff"); p.fuente("bold", 8)
+  p.color(C_GRIS); p.fuente("bold", 8)
   for (const c of cols) {
     doc.text(textoPdf(c.titulo), c.centro ? cx + c.w / 2 : cx + 1.5, y + 4, { align: c.centro ? "center" : "left" })
     cx += c.w
@@ -219,7 +186,7 @@ function cabezaTabla(doc: JsPDF, p: Pincel, y: number, cols: Columna[]): number 
   return y + h
 }
 
-/** Renglón que cruza toda la tabla: la pieza (lila) o un separador (oscuro). */
+/** Renglón que cruza toda la tabla: la pieza (gris) o un separador (oscuro). */
 function renglonAncho(
   doc: JsPDF, p: Pincel, y: number,
   opciones: { texto: string; derecha?: string; fondo: string; color: string; centrado?: boolean }
@@ -358,7 +325,7 @@ export async function generarPlanPDF(datos: DatosPlan, proyecto: string, alcance
     for (const b of bloques) {
       if (b.t === "sep") {
         if (y + 5.5 + 7 > FONDO) { doc.addPage(); y = MARGIN; abrirSeccion(true) }
-        y = renglonAncho(doc, p, y, { texto: b.s.titulo, fondo: C_ENCABEZADO, color: C_LIMA, centrado: true })
+        y = renglonAncho(doc, p, y, { texto: b.s.titulo, fondo: C_TEXTO, color: "#FFFFFF", centrado: true })
         continue
       }
 
@@ -367,8 +334,8 @@ export async function generarPlanPDF(datos: DatosPlan, proyecto: string, alcance
         if (!ctx.varias) return
         y = renglonAncho(doc, p, y, {
           texto: ctx.pieza(g) + (continua ? "  (continúa)" : ""),
-          fondo: C_LILA,
-          color: C_MORADO_TEXTO,
+          fondo: C_FILA_ALT,
+          color: C_TEXTO,
         })
       }
       let faltaPieza = true
@@ -395,7 +362,7 @@ export async function generarPlanPDF(datos: DatosPlan, proyecto: string, alcance
         fila++
 
         let cx = X
-        p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_MORADO_TEXTO)
+        p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_AZUL_TEXTO)
         doc.text(p.ajustar(ctx.numero(e), COLS[0].w - 3), cx + 1.5, y + 4.4)
         cx += COLS[0].w
 
@@ -584,7 +551,7 @@ export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden:
       p.fondo(fondoFila); p.trazo(C_BORDE)
       doc.setLineWidth(0.1)
       doc.rect(X, yy, COLS[0].w + COLS[1].w, h, "FD")
-      p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_MORADO_TEXTO)
+      p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_AZUL_TEXTO)
       doc.text(p.ajustar(ctx.numero(e), COLS[0].w - 3), X + 1.5, yy + 4.4)
       if (pos) {
         p.fuente("normal", 7); p.color(C_GRIS_CLARO)

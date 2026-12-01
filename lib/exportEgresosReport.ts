@@ -1,3 +1,5 @@
+import { dibujarLogos } from "./pdf-estilo"
+
 type ReportItem = {
   id: string
   seccion: string
@@ -40,21 +42,6 @@ function fechaLarga(iso: string | null): string {
   return new Date(y, m - 1, d).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })
 }
 
-async function fetchImageBase64(url: string): Promise<string> {
-  try {
-    const resp = await fetch(url)
-    const blob = await resp.blob()
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result as string)
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
-  } catch {
-    return ""
-  }
-}
-
 export async function exportEgresosReport(data: EgresosReportData): Promise<void> {
   const { jsPDF } = await import("jspdf")
   const autoTable = (await import("jspdf-autotable")).default
@@ -68,24 +55,26 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   const empresaLabel = data.empresa === "retro_films" ? "Retro Films" : data.empresa === "retro_studio" ? "Retro Studio" : "—"
   const proyectoLabel = data.projectCode ? `${data.projectCode} ${data.projectName}` : data.projectName
 
-  // ── Encabezado (imagen) con título centrado ──────────────────────────────────
-  const headerImg = await fetchImageBase64("/pdf-header-detail.jpg")
-  const headerH = 34
-  if (headerImg) {
-    doc.addImage(headerImg, "JPEG", 0, 0, pageW, headerH)
-  } else {
-    doc.setFillColor(15, 23, 42)
-    doc.rect(0, 0, pageW, headerH, "F")
-  }
-  doc.setTextColor(248, 250, 252)
-  doc.setFontSize(16)
+  // ── Encabezado: logos a los lados y el proyecto al centro ────────────────────
+  const headerH = 32
+  await dibujarLogos(doc, mL, headerH / 2 + 1)
+  doc.setTextColor(29, 29, 31)
   doc.setFont("helvetica", "bold")
-  doc.text(proyectoLabel, pageW / 2, headerH / 2 + 1, { align: "center", baseline: "middle" })
+  // El nombre se achica hasta caber entre los dos logos
+  const anchoTitulo = pageW - 2 * (mL + 41 + 4)
+  let tamTitulo = 16
+  doc.setFontSize(tamTitulo)
+  while (tamTitulo > 9 && doc.getTextWidth(proyectoLabel) > anchoTitulo) doc.setFontSize(--tamTitulo)
+  doc.text(proyectoLabel, pageW / 2, headerH / 2, { align: "center", baseline: "middle" })
   doc.setFontSize(8.5)
   doc.setFont("helvetica", "normal")
-  doc.text("REPORTE FINANCIERO", pageW / 2, headerH / 2 + 7, { align: "center", baseline: "middle" })
+  doc.setTextColor(110, 110, 115)
+  doc.text("REPORTE FINANCIERO", pageW / 2, headerH / 2 + 6.5, { align: "center", baseline: "middle" })
+  doc.setDrawColor(229, 229, 234)
+  doc.setLineWidth(0.3)
+  doc.line(mL, headerH, pageW - mR, headerH)
 
-  let y = headerH + 12
+  let y = headerH + 8
 
   // ── Información del proyecto ──────────────────────────────────────────────────
   autoTable(doc, {
@@ -98,10 +87,10 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
     ],
     styles: { fontSize: 9.5, cellPadding: 1.5 },
     columnStyles: {
-      0: { fontStyle: "bold", textColor: [100, 116, 139], cellWidth: 28 },
-      1: { textColor: [15, 23, 42], cellWidth: contentW / 2 - 28 },
-      2: { fontStyle: "bold", textColor: [100, 116, 139], cellWidth: 28 },
-      3: { textColor: [15, 23, 42] },
+      0: { fontStyle: "bold", textColor: [110, 110, 115], cellWidth: 28 },
+      1: { textColor: [29, 29, 31], cellWidth: contentW / 2 - 28 },
+      2: { fontStyle: "bold", textColor: [110, 110, 115], cellWidth: 28 },
+      3: { textColor: [29, 29, 31] },
     },
   })
   // @ts-ignore
@@ -112,7 +101,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   const utilidad = data.cobrado - totalGastos
   const margen = data.cobrado > 0 ? (utilidad / data.cobrado) * 100 : 0
 
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(29, 29, 31)
   doc.setFontSize(12)
   doc.setFont("helvetica", "bold")
   doc.text("Resumen financiero", mL, y)
@@ -129,13 +118,13 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
       ["Total de gastos", fmt(totalGastos)],
       [`Utilidad (margen ${margen.toFixed(1)}%)`, fmt(utilidad)],
     ],
-    headStyles: { fillColor: [30, 41, 59], textColor: [248, 250, 252], fontStyle: "bold", fontSize: 9 },
+    headStyles: { fillColor: [245, 245, 247], textColor: [110, 110, 115], fontStyle: "bold", fontSize: 9 },
     bodyStyles: { fontSize: 10 },
     columnStyles: { 1: { halign: "right", cellWidth: 42 } },
     didParseCell: (h: any) => {
       if (h.section === "body" && h.row.index === 2) {
         h.cell.styles.fontStyle = "bold"
-        h.cell.styles.textColor = utilidad >= 0 ? [22, 101, 52] : [153, 27, 27]
+        h.cell.styles.textColor = utilidad >= 0 ? [36, 138, 61] : [215, 0, 21]
       }
     },
   })
@@ -144,8 +133,8 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
 
   // ── Gráfica de pie (utilidad azul vs gastos rojo) ────────────────────────────
   if (data.cobrado > 0) {
-    const AZUL: [number, number, number] = [37, 99, 235]
-    const ROJO: [number, number, number] = [220, 38, 38]
+    const AZUL: [number, number, number] = [0, 113, 227]
+    const ROJO: [number, number, number] = [255, 59, 48]
     const cx = pageW - mR - 24
     const cy = (sumStartY + sumEndY) / 2
     const r = Math.min(20, (sumEndY - sumStartY) / 2 + 6)
@@ -179,7 +168,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
     doc.setFontSize(7.5)
     doc.setFont("helvetica", "normal")
     doc.setFillColor(...ROJO); doc.rect(cx - 22, ly - 2, 2.5, 2.5, "F")
-    doc.setTextColor(71, 85, 105); doc.text("Gastos", cx - 18, ly)
+    doc.setTextColor(72, 72, 74); doc.text("Gastos", cx - 18, ly)
     doc.setFillColor(...AZUL); doc.rect(cx + 2, ly - 2, 2.5, 2.5, "F")
     doc.text("Utilidad", cx + 6, ly)
   }
@@ -195,10 +184,10 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   // gris = sin fecha · naranja = programado · verde = pagado · rojo = vencido
   type Estado = "sin_fecha" | "programado" | "pagado" | "vencido"
   const COLOR: Record<Estado, [number, number, number]> = {
-    sin_fecha:  [100, 116, 139],
-    programado: [234, 88, 12],
-    pagado:     [22, 163, 74],
-    vencido:    [220, 38, 38],
+    sin_fecha:  [110, 110, 115],
+    programado: [178, 80, 0],
+    pagado:     [36, 138, 61],
+    vencido:    [215, 0, 21],
   }
   const hoy = new Date().toLocaleDateString("sv", { timeZone: "America/Mexico_City" }) // YYYY-MM-DD
   const vencida = (fecha: string | null) => !!fecha && fecha.split("T")[0] < hoy
@@ -244,7 +233,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   const porPagar = data.items.filter(i => i.tipoPago === "proveedor")
   if (porPagar.length > 0) {
     const estados = porPagar.map(estatusPorPagar)
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(29, 29, 31)
     doc.setFontSize(12)
     doc.setFont("helvetica", "bold")
     doc.text("Por pagar — facturas de proveedor", mL, y)
@@ -253,9 +242,10 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
       startY: y,
       margin: { left: mL, right: mR },
       theme: "striped",
+      alternateRowStyles: { fillColor: [250, 250, 252] },
       head: [["Sección", "Concepto", "Proveedor", "Monto", "Estatus de pago"]],
       body: porPagar.map((i, idx) => [i.seccion, i.concepto, i.proveedor, fmt(i.monto), estados[idx].texto]),
-      headStyles: { fillColor: [248, 113, 113], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8 },
+      headStyles: { fillColor: [255, 235, 234], textColor: [215, 0, 21], fontStyle: "bold", fontSize: 8 },
       bodyStyles: { fontSize: 8.5 },
       columnStyles: { 3: { halign: "right", cellWidth: 26 }, 4: { cellWidth: 42 } },
       didParseCell: (h: any) => {
@@ -280,7 +270,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
         : (i.pagado ? { texto: "Pagado", estado: "pagado" } : { texto: "Por pagar", estado: "sin_fecha" })
     )
     if (y > 230) { doc.addPage(); y = 20 }
-    doc.setTextColor(15, 23, 42)
+    doc.setTextColor(29, 29, 31)
     doc.setFontSize(12)
     doc.setFont("helvetica", "bold")
     doc.text("Anticipos, comprobaciones y reembolsos", mL, y)
@@ -289,6 +279,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
       startY: y,
       margin: { left: mL, right: mR },
       theme: "striped",
+      alternateRowStyles: { fillColor: [250, 250, 252] },
       head: [["Sección", "Concepto", "Proveedor", "Tipo", "Monto", "Estatus"]],
       body: anticipos.map((i, idx) => [
         i.seccion, i.concepto, i.proveedor,
@@ -296,7 +287,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
         fmt(i.monto),
         estados[idx].texto,
       ]),
-      headStyles: { fillColor: [52, 211, 153], textColor: [6, 78, 59], fontStyle: "bold", fontSize: 8 },
+      headStyles: { fillColor: [230, 246, 234], textColor: [36, 138, 61], fontStyle: "bold", fontSize: 8 },
       bodyStyles: { fontSize: 8.5 },
       columnStyles: { 4: { halign: "right", cellWidth: 26 }, 5: { cellWidth: 36 } },
       didParseCell: (h: any) => {
@@ -324,7 +315,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   for (const [txt, est] of leyenda) {
     doc.setFillColor(...COLOR[est])
     doc.circle(lx + 1, y - 1, 1, "F")
-    doc.setTextColor(71, 85, 105)
+    doc.setTextColor(72, 72, 74)
     doc.text(txt, lx + 4, y)
     lx += doc.getTextWidth(txt) + 14
   }
@@ -351,14 +342,14 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   }
   // Línea + total general
   y += 1
-  doc.setDrawColor(15, 23, 42)
+  doc.setDrawColor(29, 29, 31)
   doc.setLineWidth(0.4)
   doc.line(mL, y, pageW - mR, y)
   y += 7
   const totalGeneral = data.items.reduce((s, i) => s + i.monto, 0)
   doc.setFontSize(13)
   doc.setFont("helvetica", "bold")
-  doc.setTextColor(15, 23, 42)
+  doc.setTextColor(29, 29, 31)
   doc.text("Total general de gastos", mL, y)
   doc.text(fmt(totalGeneral), pageW - mR, y, { align: "right" })
   y += 8
@@ -366,7 +357,7 @@ export async function exportEgresosReport(data: EgresosReportData): Promise<void
   // ── Footer ───────────────────────────────────────────────────────────────────
   const fechaGen = new Date().toLocaleDateString("es-MX", { dateStyle: "long" })
   doc.setFontSize(8)
-  doc.setTextColor(148, 163, 184)
+  doc.setTextColor(161, 161, 166)
   doc.text(`Generado el ${fechaGen}`, mL, 272)
 
   doc.save(`Reporte_${(data.projectCode || data.projectName).replace(/[^a-zA-Z0-9]/g, "_")}.pdf`)
