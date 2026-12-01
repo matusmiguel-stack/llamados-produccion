@@ -191,7 +191,7 @@
   .barItem:hover { color: #fff; }
 }
 
-.root[data-webgl="off"] .bar { top: 6.4rem; }
+.root[data-webgl="off"] .bar { top: 8.4rem; }
 
 /* ── Versión sin WebGL ── */
 .list {

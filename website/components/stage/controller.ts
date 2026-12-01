@@ -4,7 +4,7 @@ import { gooProgress, gooTimeline, setGoo, prefersReducedMotion } from "@/lib/go
 import { swapText } from "@/lib/swap"
 import { lerp } from "@/lib/ease"
 import { parseRoute, isThinRoute, SITE, type StageRoute } from "./routes"
-import { revealHeader } from "./bus"
+import { isMenuOpen, revealHeader } from "./bus"
 import type { Category, Project } from "@/lib/vimeo"
 
 export type StageDom = {
@@ -45,6 +45,9 @@ type Options = {
 
 const VIMEO = "https://player.vimeo.com"
 const PLAYER_PARAMS = "autoplay=1&muted=0&playsinline=1&title=0&byline=0&portrait=0&badge=0&vimeo_logo=0&dnt=1&color=D0342C&autopause=0&pip=0&keyboard=1&controls=1&unmute_button=1"
+
+// Alto reservado a la fila "← Proyectos / 03 / 14" sobre el video (en u)
+const ROW = 3.6
 
 const pad2 = (n: number) => String(n).padStart(2, "0")
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -562,13 +565,19 @@ export class StageController {
     const H = window.innerHeight
     const narrow = window.matchMedia("(orientation: portrait), (max-width: 767px)").matches
     const u = this.strip?.unit ?? (narrow ? Math.min(W / 39, H / 84.4) : W / 192)
+    // Arriba del video caben el menú y la fila de "← Proyectos / 03 / 14"
+    const top = Math.max(10 * u, this.headerBottom() + 1 * u + ROW * u)
     const box = narrow
       ? { x: 0, y: 12 * u, w: W, h: H - 21 * u }
-      : { x: 2.4 * u, y: 10 * u, w: W - 4.8 * u, h: H - 12.4 * u }
+      : { x: 2.4 * u, y: top, w: W - 4.8 * u, h: H - top - 2.4 * u }
     let w = box.w
     let h = w / aspect
     if (h > box.h) { h = box.h; w = h * aspect }
     return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }
+  }
+
+  private headerBottom() {
+    return document.querySelector("header")?.offsetHeight ?? 0
   }
 
   private placePlayer() {
@@ -580,7 +589,7 @@ export class StageController {
     const s = this.dom.player.style
     s.left = `${r.x}px`; s.top = `${r.y}px`; s.width = `${r.w}px`; s.height = `${r.h}px`
     const u = this.strip?.unit ?? window.innerWidth / 192
-    this.dom.caseUi.style.setProperty("--row-top", `${Math.max(6.4 * u, r.y - 3.6 * u)}px`)
+    this.dom.caseUi.style.setProperty("--row-top", `${Math.max(this.headerBottom() + 1 * u, r.y - ROW * u)}px`)
     this.dom.caseUi.style.setProperty("--row-left", `${r.x}px`)
     this.dom.caseUi.style.setProperty("--row-right", `${window.innerWidth - r.x - r.w}px`)
     this.strip?.setMorphTarget(r)
@@ -837,7 +846,16 @@ export class StageController {
 
   private onWheel = (e: WheelEvent) => {
     // Ctrl + rueda y el pellizco del trackpad son zoom del navegador
-    if (this.mode === "nosotros" || e.ctrlKey) return
+    if (e.ctrlKey) return
+    if (isMenuOpen()) {
+      // La inercia del trackpad sigue llegando al cerrar el menú: se anota
+      // para no tomarla como un gesto nuevo.
+      this.lastWheelAt = performance.now()
+      this.lastWheelDy = e.deltaY
+      this.wheelGuard = true
+      return
+    }
+    if (this.mode === "nosotros") return
     if (this.mode === "proyectos" && !this.strip) {
       // Sin WebGL: la rueda vertical recorre la lista horizontal
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -870,7 +888,7 @@ export class StageController {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isMenuOpen()) return
     const t = e.target as HTMLElement | null
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
     if (this.mode === "nosotros") return
@@ -885,7 +903,11 @@ export class StageController {
     }
     if (this.locked()) return
     if (this.mode === "hero") {
-      if (k === "ArrowDown" || k === "PageDown" || k === " ") { e.preventDefault(); this.push("/proyectos") }
+      // La barra espaciadora sobre un botón (p. ej. la hamburguesa) lo activa a él
+      if (k === "ArrowDown" || k === "PageDown" || (k === " " && !t?.closest?.("button"))) {
+        e.preventDefault()
+        this.push("/proyectos")
+      }
       return
     }
     if (this.mode === "proyectos") {
@@ -918,7 +940,7 @@ export class StageController {
     const s = this.touch
     this.touch = null
     const p = e.changedTouches[0]
-    if (!s || !p || this.locked() || this.reelOpen) return
+    if (!s || !p || this.locked() || this.reelOpen || isMenuOpen()) return
     const dx = p.clientX - s.x
     const dy = p.clientY - s.y
     if (performance.now() - s.t > 450 || Math.abs(dy) < 60 || Math.abs(dy) < 1.5 * Math.abs(dx)) return
