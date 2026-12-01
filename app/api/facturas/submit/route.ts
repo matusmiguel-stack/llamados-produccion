@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { Resend } from "resend"
 import { createAdminClient } from "../../../../lib/supabase-admin"
+import { htmlFacturaAceptada, htmlFacturaRechazada } from "../../../../lib/proveedores-email"
 import { parseSubtotal, parseTotal, parseReceptorRfc, parseUuidFiscal } from "../../../../lib/cfdi"
 
 const FROM = "Retro Casa Productora <news@retrocasaproductora.com>"
@@ -76,99 +77,6 @@ function fechaISO(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0")
   const day = String(d.getDate()).padStart(2, "0")
   return `${y}-${m}-${day}`
-}
-
-// ── Emails ────────────────────────────────────────────────────────────────────
-
-function emailShell(titulo: string, inner: string) {
-  return `<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f8fafc;font-family:Arial,sans-serif;color:#1e293b;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 0;">
-    <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-        <tr>
-          <td style="background:#0f172a;padding:28px 32px;">
-            <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;">Retro Casa Productora</p>
-            <p style="margin:6px 0 0;font-size:20px;font-weight:700;color:#f1f5f9;">${titulo}</p>
-          </td>
-        </tr>
-        ${inner}
-        <tr>
-          <td style="padding:28px 32px;">
-            <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">
-              Si tienes alguna duda, escribe a <a href="mailto:finanzas@retrocasaproductora.com" style="color:#0ea5e9;text-decoration:none;">finanzas@retrocasaproductora.com</a> o al productor del proyecto.
-            </p>
-            <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">— Retro Casa Productora</p>
-          </td>
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`
-}
-
-function buildAceptadaHtml(params: { proveedorNombre: string; proyectoLabel: string; subtotal: string; fechaPago: string }) {
-  const { proveedorNombre, proyectoLabel, subtotal, fechaPago } = params
-  return emailShell("Factura Recibida ✓", `
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:15px;color:#334155;">Hola <strong>${proveedorNombre}</strong>,</p>
-            <p style="margin:12px 0 0;font-size:14px;color:#64748b;line-height:1.6;">
-              Tu factura fue revisada y es <strong style="color:#059669;">correcta</strong>. Quedó programada para pago.
-            </p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:20px 32px 0;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;border-radius:8px;overflow:hidden;">
-              <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #e2e8f0;">
-                  <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;">Proyecto</p>
-                  <p style="margin:6px 0 0;font-size:15px;font-weight:700;color:#0f172a;">${proyectoLabel}</p>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #e2e8f0;">
-                  <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;">Subtotal facturado</p>
-                  <p style="margin:6px 0 0;font-size:15px;font-weight:700;color:#0f172a;font-family:monospace;">${subtotal} <span style="font-size:12px;font-weight:400;color:#64748b;">sin IVA</span></p>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:16px 20px;background:#ecfdf5;">
-                  <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#059669;">Fecha estimada de pago</p>
-                  <p style="margin:6px 0 0;font-size:17px;font-weight:700;color:#065f46;">${fechaPago}</p>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>`)
-}
-
-function buildRechazadaHtml(params: { proveedorNombre: string; proyectoLabel: string; motivo: string }) {
-  const { proveedorNombre, proyectoLabel, motivo } = params
-  return emailShell("Factura Rechazada", `
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:15px;color:#334155;">Hola <strong>${proveedorNombre}</strong>,</p>
-            <p style="margin:12px 0 0;font-size:14px;color:#64748b;line-height:1.6;">
-              Revisamos tu factura${proyectoLabel ? ` para el proyecto <strong>${proyectoLabel}</strong>` : ""} y lamentablemente <strong style="color:#dc2626;">no pudo ser aceptada</strong>.
-            </p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:20px 32px 0;">
-            <div style="padding:16px 18px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
-              <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#dc2626;">Motivo del rechazo</p>
-              <p style="margin:8px 0 0;font-size:14px;color:#7f1d1d;line-height:1.7;">${motivo}</p>
-            </div>
-            <p style="margin:16px 0 0;font-size:14px;color:#64748b;line-height:1.6;">
-              Por favor corrige la factura y vuelve a subirla el próximo <strong>jueves</strong>, que es el día de recepción de facturas.
-            </p>
-          </td>
-        </tr>`)
 }
 
 // ── Parseo de CFDI ────────────────────────────────────────────────────────────
@@ -278,7 +186,7 @@ export async function POST(req: Request) {
       await resend.emails.send({
         from: FROM, to: prov!.email, cc: CC_EMAILS,
         subject: `Factura rechazada${proyectoLabel ? ` — ${proyectoLabel}` : ""}`,
-        html: buildRechazadaHtml({ proveedorNombre, proyectoLabel, motivo }),
+        html: htmlFacturaRechazada({ proveedorNombre, proyectoLabel, motivo }),
       })
       return NextResponse.json({ ok: true, status: "rechazada", motivo })
     }
@@ -495,7 +403,7 @@ export async function POST(req: Request) {
     await resend.emails.send({
       from: FROM, to: prov.email, cc: CC_EMAILS,
       subject: `Factura recibida ✓ — ${proyectoLabel}`,
-      html: buildAceptadaHtml({
+      html: htmlFacturaAceptada({
         proveedorNombre,
         proyectoLabel,
         subtotal: fmtMx(subtotal),

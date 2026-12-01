@@ -249,7 +249,7 @@ export function formatFechaCorta(iso: string): string {
 
 // "12 de mayo", "12 al 16 de mayo", "28 de abril al 2 de mayo"
 export function describirRango(startISO: string, endISO: string): string {
-  if (startISO === endISO) return formatFechaLarga(startISO).replace(/^\w+,?\s*/, "")
+  if (startISO === endISO) return formatFechaLarga(startISO).replace(/^\D+/, "")
   const a = parseISO(startISO)
   const b = parseISO(endISO)
   const mesA = a.toLocaleDateString("es-MX", { month: "long" })
