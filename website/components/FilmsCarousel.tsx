@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import VideoModal from "./VideoModal"
 import SectionTitle from "./SectionTitle"
+import { isMenuOpen } from "./stage/bus"
 import styles from "./FilmsCarousel.module.css"
 import type { Film } from "@/lib/films"
 
@@ -150,6 +151,7 @@ export default function FilmsCarousel({ films }: { films: Film[] }) {
     }
 
     function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || isMenuOpen()) return
       if (e.key === "ArrowRight" || e.key === "PageDown") {
         lastInput.current = Date.now()
         targetRef.current = Math.round(currentRef.current) + 1

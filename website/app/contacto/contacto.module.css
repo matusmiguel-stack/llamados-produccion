@@ -5,6 +5,10 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
+/* Deja lugar al título de la sección, que baja con el tamaño del logo */
+@media (min-width: 861px) {
+  .main { padding-top: max(148px, calc(8.6rem + 64px)); }
+}
 
 /* ── Video de fondo, en loop ── */
 .videoBg {
@@ -99,6 +103,12 @@
     flex-direction: column;
     justify-content: center;
   }
+  /* El primer bloque se alinea con la página arriba del todo: si no, el título
+     de la sección se recorre hasta quedar debajo del logo */
+  .inner > .snap {
+    scroll-margin-top: 148px;
+    min-height: calc(100dvh - 148px);
+  }
 }
 
 .sub {
@@ -173,4 +183,8 @@
 
 @media (max-width: 640px) {
   .main { padding: 120px 24px 72px; }
+  .inner > .snap {
+    scroll-margin-top: 120px;
+    min-height: calc(100dvh - 120px);
+  }
 }

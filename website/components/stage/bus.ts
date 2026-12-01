@@ -36,3 +36,15 @@ export function onHeaderReveal(fn: () => void) {
 export function headerRevealed() {
   return revealed
 }
+
+/* Con el menú de celular abierto, la rueda, las teclas y los gestos del fondo
+   no deben mover el carrusel ni cambiar de página. */
+let menuOpen = false
+
+export function setMenuOpen(open: boolean) {
+  menuOpen = open
+}
+
+export function isMenuOpen() {
+  return menuOpen
+}

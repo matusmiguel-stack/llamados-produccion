@@ -4,7 +4,7 @@ import { gooProgress, gooTimeline, setGoo, prefersReducedMotion } from "@/lib/go
 import { swapText } from "@/lib/swap"
 import { lerp } from "@/lib/ease"
 import { parseRoute, isThinRoute, SITE, type StageRoute } from "./routes"
-import { revealHeader } from "./bus"
+import { isMenuOpen, revealHeader } from "./bus"
 import type { Category, Project } from "@/lib/vimeo"
 
 export type StageDom = {
@@ -846,7 +846,16 @@ export class StageController {
 
   private onWheel = (e: WheelEvent) => {
     // Ctrl + rueda y el pellizco del trackpad son zoom del navegador
-    if (this.mode === "nosotros" || e.ctrlKey) return
+    if (e.ctrlKey) return
+    if (isMenuOpen()) {
+      // La inercia del trackpad sigue llegando al cerrar el menú: se anota
+      // para no tomarla como un gesto nuevo.
+      this.lastWheelAt = performance.now()
+      this.lastWheelDy = e.deltaY
+      this.wheelGuard = true
+      return
+    }
+    if (this.mode === "nosotros") return
     if (this.mode === "proyectos" && !this.strip) {
       // Sin WebGL: la rueda vertical recorre la lista horizontal
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -879,7 +888,7 @@ export class StageController {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isMenuOpen()) return
     const t = e.target as HTMLElement | null
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
     if (this.mode === "nosotros") return
@@ -894,7 +903,11 @@ export class StageController {
     }
     if (this.locked()) return
     if (this.mode === "hero") {
-      if (k === "ArrowDown" || k === "PageDown" || k === " ") { e.preventDefault(); this.push("/proyectos") }
+      // La barra espaciadora sobre un botón (p. ej. la hamburguesa) lo activa a él
+      if (k === "ArrowDown" || k === "PageDown" || (k === " " && !t?.closest?.("button"))) {
+        e.preventDefault()
+        this.push("/proyectos")
+      }
       return
     }
     if (this.mode === "proyectos") {
@@ -927,7 +940,7 @@ export class StageController {
     const s = this.touch
     this.touch = null
     const p = e.changedTouches[0]
-    if (!s || !p || this.locked() || this.reelOpen) return
+    if (!s || !p || this.locked() || this.reelOpen || isMenuOpen()) return
     const dx = p.clientX - s.x
     const dy = p.clientY - s.y
     if (performance.now() - s.t > 450 || Math.abs(dy) < 60 || Math.abs(dy) < 1.5 * Math.abs(dx)) return

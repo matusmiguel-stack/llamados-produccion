@@ -1,6 +1,7 @@
 .title {
   position: absolute;
-  top: 84px;
+  /* Debajo del logo, que crece con el ancho de la pantalla */
+  top: max(84px, 8.6rem);
   left: 48px;
   z-index: 5;
   margin: 0;
@@ -14,7 +15,7 @@
 
 @media (max-width: 640px) {
   .title {
-    top: 72px;
+    top: max(72px, 6.6rem);
     left: 24px;
     font-size: clamp(13px, 4vw, 22px);
   }
