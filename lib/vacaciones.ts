@@ -176,7 +176,6 @@ export const esAprobadorVacaciones = (email: string | null | undefined) =>
 // (no cuando se solicitan ni cuando se declinan).
 export const VACACIONES_FINANZAS = [
   "ana@retrocasaproductora.com",
-  "marco@retrocasaproductora.com",
 ]
 
 export type SolicitudStatus = "pendiente" | "aprobada" | "rechazada"

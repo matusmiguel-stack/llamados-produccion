@@ -10,7 +10,6 @@ const EQUIPO_EMAILS = [
   "miguel@retrocasaproductora.com",
   "rodrigo@retrocasaproductora.com",
   "ana@retrocasaproductora.com",
-  "marco@retrocasaproductora.com",
   "adriana@retrocasaproductora.com",
   "paulina@retrocasaproductora.com",
 ]
