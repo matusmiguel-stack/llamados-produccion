@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "../../../../lib/supabase-admin"
 import { sendPushToUser } from "../../../../lib/web-push"
-
-async function isAuthorized(req: Request): Promise<boolean> {
-  const authHeader = req.headers.get("authorization")
-  const cronSecret = process.env.CRON_SECRET
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true
-  if (authHeader === "Bearer retro-cron-secret") return true
-  return false
-}
+import { isCronRequest } from "../../../../lib/cron-auth"
 
 export async function GET(req: Request) {
-  if (!await isAuthorized(req)) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 

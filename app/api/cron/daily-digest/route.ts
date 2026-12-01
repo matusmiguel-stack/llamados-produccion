@@ -3,6 +3,7 @@ import { createAdminClient } from "../../../../lib/supabase-admin"
 import { createClient } from "@supabase/supabase-js"
 import { Resend } from "resend"
 import { buildDigestHtml, formatFecha } from "../../../../lib/digest-email"
+import { isCronRequest } from "../../../../lib/cron-auth"
 
 // Da margen suficiente para el envío (aunque con batch es un solo request rápido).
 export const maxDuration = 60
@@ -11,16 +12,11 @@ export const dynamic = "force-dynamic"
 // ── Auth: acepta cron de Vercel O sesión de admin ─────────────────────────────
 
 async function isAuthorized(req: Request): Promise<boolean> {
-  const authHeader = req.headers.get("authorization")
-
   // 1. Vercel cron — envía Bearer <CRON_SECRET> automáticamente
-  const cronSecret = process.env.CRON_SECRET
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true
+  if (isCronRequest(req)) return true
 
-  // 2. Fallback legacy secret
-  if (authHeader === "Bearer retro-cron-secret") return true
-
-  // 3. Supabase admin session desde browser
+  // 2. Supabase admin session desde browser
+  const authHeader = req.headers.get("authorization")
   if (!authHeader) return false
   const userClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

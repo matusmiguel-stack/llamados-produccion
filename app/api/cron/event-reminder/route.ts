@@ -2,22 +2,17 @@ import { NextResponse } from "next/server"
 import { createAdminClient } from "../../../../lib/supabase-admin"
 import { sendPushToUser, markNotificationSent } from "../../../../lib/web-push"
 import { getProfileIdsForEmployees } from "../../../../lib/employee-profile"
+import { isCronRequest } from "../../../../lib/cron-auth"
 
 // Recordatorio 10 minutos antes de cada junta y cada llamado.
 // Solo se notifica a los participantes registrados en cada evento.
 //
 // Diseñado para que NUNCA se pierda un aviso:
-//  - Se llama cada 5 minutos (ver vercel.json).
+//  - Se llama cada 5 minutos desde pg_cron en Supabase (ver docs/crons.md).
 //  - La ventana de disparo es amplia (LEAD_MAX), así que si un tick se retrasa
 //    o se pierde, el siguiente lo recupera en vez de saltárselo para siempre.
 //  - `markNotificationSent` (constraint unique en notification_log) garantiza
 //    que cada persona reciba el aviso UNA sola vez por evento.
-
-function isAuthorized(req: Request): boolean {
-  const secret = req.headers.get("authorization")
-  const expected = `Bearer ${process.env.CRON_SECRET || "retro-cron-secret"}`
-  return secret === expected
-}
 
 // Objetivo: avisar 10 min antes. La ventana llega hasta 14 min para que, con
 // ticks cada 5 min, siempre caiga uno dentro (y si se pierde, el siguiente
@@ -42,7 +37,7 @@ function addDays(fecha: string, days: number): string {
 }
 
 export async function GET(req: Request) {
-  if (!isAuthorized(req)) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 
