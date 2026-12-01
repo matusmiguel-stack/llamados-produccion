@@ -43,13 +43,13 @@ export default function Header() {
   // Puntitos que aparecen bajo cada link al pasar el mouse
   useEffect(() => {
     const build = () => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10
       nav.current?.querySelectorAll<HTMLElement>("[data-scan]").forEach((link) => {
         link.querySelector(`.${styles.scan}`)?.remove()
         const row = document.createElement("span")
         row.className = styles.scan
         row.setAttribute("aria-hidden", "true")
-        const n = Math.max(6, Math.round((link.offsetWidth / rem) * 1.6))
+        const size = parseFloat(getComputedStyle(link).fontSize) || 16
+        const n = Math.max(6, Math.round((link.offsetWidth / size) * 2.9))
         for (let i = 0; i < n; i++) {
           const dot = document.createElement("i")
           dot.style.setProperty("--d", `${(Math.random() * 0.32).toFixed(3)}s`)
