@@ -38,7 +38,8 @@ const EMPTY: Values = { nombre: "", responder: "", reel: "", mensaje: "" }
 function replyKind(v: string): "Correo" | "Teléfono" | null {
   const t = v.trim()
   if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return "Correo"
-  if (/^[+\d\s().-]+$/.test(t) && t.replace(/\D/g, "").length >= 10) return "Teléfono"
+  // Con extensión, "WhatsApp" o dos números también cuenta
+  if (!t.includes("@") && t.replace(/\D/g, "").length >= 10) return "Teléfono"
   return null
 }
 
@@ -87,7 +88,11 @@ export default function Contacto() {
     if (!el) return
     const mountedAt = performance.now()
     let navigating = false
-    let menuWheelAt = -Infinity
+    // Un gesto que empezó desplazando la página o con el menú abierto no cuenta, ni
+    // su inercia. Se guarda la posición anterior porque cuando llega la rueda el
+    // navegador ya la desplazó.
+    let lastTop = el.scrollTop
+    let blockedAt = -Infinity
 
     function tryExit() {
       if (navigating || isMenuOpen() || busy.current || el!.scrollTop > 4) return
@@ -96,12 +101,15 @@ export default function Contacto() {
       navigating = true
       router.push("/proyectos", { transitionTypes: ["nav-back"] })
     }
+    function onScroll() {
+      if (Math.max(lastTop, el!.scrollTop) > 4) blockedAt = performance.now()
+      lastTop = el!.scrollTop
+    }
     function onWheel(e: WheelEvent) {
       if (e.ctrlKey) return
       const now = performance.now()
-      // La inercia del trackpad que empezó con el menú abierto no cuenta como gesto
-      if (isMenuOpen() || now - menuWheelAt < 220) {
-        menuWheelAt = now
+      if (isMenuOpen() || lastTop > 4 || el!.scrollTop > 4 || now - blockedAt < 220) {
+        blockedAt = now
         return
       }
       if (e.deltaY < -60) tryExit()
@@ -120,15 +128,22 @@ export default function Contacto() {
       if (dy > 60 && dy > 1.5 * Math.abs(dx)) tryExit()
     }
 
-    el.addEventListener("wheel", onWheel, { passive: true })
+    window.addEventListener("wheel", onWheel, { passive: true })
+    el.addEventListener("scroll", onScroll, { passive: true })
     el.addEventListener("touchstart", onTouchStart, { passive: true })
     el.addEventListener("touchend", onTouchEnd, { passive: true })
     return () => {
-      el.removeEventListener("wheel", onWheel)
+      window.removeEventListener("wheel", onWheel)
+      el.removeEventListener("scroll", onScroll)
       el.removeEventListener("touchstart", onTouchStart)
       el.removeEventListener("touchend", onTouchEnd)
     }
   }, [router])
+
+  // El foco va al campo con problema ya con el aviso pintado
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>(`[name="${error.field}"]`)?.focus()
+  }, [error])
 
   function change(field: Field, value: string) {
     setValues((v) => ({ ...v, [field]: value }))
@@ -146,10 +161,7 @@ export default function Contacto() {
     e.preventDefault()
     const bad = firstError(values, kind)
     setError(bad)
-    if (bad) {
-      form.current?.querySelector<HTMLElement>(`[name="${bad.field}"]`)?.focus()
-      return
-    }
+    if (bad) return
     const v = values
     const subject = kind === "equipo"
       ? `Quiero formar parte del equipo — ${v.nombre.trim()}`
@@ -165,6 +177,7 @@ export default function Contacto() {
 
   const current = KINDS.find((k) => k.id === kind)!
   const via = replyKind(values.responder)
+  const alert = error && <p id="contacto-aviso" role="alert" className={styles.alert}>{error.text}</p>
   const invalid = (f: Field) => (error?.field === f ? { "aria-invalid": true, "aria-describedby": "contacto-aviso" } : {})
 
   return (
@@ -188,7 +201,7 @@ export default function Contacto() {
               <span className={styles.clock}><i aria-hidden />{time}</span>
             </div>
 
-            <h1 className={styles.title}><span data-goo>Contacto</span></h1>
+            <h1 className={styles.title}><span data-goo data-goo-max="12.8">Contacto</span></h1>
 
             <ul className={styles.links}>
               {LINKS.map(({ label, detail, href, external }) => (
@@ -216,6 +229,8 @@ export default function Contacto() {
                   </button>
                 ))}
               </div>
+
+              {error?.field !== "mensaje" && alert}
 
               <div className={`${styles.fields} ${styles.fade}`}>
                 <input
@@ -260,7 +275,9 @@ export default function Contacto() {
                 )}
               </div>
 
-              <div className={`${styles.box} ${styles.fade}`} data-wrong={error?.field === "mensaje" || undefined}>
+              {error?.field === "mensaje" && alert}
+
+              <label className={`${styles.box} ${styles.fade}`} data-wrong={error?.field === "mensaje" || undefined}>
                 <textarea
                   name="mensaje"
                   maxLength={1500}
@@ -271,16 +288,14 @@ export default function Contacto() {
                   {...invalid("mensaje")}
                 />
                 <span className={styles.frame} aria-hidden><i /><i /><i /><i /></span>
-              </div>
+              </label>
 
               <div className={styles.fade}>
                 <button type="submit" className={styles.send}>Enviar</button>
-                <p id="contacto-aviso" className={styles.hint} data-error={error ? true : undefined} aria-live="polite">
-                  {error
-                    ? error.text
-                    : sent
-                      ? `Se abrió tu correo con el mensaje listo. Si no pasó nada, escríbenos a ${EMAIL}.`
-                      : "Al enviar se abre tu correo con el mensaje listo."}
+                <p className={styles.hint} aria-live="polite">
+                  {sent
+                    ? `Se abrió tu correo con el mensaje listo. Si no pasó nada, escríbenos a ${EMAIL}.`
+                    : "Al enviar se abre tu correo con el mensaje listo."}
                 </p>
               </div>
             </form>

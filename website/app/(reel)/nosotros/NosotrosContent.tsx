@@ -16,9 +16,10 @@ export default function NosotrosContent() {
   return (
     <PageTransition>
       <div ref={root} className={styles.wrap}>
-        <div className={styles.shade} aria-hidden />
+        {/* Con nombre propio para que al salir se desvanezca en su lugar (globals.css) */}
+        <div className={styles.shade} style={{ viewTransitionName: "nosotros-fondo" }} aria-hidden />
         <div className={styles.content}>
-          <h1 className={styles.title}><span data-goo>Nosotros</span></h1>
+          <h1 className={styles.title}><span data-goo data-goo-max="12.8">Nosotros</span></h1>
           <div className={styles.lead}>
             <p data-goo>
               Somos una fusión de Agencia creativa y Casa Productora, los clientes son nuestros aliados

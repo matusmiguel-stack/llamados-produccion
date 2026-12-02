@@ -43,6 +43,8 @@
   transform: translate(-50%, -50%);
   border: none;
   pointer-events: none;
+  /* sin esto el navegador lo pinta blanco mientras carga (la página es oscura) */
+  color-scheme: light;
 }
 .videoOverlay {
   position: absolute;
@@ -149,9 +151,17 @@
   .link:hover .linkLabel::after { clip-path: inset(0); }
   .link:hover .linkDetail { color: #fff; }
 }
-.link:focus-visible { outline: none; }
+/* Transparente: solo se pinta en modo de alto contraste */
+.link:focus-visible { outline: 2px solid transparent; outline-offset: 0.4rem; }
 .link:focus-visible .linkLabel::after { clip-path: inset(0); }
 .link:focus-visible .linkDetail { color: #fff; }
+
+/* El detalle no cuenta para el reparto: las cuatro palabras quedan a la misma
+   distancia */
+@media (orientation: landscape) and (min-width: 768px) {
+  .linkDetail { width: 0; min-width: 100%; white-space: nowrap; }
+  .links li:last-child { text-align: right; }
+}
 
 /* ── Formulario ── */
 .form { margin: 6.4rem 0 0; }
@@ -169,7 +179,8 @@
   padding: 0 0.06em 0 0;
   background: none;
   border: 0;
-  color: rgb(255 255 255 / 0.6);
+  /* opaco: con alfa, el efecto goo lo pinta blanco y brinca a gris al final */
+  color: #a3a3a4;
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
@@ -271,16 +282,16 @@
 }
 
 /* ── Cuadro del mensaje, con las cruces del marco del carrusel ── */
-.box { position: relative; }
+.box { display: block; position: relative; padding: 2rem 0; }
 .box textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
   /* crece con el texto donde el navegador lo permite */
   field-sizing: content;
-  min-height: max(14rem, 104px);
-  max-height: max(26rem, 200px);
-  padding: 2rem 2.4rem;
+  min-height: max(10rem, 74px);
+  max-height: max(22rem, 170px);
+  padding: 0 2.4rem;
   border: 0;
   outline: none;
   background: none;
@@ -303,6 +314,7 @@
 }
 .frame i {
   position: absolute;
+  margin: -0.5px; /* centra la cruz sobre la línea */
   width: 1.6rem;
   height: 1.6rem;
   background:
@@ -347,7 +359,13 @@
   line-height: 1.35;
   color: var(--dim);
 }
-.hint[data-error] { color: var(--alert); }
+.alert {
+  margin: 0 0 1.2rem;
+  font-size: max(1.4rem, 12px);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  color: var(--alert);
+}
 
 .legal {
   letter-spacing: -0.03em;
@@ -375,8 +393,8 @@
 
 @media (orientation: portrait), (max-width: 767px) {
   .main {
-    --mask-from: calc(max(1.8rem, env(safe-area-inset-top)) + 4rem);
-    --mask-to: calc(max(1.8rem, env(safe-area-inset-top)) + 7.4rem);
+    --mask-from: calc(max(1.8rem, env(safe-area-inset-top)) + max(4rem, 40px));
+    --mask-to: calc(max(1.8rem, env(safe-area-inset-top)) + max(7.4rem, 64px));
   }
   .inner {
     width: 100%;
@@ -393,11 +411,14 @@
   }
   .links li:nth-child(2n) { text-align: right; }
   .linkLabel { font-size: max(3.4rem, 26px); }
-  .linkDetail { font-size: max(1.2rem, 11px); letter-spacing: -0.04em; overflow-wrap: anywhere; }
+  .linkDetail { font-size: max(1.3rem, 12px); overflow-wrap: anywhere; }
   .form { margin-top: 4rem; }
-  .kinds { font-size: max(1.6rem, 14px); gap: 0.4rem 1.8rem; margin-bottom: 1.2rem; }
+  .kinds { font-size: max(1.6rem, 14px); gap: 0 1.8rem; margin: -0.7em 0 calc(1.2rem - 0.7em); }
+  .kind { padding-block: 0.7em; }
   .fields { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; margin-bottom: 2.8rem; }
   .reply, .replyLead { gap: 1.2rem; }
-  .box textarea { min-height: max(11rem, 96px); padding: 1.6rem; }
+  .box { padding: 1.6rem 0; }
+  .box textarea { min-height: max(7.8rem, 70px); padding: 0 1.6rem; }
   .send { height: max(6rem, 52px); margin-top: 2.4rem; }
+  .legal { font-size: max(1.4rem, 12px); }
 }

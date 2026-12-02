@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { StageController, type StageDom } from "./controller"
 import { parseRoute } from "./routes"
-import { setStageNavigator } from "./bus"
+import { headerRevealed, setStageNavigator } from "./bus"
 import type { Category, Project } from "@/lib/vimeo"
 import styles from "./stage.module.css"
 
@@ -43,7 +43,9 @@ function deferred() {
 export default function Stage({ projects, categories, reel, reelVideo, children }: Props) {
   const pathname = usePathname()
   const router = useRouter()
-  const [withPreloader] = useState(() => !introPlayed)
+  // Si se llega a Nosotros desde una página fuera del escenario (Contacto), el
+  // texto entra de inmediato: sin el logo de la intro encima
+  const [withPreloader] = useState(() => !introPlayed && !(pathname === "/nosotros" && headerRevealed()))
   // Categoría activa: solo para pintar la lista accesible en su orden
   const [cat, setCat] = useState(0)
   const ready = useRef<ReturnType<typeof deferred> | null>(null)
