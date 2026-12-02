@@ -7,6 +7,7 @@ import { requireSessionProfile } from "../../lib/session-profile"
 import { AppSidebar } from "../../components/AppSidebar"
 import { employeeDisplayName } from "../../lib/employee-dates"
 import { Icon, MacDocument, MacFolder } from "../../components/Icons"
+import { useTitulo } from "../../lib/titulo"
 
 type Client = {
   id: string
@@ -709,6 +710,8 @@ export default function ProyectosPage() {
 
   const titulo =
     view.level === "root" ? "Proyectos" : view.level === "client" ? currentClient?.name : currentSubfolder?.name
+  // Dentro de una carpeta, la ventana (y la pestaña del Escritorio) lleva su nombre
+  useTitulo(view.level === "root" ? null : titulo)
   const resumen = [
     view.level === "root"
       ? plural(gridItems.length, "cliente", "clientes")

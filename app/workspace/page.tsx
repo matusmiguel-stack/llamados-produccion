@@ -1,43 +1,36 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
 import { supabase } from "../../lib/supabase"
 import { requireSessionProfile } from "../../lib/session-profile"
-import { AppSidebar, navItems, NavIcon } from "../../components/AppSidebar"
+import { nombreDeTitulo } from "../../lib/titulo"
+import { AppSidebar, navItems } from "../../components/AppSidebar"
 import { Icon } from "../../components/Icons"
-import { GlobalSearch } from "../../components/GlobalSearch"
 
 // Una pestaña: `src` es la URL con la que se monta el iframe (NO se vuelve a
-// tocar para no recargarlo); `title` se recalcula al navegar dentro del iframe.
-type Tab = { id: string; src: string; title: string }
+// tocar para no recargarlo); `title` y `path` siguen a la página que muestra.
+type Tab = { id: string; src: string; title: string; path: string }
 
-const LABELS: { test: (p: string) => boolean; label: string }[] = [
-  { test: (p) => p === "/", label: "Calendario" },
-  { test: (p) => p.startsWith("/cotizaciones"), label: "Cotización" },
-  { test: (p) => p.startsWith("/proyectos"), label: "Proyecto" },
-  { test: (p) => p.startsWith("/dashboard"), label: "Dashboard" },
-  { test: (p) => p.startsWith("/ingresos"), label: "Ingresos" },
-  { test: (p) => p.startsWith("/finanzas"), label: "Finanzas" },
-  { test: (p) => p.startsWith("/proveedores"), label: "Proveedores" },
-  { test: (p) => p.startsWith("/resources"), label: "Inventario" },
-  { test: (p) => p.startsWith("/postproduccion"), label: "Post Producción" },
-  { test: (p) => p.startsWith("/empleados"), label: "Empleados" },
-  { test: (p) => p.startsWith("/users"), label: "Usuarios" },
-  { test: (p) => p.startsWith("/tasks"), label: "Mis Tareas" },
-  { test: (p) => p.startsWith("/perfil"), label: "Mi perfil" },
-  { test: (p) => p.startsWith("/login"), label: "Acceso" },
-]
+// Secciones que no están en el menú
+const OTRAS: Record<string, string> = { "/perfil": "Mi perfil", "/facturas": "Facturas", "/login": "Acceso" }
 
+const rutaDe = (url: string) => {
+  try { return new URL(url, window.location.origin).pathname } catch { return url }
+}
+
+// Nombre de la sección según la ruta, con los mismos nombres del menú. Se usa
+// mientras la página no ponga uno propio (el proyecto, el proveedor…).
 function labelFor(url: string): string {
-  let path = url
-  try { path = new URL(url, window.location.origin).pathname } catch {}
-  return LABELS.find((l) => l.test(path))?.label ?? "Vista"
+  const path = rutaDe(url)
+  if (path === "/") return "Calendario"
+  const seccion = [...navItems.map((it) => [it.href, it.label] as const), ...Object.entries(OTRAS)]
+    .filter(([href]) => href !== "/" && (path === href || path.startsWith(href + "/")))
+    .sort((a, b) => b[0].length - a[0].length)[0]
+  return seccion?.[1] ?? "Retro"
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9)
-const homeTab = (): Tab => ({ id: uid(), src: "/", title: "Calendario" })
+const homeTab = (): Tab => ({ id: uid(), src: "/", title: "Calendario", path: "/" })
 
 export default function WorkspacePage() {
   const [profile, setProfile] = useState<any>(null)
@@ -54,6 +47,7 @@ export default function WorkspacePage() {
   const [activeId, setActiveId] = useState<string>("")
   const iframeRefs = useRef<Record<string, HTMLIFrameElement | null>>({})
   const locRef = useRef<Record<string, string>>({}) // ubicación actual real de cada iframe (para persistir)
+  const vigiaRef = useRef<Record<string, MutationObserver>>({}) // sigue el título de cada página
 
   // ── Auth + restaurar pestañas ──────────────────────────────────────────────
   useEffect(() => {
@@ -72,7 +66,7 @@ export default function WorkspacePage() {
           if (Array.isArray(parsed.tabs) && parsed.tabs.length) {
             restored = parsed.tabs
               .filter((t: any) => t && typeof t.src === "string")
-              .map((t: any) => ({ id: uid(), src: t.src, title: labelFor(t.src) }))
+              .map((t: any) => ({ id: uid(), src: t.src, title: labelFor(t.src), path: rutaDe(t.src) }))
             restoredActive = restored[0]?.id || ""
           }
         }
@@ -96,7 +90,7 @@ export default function WorkspacePage() {
   }, [tabs, activeId, ready])
 
   function openTab(src: string) {
-    const t: Tab = { id: uid(), src, title: labelFor(src) }
+    const t: Tab = { id: uid(), src, title: labelFor(src), path: rutaDe(src) }
     setTabs((prev) => [...prev, t])
     setActiveId(t.id)
   }
@@ -129,20 +123,37 @@ export default function WorkspacePage() {
     })
     delete iframeRefs.current[id]
     delete locRef.current[id]
+    vigiaRef.current[id]?.disconnect()
+    delete vigiaRef.current[id]
+  }
+
+  // La pestaña lleva el nombre que puso la página (document.title) o, si no
+  // puso ninguno, el de la sección. Muchas páginas lo ponen al terminar de
+  // cargar sus datos, así que se vigila el <head> y no solo el evento load.
+  function leerPagina(id: string) {
+    const win = iframeRefs.current[id]?.contentWindow
+    if (!win) return
+    try {
+      const path = win.location.pathname
+      locRef.current[id] = path + win.location.search
+      const title = nombreDeTitulo(win.document.title) || labelFor(path)
+      setTabs((prev) => prev.map((t) => (t.id === id && (t.title !== title || t.path !== path) ? { ...t, title, path } : t)))
+    } catch { /* cross-origin no debería pasar (mismo origen) */ }
   }
 
   function onIframeLoad(id: string) {
-    const iframe = iframeRefs.current[id]
-    if (!iframe) return
+    leerPagina(id)
+    vigiaRef.current[id]?.disconnect()
     try {
-      const win = iframe.contentWindow
-      if (!win) return
-      const path = win.location.pathname
-      locRef.current[id] = path + win.location.search
-      const title = labelFor(path)
-      setTabs((prev) => prev.map((t) => (t.id === id && t.title !== title ? { ...t, title } : t)))
-    } catch { /* cross-origin no debería pasar (mismo origen) */ }
+      const doc = iframeRefs.current[id]?.contentDocument
+      if (!doc?.head) return
+      const vigia = new MutationObserver(() => leerPagina(id))
+      vigia.observe(doc.head, { childList: true, subtree: true, characterData: true })
+      vigiaRef.current[id] = vigia
+    } catch { /* ignore */ }
   }
+
+  useEffect(() => () => { Object.values(vigiaRef.current).forEach((v) => v.disconnect()) }, [])
 
   async function logout() {
     await supabase.auth.signOut()
@@ -152,57 +163,23 @@ export default function WorkspacePage() {
   if (!ready) return <div style={{ minHeight: "100vh", background: "#FFFFFF" }} />
 
   const role = profile?.role || "viewer"
-  const wsNav = navItems.filter((it) => it.href !== "/workspace" && (!it.roles || it.roles.includes(role)))
+  const activeTab = tabs.find((t) => t.id === activeId)
 
   return (
     <div style={{ display: "flex", height: "100dvh", overflow: "hidden", background: "#FFFFFF" }}>
-      {/* ── Sidebar (compartido) ── */}
-      {isMobile ? (
-        <AppSidebar
-          profile={profile}
-          user={null}
-          isAdmin={role === "admin"}
-          isMobile
-          menuOpen={menuOpen}
-          onMenuToggle={() => setMenuOpen(!menuOpen)}
-          onMenuClose={() => setMenuOpen(false)}
-          onLogout={logout}
-        />
-      ) : (
-      <aside style={sidebarStyle}>
-        <div style={{ padding: "0 10px 16px", flexShrink: 0 }}>
-          <Image src="/logo-retro.png" alt="Retro" width={64} height={30} style={{ objectFit: "contain", filter: "brightness(0)" }} priority />
-        </div>
-
-        <div style={{ margin: "0 2px 12px", flexShrink: 0 }}>
-          <GlobalSearch onResultHref={navigateActiveTab} />
-        </div>
-
-        <nav style={{ display: "flex", flexDirection: "column", overflowY: "auto", flex: 1, minHeight: 0 }}>
-          {wsNav.map((it) => (
-            <button key={it.href} onClick={() => navigateActiveTab(it.href)} className="side-item" style={navBtnStyle} title={`Ir a ${it.label} en la pestaña actual`}>
-              <NavIcon type={it.icon} />
-              <span>{it.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div style={{ paddingTop: 8, display: "flex", flexDirection: "column", flexShrink: 0 }}>
-          <button onClick={() => navigateActiveTab("/perfil")} className="side-item" style={navBtnStyle}>
-            <Icon name="user" size={17} />
-            <span>Mi perfil</span>
-          </button>
-          <button onClick={logout} className="side-item" style={navBtnStyle}>
-            <Icon name="out" size={17} />
-            <span>Cerrar sesión</span>
-          </button>
-          <Link href="/" className="side-item">
-            <Icon name="left" size={17} />
-            <span>Vista normal, sin pestañas</span>
-          </Link>
-        </div>
-      </aside>
-      )}
+      {/* ── Barra lateral: la misma de la vista normal, pero mueve la pestaña activa ── */}
+      <AppSidebar
+        profile={profile}
+        user={null}
+        isAdmin={role === "admin"}
+        isMobile={isMobile}
+        menuOpen={menuOpen}
+        onMenuToggle={() => setMenuOpen(!menuOpen)}
+        onMenuClose={() => setMenuOpen(false)}
+        onLogout={logout}
+        navegar={navigateActiveTab}
+        rutaActiva={activeTab?.path ?? "/"}
+      />
 
       {/* ── Main: barra de pestañas + iframes ── */}
       <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
@@ -213,6 +190,7 @@ export default function WorkspacePage() {
               <div
                 key={t.id}
                 onClick={() => setActiveId(t.id)}
+                title={t.title}
                 style={{
                   display: "flex", alignItems: "center", gap: 8, height: 30, padding: "0 6px 0 12px",
                   borderRadius: 9, cursor: "pointer", whiteSpace: "nowrap",
@@ -232,15 +210,6 @@ export default function WorkspacePage() {
             )
           })}
           <button onClick={() => openTab("/")} title="Nueva pestaña" style={newTabBtnStyle}><Icon name="plus" /></button>
-          {isMobile && (
-            <span className="mac-popup" style={{ marginLeft: "auto", paddingLeft: 8 }}>
-              <select aria-label="Ir a otra sección en esta pestaña" value="" onChange={(e) => e.target.value && navigateActiveTab(e.target.value)}>
-                <option value="">Ir a…</option>
-                {wsNav.map((it) => <option key={it.href} value={it.href}>{it.label}</option>)}
-              </select>
-              <Icon name="updown" size={11} stroke={1.9} />
-            </span>
-          )}
         </div>
 
         <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
@@ -258,17 +227,6 @@ export default function WorkspacePage() {
       </main>
     </div>
   )
-}
-
-const sidebarStyle: React.CSSProperties = {
-  width: 232, flexShrink: 0, margin: 8, marginRight: 0, padding: "18px 10px 10px",
-  borderRadius: 16, background: "#F1F1F4", position: "relative", zIndex: 90,
-  boxShadow: "0 0 0 0.5px rgba(0,0,0,0.07), 0 6px 24px rgba(0,0,0,0.05)",
-  display: "flex", flexDirection: "column",
-}
-
-const navBtnStyle: React.CSSProperties = {
-  width: "100%", border: "none", background: "none", cursor: "pointer", textAlign: "left",
 }
 
 const tabBarStyle: React.CSSProperties = {

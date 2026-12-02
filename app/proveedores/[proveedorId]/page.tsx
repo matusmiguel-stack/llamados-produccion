@@ -10,6 +10,7 @@ import { AppSidebar } from "../../../components/AppSidebar"
 import { PageLoader } from "../../../components/PageLoader"
 import { ContactChip } from "../../../components/ContactChip"
 import { esSubcodigo } from "../../../lib/codigo-egresos"
+import { useTitulo } from "../../../lib/titulo"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -135,6 +136,7 @@ export default function ProveedorDetailPage() {
   const [menuOpen, setMenuOpen]     = useState(false)
   const [isMobile, setIsMobile]     = useState(false)
   const [proveedor, setProveedor]   = useState<Proveedor | null>(null)
+  useTitulo(proveedor && (proveedor.empresa || `${proveedor.nombre} ${proveedor.apellido || ""}`))
   const [egresos, setEgresos]       = useState<EgresoRow[]>([])
   const [facturas, setFacturas]     = useState<FacturaRow[]>([])
   const [facFilter, setFacFilter]   = useState<"aceptada" | "pagada" | "rechazada">("aceptada")

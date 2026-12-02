@@ -13,6 +13,7 @@ import { MatrizPanel } from "./MatrizPanel"
 import { HojaLlamadoPanel } from "./HojaLlamadoPanel"
 import { InformacionGeneralPanel } from "./InformacionGeneralPanel"
 import { EgresosPorCodigo } from "./EgresosPanel"
+import { useTitulo } from "../../../lib/titulo"
 
 type Project = {
   id: string
@@ -168,6 +169,7 @@ export default function ProjectDetailPage() {
 
   const [profile, setProfile] = useState<any>(null)
   const [project, setProject] = useState<Project | null>(null)
+  useTitulo(project?.name)
   const [clientName, setClientName] = useState("")
   const [subfolderName, setSubfolderName] = useState("")
   const [projectEmpresa, setProjectEmpresa] = useState<"retro_studio" | "retro_films" | null>(null)

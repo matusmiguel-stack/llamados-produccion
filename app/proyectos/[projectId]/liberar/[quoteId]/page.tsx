@@ -8,6 +8,7 @@ import { supabase } from "../../../../../lib/supabase"
 import { correoDeProveedorOcupado } from "../../../../../lib/proveedores"
 import { requireSessionProfile } from "../../../../../lib/session-profile"
 import { AppSidebar } from "../../../../../components/AppSidebar"
+import { useTitulo } from "../../../../../lib/titulo"
 
 type Proveedor = {
   id: string
@@ -247,6 +248,7 @@ export default function LiberarPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [projectName, setProjectName] = useState("")
+  useTitulo(projectName && `${projectName} · Liberación`)
   const [clientName, setClientName] = useState("")
   const [extraExpenses, setExtraExpenses] = useState("")
   // Revelar rubros vacíos (ocultos por defecto) para poder agregarles gastos no contemplados

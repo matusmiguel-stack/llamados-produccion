@@ -7,6 +7,7 @@ import { supabase } from "../../../lib/supabase"
 import { requireSessionProfile } from "../../../lib/session-profile"
 import { AppSidebar } from "../../../components/AppSidebar"
 import { puedeCalificar, ordenSemaforo, SEMAFORO_INFO, type Semaforo } from "../../../lib/referencias-semaforo"
+import { useTitulo } from "../../../lib/titulo"
 
 type Referencia = {
   id: string
@@ -66,6 +67,7 @@ export default function ReferenciaProyectoPage() {
   const [loading, setLoading] = useState(true)
 
   const [proyecto, setProyecto] = useState<{ nombre: string; descripcion: string | null } | null>(null)
+  useTitulo(proyecto && `${proyecto.nombre} · Referencias`)
   const [referencias, setReferencias] = useState<Referencia[]>([])
   const [filtro, setFiltro] = useState<string>("todas")
   const [driveUrl, setDriveUrl] = useState<string | null>(null)

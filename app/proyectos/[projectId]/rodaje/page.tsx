@@ -8,6 +8,7 @@ import { requireSessionProfile, type AppProfile } from "../../../../lib/session-
 import { AppSidebar } from "../../../../components/AppSidebar"
 import { PlanRodaje } from "./PlanRodaje"
 import { C, boton, eyebrow } from "./estilos"
+import { useTitulo } from "../../../../lib/titulo"
 
 type Proyecto = { id: string; name: string; code: string | null }
 
@@ -20,6 +21,7 @@ export default function RodajePage() {
 
   const [perfil, setPerfil] = useState<AppProfile | null>(null)
   const [proyecto, setProyecto] = useState<Proyecto | null>(null)
+  useTitulo(proyecto && `${proyecto.name} · Rodaje`)
   const [noExiste, setNoExiste] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [esMovil, setEsMovil] = useState(false)

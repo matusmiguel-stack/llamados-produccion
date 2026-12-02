@@ -1131,7 +1131,7 @@ export default function IngresosPage() {
               </button>
             </div>
 
-            {rows.map((r) => {
+            {rows.map((r, i) => {
               const cfg = ESTATUS[r.estatus]
               const fechaRef = r.fecha_pago || r.fecha_aprox_pago
               const isPaid = r.estatus === "pagado"
@@ -1141,7 +1141,7 @@ export default function IngresosPage() {
                   key={r.id}
                   style={{
                     ...mobileCardStyle,
-                    background: isPaid ? "#FFFFFF" : isOverdue ? "#FFFFFF" : "#FFFFFF",
+                    background: fondoRenglon(isPaid, i),
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -1249,7 +1249,7 @@ export default function IngresosPage() {
                   const fechaRef = r.fecha_pago || r.fecha_aprox_pago
                   const isPaid = r.estatus === "pagado"
                   const isOverdue = !isPaid && !!fechaRef && fechaRef < today
-                  const rowBg = isPaid ? "#FFFFFF" : isOverdue ? "#FFFFFF" : i % 2 === 0 ? "#FFFFFF" : "#FFFFFF"
+                  const rowBg = fondoRenglon(isPaid, i)
                   return (
                     <tr key={r.id} style={{ ...trStyle, background: rowBg }}>
                       <td style={{ ...tdStyle, ...stickyStyle(0, rowBg, false, isMobile) }}>
@@ -2250,6 +2250,13 @@ const thStyle: React.CSSProperties = {
   borderBottom: "1px solid rgba(0,0,0,0.09)",
   background: "#FFFFFF",
   whiteSpace: "nowrap",
+}
+
+// Renglones alternados para leer la tabla de corrido: blanco y gris claro, y
+// los ingresos ya pagados en dos verdes claros.
+function fondoRenglon(pagado: boolean, i: number): string {
+  if (pagado) return i % 2 === 0 ? "#EFF9F1" : "#E1F3E6"
+  return i % 2 === 0 ? "#FFFFFF" : "#F5F5F7"
 }
 
 const trStyle: React.CSSProperties = {

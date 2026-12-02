@@ -24,6 +24,12 @@ type AppSidebarProps = {
   onMenuToggle: () => void
   onMenuClose: () => void
   onLogout: () => void
+  /**
+   * Escritorio (pestañas): en vez de cambiar de página, el menú lleva la
+   * pestaña activa a la sección. `rutaActiva` es la ruta de esa pestaña.
+   */
+  navegar?: (href: string) => void
+  rutaActiva?: string
 }
 
 type NavIconType = "calendar" | "dashboard" | "inventory" | "quotes" | "projects" | "suppliers" | "ingresos" | "finanzas" | "flujo" | "employees" | "users" | "postpro" | "diseno" | "tasks" | "workspace" | "referencias" | "history" | "vacaciones"
@@ -76,8 +82,12 @@ export function AppSidebar({
   onMenuToggle,
   onMenuClose,
   onLogout,
+  navegar,
+  rutaActiva,
 }: AppSidebarProps) {
-  const pathname = usePathname()
+  const rutaPagina = usePathname()
+  const pathname = rutaActiva ?? rutaPagina
+  const enEscritorio = !!navegar
   // Dentro del Escritorio (pestañas) cada vista se carga en un iframe; ahí el
   // sidebar se oculta para que el contenido ocupe todo el ancho (el Escritorio
   // ya provee su propia navegación).
@@ -143,6 +153,7 @@ export function AppSidebar({
   const visibleNavItems = mustChangePassword
     ? []
     : navItems.filter((item) => {
+        if (enEscritorio && item.href === "/workspace") return false
         if (item.aprobadorVacaciones) return puedeAprobarVacaciones
         return !item.roles || item.roles.includes(role)
       })
@@ -161,6 +172,20 @@ export function AppSidebar({
 
   if (embedded) return null
 
+  // En el Escritorio los vínculos no cambian de página: mueven la pestaña activa
+  const ir = (href: string, onGo?: () => void) => (e: React.MouseEvent) => {
+    if (navegar) { e.preventDefault(); navegar(href) }
+    onGo?.()
+  }
+
+  // Para salir del Escritorio a la vista de una sola página
+  const vistaNormal = (onGo?: () => void) => enEscritorio && (
+    <Link href="/" onClick={onGo} className="side-item" style={{ flexShrink: 0 }}>
+      <Icon name="left" size={17} />
+      <span>Vista normal, sin pestañas</span>
+    </Link>
+  )
+
   function navLink(item: (typeof visibleNavItems)[number], onGo?: () => void) {
     const count =
       item.href === "/tasks" ? overdueTasks :
@@ -173,7 +198,7 @@ export function AppSidebar({
       <Link
         key={item.href}
         href={item.href}
-        onClick={onGo}
+        onClick={ir(item.href, onGo)}
         aria-current={isActive(item.href) ? "page" : undefined}
         className="side-item"
       >
@@ -194,7 +219,7 @@ export function AppSidebar({
 
   const perfil = (
     <div style={footerStyle}>
-      <Link href="/perfil" onClick={() => isMobile && onMenuClose()} aria-label="Mi perfil" style={profileLinkStyle}>
+      <Link href="/perfil" onClick={ir("/perfil", () => isMobile && onMenuClose())} aria-label="Mi perfil" style={profileLinkStyle}>
         <span className="in-mono">{initials}</span>
         <span style={{ minWidth: 0 }}>
           <span style={profileNameStyle}>{displayName}</span>
@@ -227,7 +252,7 @@ export function AppSidebar({
             <Link
               key={item.href}
               href={item.href}
-              onClick={onMenuClose}
+              onClick={ir(item.href, onMenuClose)}
               aria-current={isActive(item.href) ? "page" : undefined}
             >
               <NavIcon type={item.icon} size={23} />
@@ -251,13 +276,14 @@ export function AppSidebar({
         {menuOpen && typeof document !== "undefined" && createPortal(
           <div className="mac-sheet-veil" onClick={onMenuClose}>
             <div className="mac-sheet mac-sheet-menu" role="dialog" aria-modal="true" aria-label="Menú" onClick={(e) => e.stopPropagation()}>
-              <div style={{ marginBottom: 10 }}><GlobalSearch onNavigate={onMenuClose} /></div>
+              <div style={{ marginBottom: 10 }}><GlobalSearch onNavigate={onMenuClose} onResultHref={navegar && ((href) => { navegar(href); onMenuClose() })} /></div>
               {navGroups.map(({ group, items }) => (
                 <div key={group || "_top"}>
                   {group && <p style={navGroupHeadStyle}>{group}</p>}
                   {items.map((item) => navLink(item, onMenuClose))}
                 </div>
               ))}
+              {vistaNormal(onMenuClose)}
               {perfil}
             </div>
           </div>,
@@ -270,7 +296,7 @@ export function AppSidebar({
   return (
     <aside className="app-sidebar" style={sidebarStyle}>
       <div style={{ padding: "0 10px 16px", flexShrink: 0 }}>
-        <Link href="/" aria-label="Ir al calendario general" style={{ display: "flex", width: 64 }}>
+        <Link href="/" onClick={ir("/")} aria-label="Ir al calendario general" style={{ display: "flex", width: 64 }}>
           <Image
             src="/logo-retro.png"
             alt="Retro"
@@ -284,7 +310,7 @@ export function AppSidebar({
 
       {!mustChangePassword && (
         <div style={{ margin: "0 2px 12px", flexShrink: 0 }}>
-          <GlobalSearch />
+          <GlobalSearch onResultHref={navegar} />
         </div>
       )}
 
@@ -297,6 +323,7 @@ export function AppSidebar({
         ))}
       </nav>
 
+      {vistaNormal()}
       {perfil}
     </aside>
   )
