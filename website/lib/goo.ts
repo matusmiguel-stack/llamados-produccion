@@ -93,6 +93,10 @@ function state(el: HTMLElement): GooState {
   }
   if (!s.fs || fsSeen.get(el) !== fsVersion) {
     s.fs = parseFloat(getComputedStyle(el).fontSize) || 16
+    // data-goo-max (en rem): tope del desenfoque para títulos enormes, que si no
+    // vuelven pesado el filtro
+    const max = Number(el.dataset.gooMax)
+    if (max) s.fs = Math.min(s.fs, max * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 10))
     fsSeen.set(el, fsVersion)
   }
   return s

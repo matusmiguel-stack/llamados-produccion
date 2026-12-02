@@ -88,6 +88,10 @@ a { text-decoration: none; color: inherit; }
   to   { translate: 0 0; }
 }
 
+/* El degradado de Nosotros se desvanece en su lugar, detrás del texto: si viajara
+   con él se le vería el borde */
+::view-transition-group(nosotros-fondo) { z-index: -1; }
+
 /* Navegación hacia atrás — el recorrido va al revés */
 ::view-transition-old(.nav-back) {
   animation: 620ms cubic-bezier(0.76, 0, 0.24, 1) both vt-push-out-back;

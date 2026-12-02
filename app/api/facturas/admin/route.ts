@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { Resend } from "resend"
 import { createAdminClient } from "../../../../lib/supabase-admin"
 import { verifyApiUser } from "../../../../lib/api-auth"
+import { htmlPagoRealizado } from "../../../../lib/proveedores-email"
 
 const FROM = "Retro Casa Productora <news@retrocasaproductora.com>"
 const CC_EMAILS = ["finanzas@retrocasaproductora.com", "miguel@retrocasaproductora.com"]
@@ -134,30 +135,7 @@ export async function POST(req: Request) {
         to: factura.proveedor_email,
         cc: CC_EMAILS,
         subject: `Pago realizado — ${proyectoLabel}`,
-        html: `<!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background:#f8fafc;font-family:Arial,sans-serif;color:#1e293b;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 0;">
-    <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-        <tr><td style="background:#0f172a;padding:28px 32px;">
-          <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;">Retro Casa Productora</p>
-          <p style="margin:6px 0 0;font-size:20px;font-weight:700;color:#f1f5f9;">Pago Realizado</p>
-        </td></tr>
-        <tr><td style="padding:28px 32px;">
-          <p style="margin:0;font-size:15px;color:#334155;">Hola <strong>${provNombre}</strong>,</p>
-          <p style="margin:12px 0 0;font-size:14px;color:#64748b;line-height:1.7;">
-            Te informamos que el pago de tu factura del proyecto <strong>${proyectoLabel}</strong> por
-            <strong>${fmtMx(Number(factura.subtotal || 0))} + IVA</strong> ya fue realizado.
-            Recuerda enviar tu complemento de pago (CFDI) con el folio fiscal (UUID) correspondiente a
-            <a href="mailto:finanzas@retrocasaproductora.com" style="color:#0ea5e9;text-decoration:none;">finanzas@retrocasaproductora.com</a>.
-          </p>
-          <p style="margin:20px 0 0;font-size:12px;color:#94a3b8;">— Retro Casa Productora</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`,
+        html: htmlPagoRealizado({ proveedorNombre: provNombre, proyectoLabel, monto: fmtMx(Number(factura.subtotal || 0)) }),
       })
     } catch { /* el pago ya quedó marcado; el correo es secundario */ }
 
