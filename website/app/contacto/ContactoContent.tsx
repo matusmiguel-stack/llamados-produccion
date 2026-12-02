@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation"
 import PageTransition from "@/components/PageTransition"
 import { isMenuOpen } from "@/components/stage/bus"
 import { useGooIn } from "@/components/useGooIn"
+import { DESTINO, LIMITES, replyKind, type Kind } from "@/lib/contacto"
 import styles from "./contacto.module.css"
 
 const EXIT_COOLDOWN_MS = 700
 
-const EMAIL = "paulina@retrocasaproductora.com"
+const EMAIL = DESTINO.proyecto
 const PHONE_DISPLAY = "55 5277 6158"
 const PHONE_HREF = "+525552776158"
 const ADDRESS = "Benjamín Franklin 233, Col. Hipódromo Condesa, CDMX"
@@ -24,8 +25,6 @@ const LINKS = [
   { label: "Teléfono", detail: PHONE_DISPLAY, href: `tel:${PHONE_HREF}`, external: false },
 ]
 
-type Kind = "proyecto" | "equipo"
-
 const KINDS: { id: Kind; label: string; placeholder: string }[] = [
   { id: "proyecto", label: "Tengo un proyecto", placeholder: "Cuéntanos de tu proyecto" },
   { id: "equipo", label: "Quiero formar parte del equipo", placeholder: "Cuéntanos de ti" },
@@ -34,14 +33,6 @@ const KINDS: { id: Kind; label: string; placeholder: string }[] = [
 type Field = "nombre" | "responder" | "reel" | "mensaje"
 type Values = Record<Field, string>
 const EMPTY: Values = { nombre: "", responder: "", reel: "", mensaje: "" }
-
-function replyKind(v: string): "Correo" | "Teléfono" | null {
-  const t = v.trim()
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return "Correo"
-  // Con extensión, "WhatsApp" o dos números también cuenta
-  if (!t.includes("@") && t.replace(/\D/g, "").length >= 10) return "Teléfono"
-  return null
-}
 
 function firstError(v: Values, kind: Kind): { field: Field; text: string } | null {
   if (!v.nombre.trim()) return { field: "nombre", text: "Falta tu nombre." }
@@ -74,7 +65,10 @@ export default function ContactoContent() {
   const [kind, setKind] = useState<Kind>("proyecto")
   const [values, setValues] = useState<Values>(EMPTY)
   const [error, setError] = useState<{ field: Field; text: string } | null>(null)
-  const [sent, setSent] = useState(false)
+  // idle → sending → sent; "error" si el envío falló y "mailto" si se abrió el correo
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "mailto">("idle")
+  const shownAt = useRef(0)
+  useEffect(() => { shownAt.current = Date.now() }, [])
   const time = useClock()
 
   useGooIn(scroll, { stagger: 0.06, onStart: () => setShown(true) })
@@ -147,22 +141,46 @@ export default function ContactoContent() {
 
   function change(field: Field, value: string) {
     setValues((v) => ({ ...v, [field]: value }))
-    setSent(false)
+    if (status !== "sending") setStatus("idle")
     if (error?.field === field) setError(null)
   }
 
   function changeKind(next: Kind) {
     setKind(next)
     setError(null)
-    setSent(false)
+    if (status !== "sending") setStatus("idle")
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
+    if (status === "sending") return
     const bad = firstError(values, kind)
     setError(bad)
     if (bad) return
     const v = values
+    setStatus("sending")
+    try {
+      const res = await fetch("/api/contacto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind, ...v,
+          website: form.current?.querySelector<HTMLInputElement>('[name="website"]')?.value ?? "",
+          t: Date.now() - shownAt.current,
+        }),
+      })
+      if (res.ok) {
+        setValues(EMPTY)
+        setStatus("sent")
+        return
+      }
+      // Si el envío directo todavía no está configurado, se usa el correo de quien escribe
+      if (res.status === 503) return openMail(v)
+    } catch {}
+    setStatus("error")
+  }
+
+  function openMail(v: Values) {
     const subject = kind === "equipo"
       ? `Quiero formar parte del equipo — ${v.nombre.trim()}`
       : `Proyecto — ${v.nombre.trim()}`
@@ -171,8 +189,8 @@ export default function ContactoContent() {
       kind === "equipo" ? `Reel / CV: ${v.reel.trim()}` : "",
       `${v.nombre.trim()}\n${v.responder.trim()}`,
     ].filter(Boolean).join("\n\n").replace(/\n/g, "\r\n")
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-    setSent(true)
+    window.location.href = `mailto:${DESTINO[kind]}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setStatus("mailto")
   }
 
   const current = KINDS.find((k) => k.id === kind)!
@@ -215,6 +233,8 @@ export default function ContactoContent() {
             </ul>
 
             <form ref={form} className={styles.form} onSubmit={submit} noValidate>
+              {/* Trampa para robots: una persona no lo ve ni lo llena */}
+              <input className={styles.trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden />
               <div className={styles.kinds} role="group" aria-label="¿De qué se trata?">
                 {KINDS.map((k) => (
                   <button
@@ -280,7 +300,7 @@ export default function ContactoContent() {
               <label className={`${styles.box} ${styles.fade}`} data-wrong={error?.field === "mensaje" || undefined}>
                 <textarea
                   name="mensaje"
-                  maxLength={1500}
+                  maxLength={LIMITES.mensaje}
                   placeholder={current.placeholder}
                   aria-label={current.placeholder}
                   value={values.mensaje}
@@ -291,11 +311,14 @@ export default function ContactoContent() {
               </label>
 
               <div className={styles.fade}>
-                <button type="submit" className={styles.send}>Enviar</button>
-                <p className={styles.hint} aria-live="polite">
-                  {sent
-                    ? `Se abrió tu correo con el mensaje listo. Si no pasó nada, escríbenos a ${EMAIL}.`
-                    : "Al enviar se abre tu correo con el mensaje listo."}
+                <button type="submit" className={styles.send} disabled={status === "sending"} aria-busy={status === "sending"}>
+                {status === "sending" ? "Enviando…" : "Enviar"}
+              </button>
+                <p className={styles.hint} data-state={status} aria-live="polite">
+                  {status === "sent" ? "¡Listo! Tu mensaje llegó, te respondemos pronto."
+                    : status === "mailto" ? `Se abrió tu correo con el mensaje listo. Si no pasó nada, escríbenos a ${DESTINO[kind]}.`
+                    : status === "error" ? <>No se pudo enviar. Intenta otra vez o escríbenos a <a href={`mailto:${DESTINO[kind]}`}>{DESTINO[kind]}</a>.</>
+                    : "Te respondemos lo antes posible."}
                 </p>
               </div>
             </form>

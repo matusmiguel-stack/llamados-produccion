@@ -351,6 +351,20 @@
   .send:hover { background: var(--red); color: #fff; }
 }
 
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.send:disabled { cursor: progress; opacity: 0.7; }
+
+.hint[data-state="sent"] { color: #fff; }
+.hint[data-state="error"] { color: var(--alert); }
+.hint a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+
 .hint {
   letter-spacing: -0.03em;
   min-height: 1lh;
