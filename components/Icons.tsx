@@ -1,5 +1,7 @@
 "use client"
 
+import { useId } from "react"
+
 // Íconos de línea de la app (24×24). Un solo juego para la barra lateral, las
 // barras de herramientas, los paneles y el celular.
 
@@ -87,13 +89,40 @@ export function MacFolder({ id, size = 84 }: { id: string; size?: number }) {
   )
 }
 
-// Proyecto: hoja blanca con esquina doblada, del mismo alto que la carpeta
+// Proyecto: hoja con esquina doblada y una lista de pendientes palomeados, del
+// mismo alto que la carpeta. Dibujada sobre una cuadrícula de 1086×1448 y
+// reducida al cuadro de 84×66 de los íconos de Finder.
 export function MacDocument({ size = 84 }: { size?: number }) {
+  const borde = `doc-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
+  const contorno = `url(#${borde})`
+  const caja = (y: number, color: string) => (
+    <g key={y}>
+      <rect x="253" y={y} width="151" height="146" rx="30" fill={color} />
+      <path d={`M292 ${y + 70}l25 25 52-54`} fill="none" stroke="#FFFFFF" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  )
   return (
     <svg width={size} height={(size * 66) / 84} viewBox="0 0 84 66" aria-hidden>
-      <path d="M22 4a3 3 0 0 1 3-3h22l15 15v46a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3z" fill="#FFFFFF" stroke="#D2D2D7" strokeWidth="1" />
-      <path d="M47 1v12a3 3 0 0 0 3 3h12z" fill="#E8E8ED" stroke="#D2D2D7" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M30 29h24M30 37h24M30 45h16" stroke="#C7C7CC" strokeWidth="2.4" strokeLinecap="round" />
+      <defs>
+        <linearGradient id={borde} gradientUnits="userSpaceOnUse" x1="97" y1="221" x2="560" y2="1320">
+          <stop offset="0" stopColor="#A9A9AC" />
+          <stop offset=".32" stopColor="#5F6062" />
+          <stop offset="1" stopColor="#2E2F31" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(11.966 -10.767) scale(.055505)">
+        <path
+          d="M204 247H672Q700 247 719 266L937 491Q956.5 511 956.5 539V1213.5A80 80 0 0 1 876.5 1293.5H204A80 80 0 0 1 124 1213.5V327A80 80 0 0 1 204 247Z"
+          fill="#FFFFFF" stroke={contorno} strokeWidth="54" strokeLinejoin="round"
+        />
+        <path d="M700.5 262V440A50 50 0 0 0 750.5 490H940" fill="none" stroke={contorno} strokeWidth="52" strokeLinejoin="round" />
+        {caja(656, "#545557")}
+        {caja(841, "#808185")}
+        {caja(1027, "#B1B1B4")}
+        <rect x="443" y="703" width="394" height="52" rx="26" fill="#98989B" />
+        <rect x="443" y="889" width="394" height="52" rx="26" fill="#9D9DA0" />
+        <rect x="443" y="1079" width="394" height="47" rx="23.5" fill="#A3A3A6" />
+      </g>
     </svg>
   )
 }
