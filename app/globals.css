@@ -1235,6 +1235,23 @@ input[type="number"] {
   }
 }
 
+/* Empleados: renglones de la plantilla y de las tarjetas de arriba */
+.fila-persona:hover {
+  background: var(--fill-2) !important;
+}
+
+.fila-persona[data-sel="true"] {
+  background: var(--accent-tint) !important;
+}
+
+.renglon-tarjeta:first-of-type {
+  border-top: none !important;
+}
+
+.renglon-tarjeta:hover > span:nth-child(2) {
+  color: var(--accent);
+}
+
 /* Piezas del panel de detalle */
 .in-tag {
   height: 22px;
