@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import PageTransition from "@/components/PageTransition"
-import SectionTitle from "@/components/SectionTitle"
+import { isMenuOpen } from "@/components/stage/bus"
+import { useGooIn } from "@/components/useGooIn"
 import styles from "./contacto.module.css"
 
 const EXIT_COOLDOWN_MS = 700
@@ -11,173 +12,297 @@ const EXIT_COOLDOWN_MS = 700
 const EMAIL = "paulina@retrocasaproductora.com"
 const PHONE_DISPLAY = "55 5277 6158"
 const PHONE_HREF = "+525552776158"
-const ADDRESS = "Benjamín Franklin 233, Col. Hipódromo Condesa, CDMX, México."
+const ADDRESS = "Benjamín Franklin 233, Col. Hipódromo Condesa, CDMX"
+const MAPS = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Benjamín Franklin 233, Hipódromo Condesa, Ciudad de México")}`
 const BG_VIMEO_ID = "1229379326"
 const BG_VIMEO_HASH = "aeb1e744f0"
 
-function MailIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
-      <path d="M3.5 6.5l8.5 6 8.5-6" />
-    </svg>
-  )
-}
-function PhoneIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M5 3.5h3.2l1.6 4.4-2.1 1.9a13 13 0 0 0 6.5 6.5l1.9-2.1 4.4 1.6V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5Z" />
-    </svg>
-  )
-}
-function PinIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="M12 21s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12Z" />
-      <circle cx="12" cy="9" r="2.3" />
-    </svg>
-  )
+const LINKS = [
+  { label: "Instagram", detail: "@retrocasaproductora", href: "https://www.instagram.com/retrocasaproductora/", external: true },
+  { label: "Vimeo", detail: "/retrocasaproductora", href: "https://vimeo.com/retrocasaproductora", external: true },
+  { label: "Correo", detail: EMAIL, href: `mailto:${EMAIL}`, external: false },
+  { label: "Teléfono", detail: PHONE_DISPLAY, href: `tel:${PHONE_HREF}`, external: false },
+]
+
+type Kind = "proyecto" | "equipo"
+
+const KINDS: { id: Kind; label: string; placeholder: string }[] = [
+  { id: "proyecto", label: "Tengo un proyecto", placeholder: "Cuéntanos de tu proyecto" },
+  { id: "equipo", label: "Quiero formar parte del equipo", placeholder: "Cuéntanos de ti" },
+]
+
+type Field = "nombre" | "responder" | "reel" | "mensaje"
+type Values = Record<Field, string>
+const EMPTY: Values = { nombre: "", responder: "", reel: "", mensaje: "" }
+
+function replyKind(v: string): "Correo" | "Teléfono" | null {
+  const t = v.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return "Correo"
+  // Con extensión, "WhatsApp" o dos números también cuenta
+  if (!t.includes("@") && t.replace(/\D/g, "").length >= 10) return "Teléfono"
+  return null
 }
 
-function mailto(subject: string, body: string) {
-  window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+function firstError(v: Values, kind: Kind): { field: Field; text: string } | null {
+  if (!v.nombre.trim()) return { field: "nombre", text: "Falta tu nombre." }
+  if (!replyKind(v.responder)) return { field: "responder", text: "Escribe un correo o un teléfono de 10 dígitos para responderte." }
+  if (kind === "equipo" && !v.reel.trim()) return { field: "reel", text: "Falta el link a tu reel o CV." }
+  if (kind === "proyecto" && !v.mensaje.trim()) return { field: "mensaje", text: "Cuéntanos un poco de tu proyecto." }
+  return null
 }
 
-function Field({
-  label, value, onChange, type = "text", textarea = false, required = false, placeholder,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  type?: string
-  textarea?: boolean
-  required?: boolean
-  placeholder?: string
-}) {
-  const id = `f-${label.toLowerCase().replace(/\s+/g, "-")}`
-  return (
-    <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
-      {textarea ? (
-        <textarea id={id} value={value} required={required} placeholder={placeholder}
-          onChange={e => onChange(e.target.value)} />
-      ) : (
-        <input id={id} type={type} value={value} required={required} placeholder={placeholder}
-          onChange={e => onChange(e.target.value)} />
-      )}
-    </div>
-  )
+/* Hora de la Ciudad de México; se calcula ya en el navegador */
+function useClock() {
+  const [time, setTime] = useState("")
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("es-MX", {
+      timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    })
+    const tick = () => setTime(fmt.format(new Date()))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [])
+  return time
 }
 
 export default function ContactoContent() {
   const router = useRouter()
-  const mainRef = useRef<HTMLElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const [shown, setShown] = useState(false)
+  const [kind, setKind] = useState<Kind>("proyecto")
+  const [values, setValues] = useState<Values>(EMPTY)
+  const [error, setError] = useState<{ field: Field; text: string } | null>(null)
+  const [sent, setSent] = useState(false)
+  const time = useClock()
 
-  // Contacto es el último de la secuencia — arriba regresa a Proyectos, pero solo
-  // cuando ya se está arriba del todo (el scroll interno con snap entre
-  // "Contacto comercial" y los dos formularios no debe disparar la salida)
+  useGooIn(scroll, { stagger: 0.06, onStart: () => setShown(true) })
+
+  // Contacto es el último de la secuencia: hacia arriba regresa a Proyectos, pero
+  // solo si ya se está arriba del todo y no hay nada a medio escribir.
+  const busy = useRef(false)
+  useEffect(() => { busy.current = Object.values(values).some((v) => v.trim() !== "") }, [values])
   useEffect(() => {
-    const el = mainRef.current
+    const el = scroll.current
     if (!el) return
-    const mountedAt = Date.now()
+    const mountedAt = performance.now()
     let navigating = false
+    // Un gesto que empezó desplazando la página o con el menú abierto no cuenta, ni
+    // su inercia. Se guarda la posición anterior porque cuando llega la rueda el
+    // navegador ya la desplazó.
+    let lastTop = el.scrollTop
+    let blockedAt = -Infinity
 
     function tryExit() {
-      if (navigating) return
-      if (Date.now() - mountedAt < EXIT_COOLDOWN_MS) return
-      if (el!.scrollTop > 4) return
+      if (navigating || isMenuOpen() || busy.current || el!.scrollTop > 4) return
+      if (performance.now() - mountedAt < EXIT_COOLDOWN_MS) return
+      if (form.current?.contains(document.activeElement)) return
       navigating = true
       router.push("/proyectos", { transitionTypes: ["nav-back"] })
     }
-
+    function onScroll() {
+      if (Math.max(lastTop, el!.scrollTop) > 4) blockedAt = performance.now()
+      lastTop = el!.scrollTop
+    }
     function onWheel(e: WheelEvent) {
+      if (e.ctrlKey) return
+      const now = performance.now()
+      if (isMenuOpen() || lastTop > 4 || el!.scrollTop > 4 || now - blockedAt < 220) {
+        blockedAt = now
+        return
+      }
       if (e.deltaY < -60) tryExit()
     }
-    let touchStartY: number | null = null
-    function onTouchStart(e: TouchEvent) { touchStartY = e.touches[0].clientY }
+    let start: { x: number; y: number; top: number } | null = null
+    function onTouchStart(e: TouchEvent) {
+      const p = e.touches[0]
+      start = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, top: el!.scrollTop } : null
+    }
     function onTouchEnd(e: TouchEvent) {
-      if (touchStartY === null) return
-      const dy = touchStartY - e.changedTouches[0].clientY
-      if (dy < -60) tryExit()
-      touchStartY = null
+      const s = start
+      start = null
+      if (!s || s.top > 4) return
+      const dx = e.changedTouches[0].clientX - s.x
+      const dy = e.changedTouches[0].clientY - s.y
+      if (dy > 60 && dy > 1.5 * Math.abs(dx)) tryExit()
     }
 
-    el.addEventListener("wheel", onWheel, { passive: true })
+    window.addEventListener("wheel", onWheel, { passive: true })
+    el.addEventListener("scroll", onScroll, { passive: true })
     el.addEventListener("touchstart", onTouchStart, { passive: true })
     el.addEventListener("touchend", onTouchEnd, { passive: true })
     return () => {
-      el.removeEventListener("wheel", onWheel)
+      window.removeEventListener("wheel", onWheel)
+      el.removeEventListener("scroll", onScroll)
       el.removeEventListener("touchstart", onTouchStart)
       el.removeEventListener("touchend", onTouchEnd)
     }
   }, [router])
 
-  const [f1, setF1] = useState({ asunto: "", nombre: "", mail: "", comentarios: "" })
-  const [f2, setF2] = useState({ nombre: "", mail: "", reel: "", comentarios: "" })
+  // El foco va al campo con problema ya con el aviso pintado
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>(`[name="${error.field}"]`)?.focus()
+  }, [error])
 
-  function submitContacto(e: FormEvent) {
-    e.preventDefault()
-    mailto(
-      f1.asunto || "Contacto — Retro Casa Productora",
-      `Nombre: ${f1.nombre}\nMail: ${f1.mail}\n\n${f1.comentarios}`
-    )
+  function change(field: Field, value: string) {
+    setValues((v) => ({ ...v, [field]: value }))
+    setSent(false)
+    if (error?.field === field) setError(null)
   }
 
-  function submitEquipo(e: FormEvent) {
-    e.preventDefault()
-    mailto(
-      "Quiero formar parte del equipo",
-      `Nombre: ${f2.nombre}\nMail: ${f2.mail}\nReel / CV: ${f2.reel}\n\n${f2.comentarios}`
-    )
+  function changeKind(next: Kind) {
+    setKind(next)
+    setError(null)
+    setSent(false)
   }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const bad = firstError(values, kind)
+    setError(bad)
+    if (bad) return
+    const v = values
+    const subject = kind === "equipo"
+      ? `Quiero formar parte del equipo — ${v.nombre.trim()}`
+      : `Proyecto — ${v.nombre.trim()}`
+    const body = [
+      v.mensaje.trim(),
+      kind === "equipo" ? `Reel / CV: ${v.reel.trim()}` : "",
+      `${v.nombre.trim()}\n${v.responder.trim()}`,
+    ].filter(Boolean).join("\n\n").replace(/\n/g, "\r\n")
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setSent(true)
+  }
+
+  const current = KINDS.find((k) => k.id === kind)!
+  const via = replyKind(values.responder)
+  const alert = error && <p id="contacto-aviso" role="alert" className={styles.alert}>{error.text}</p>
+  const invalid = (f: Field) => (error?.field === f ? { "aria-invalid": true, "aria-describedby": "contacto-aviso" } : {})
 
   return (
     <PageTransition>
-      <main ref={mainRef} className={styles.main}>
+      <main className={styles.main} data-shown={shown || undefined}>
         <div className={styles.videoBg} aria-hidden>
           <iframe
             className={styles.videoIframe}
             src={`https://player.vimeo.com/video/${BG_VIMEO_ID}?h=${BG_VIMEO_HASH}&background=1&autoplay=1&muted=1&loop=1&controls=0&byline=0&title=0&portrait=0&dnt=1`}
             allow="autoplay"
             tabIndex={-1}
+            title="Video de fondo"
           />
           <div className={styles.videoOverlay} />
         </div>
 
-        <SectionTitle>Contacto</SectionTitle>
+        <div ref={scroll} className={styles.scroll}>
+          <div className={styles.inner}>
+            <div className={`${styles.meta} ${styles.fade}`}>
+              <span>Ciudad de México</span>
+              <span className={styles.clock}><i aria-hidden />{time}</span>
+            </div>
 
-        <div className={styles.inner}>
-          <section className={styles.snap}>
-            <h2 className={styles.heading}>Contacto comercial</h2>
-            <ul className={styles.infoList}>
-              <li><MailIcon /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
-              <li><PhoneIcon /><a href={`tel:${PHONE_HREF}`}>{PHONE_DISPLAY}</a></li>
-              <li><PinIcon /><span>{ADDRESS}</span></li>
+            <h1 className={styles.title}><span data-goo data-goo-max="12.8">Contacto</span></h1>
+
+            <ul className={styles.links}>
+              {LINKS.map(({ label, detail, href, external }) => (
+                <li key={label}>
+                  <a className={styles.link} href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+                    <span className={styles.linkLabel} data-goo>{label}</span>
+                    <span className={`${styles.linkDetail} ${styles.fade}`}>{detail}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
-          </section>
 
-          <div className={styles.columns}>
-            <form className={`${styles.form} ${styles.snap}`} onSubmit={submitContacto}>
-              <Field label="Asunto" value={f1.asunto} onChange={v => setF1(s => ({ ...s, asunto: v }))} required />
-              <Field label="Nombre" value={f1.nombre} onChange={v => setF1(s => ({ ...s, nombre: v }))} required />
-              <Field label="Mail" type="email" value={f1.mail} onChange={v => setF1(s => ({ ...s, mail: v }))} required />
-              <Field label="Comentarios" textarea value={f1.comentarios} onChange={v => setF1(s => ({ ...s, comentarios: v }))} />
-              <button type="submit" className={styles.submit}>Enviar →</button>
+            <form ref={form} className={styles.form} onSubmit={submit} noValidate>
+              <div className={styles.kinds} role="group" aria-label="¿De qué se trata?">
+                {KINDS.map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    className={styles.kind}
+                    data-goo
+                    aria-pressed={k.id === kind}
+                    onClick={() => changeKind(k.id)}
+                  >
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+
+              {error?.field !== "mensaje" && alert}
+
+              <div className={`${styles.fields} ${styles.fade}`}>
+                <input
+                  className={styles.line}
+                  name="nombre"
+                  placeholder="Nombre"
+                  aria-label="Nombre"
+                  autoComplete="name"
+                  value={values.nombre}
+                  onChange={(e) => change("nombre", e.target.value)}
+                  {...invalid("nombre")}
+                />
+                <label className={styles.reply} data-wrong={error?.field === "responder" || undefined}>
+                  <span className={styles.replyLead}>Responder a</span>
+                  <input
+                    name="responder"
+                    type="text"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    placeholder="tu correo o teléfono"
+                    value={values.responder}
+                    onChange={(e) => change("responder", e.target.value)}
+                    {...invalid("responder")}
+                  />
+                  <span className={styles.replyKind} data-on={via ? true : undefined} aria-hidden>{via}</span>
+                </label>
+                {kind === "equipo" && (
+                  <input
+                    className={`${styles.line} ${styles.wide}`}
+                    name="reel"
+                    type="url"
+                    placeholder="Link a tu reel o CV"
+                    aria-label="Link a tu reel o CV"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    value={values.reel}
+                    onChange={(e) => change("reel", e.target.value)}
+                    {...invalid("reel")}
+                  />
+                )}
+              </div>
+
+              {error?.field === "mensaje" && alert}
+
+              <label className={`${styles.box} ${styles.fade}`} data-wrong={error?.field === "mensaje" || undefined}>
+                <textarea
+                  name="mensaje"
+                  maxLength={1500}
+                  placeholder={current.placeholder}
+                  aria-label={current.placeholder}
+                  value={values.mensaje}
+                  onChange={(e) => change("mensaje", e.target.value)}
+                  {...invalid("mensaje")}
+                />
+                <span className={styles.frame} aria-hidden><i /><i /><i /><i /></span>
+              </label>
+
+              <div className={styles.fade}>
+                <button type="submit" className={styles.send}>Enviar</button>
+                <p className={styles.hint} aria-live="polite">
+                  {sent
+                    ? `Se abrió tu correo con el mensaje listo. Si no pasó nada, escríbenos a ${EMAIL}.`
+                    : "Al enviar se abre tu correo con el mensaje listo."}
+                </p>
+              </div>
             </form>
 
-            <div className={styles.divider} aria-hidden />
-
-            <div className={styles.snap}>
-              <h2 className={styles.heading}>¿Quieres formar parte del equipo?</h2>
-              <p className={styles.sub}>Envía tu reel o cv</p>
-              <form className={styles.form} onSubmit={submitEquipo}>
-                <Field label="Nombre" value={f2.nombre} onChange={v => setF2(s => ({ ...s, nombre: v }))} required />
-                <Field label="Mail" type="email" value={f2.mail} onChange={v => setF2(s => ({ ...s, mail: v }))} required />
-                <Field label="Link a tu reel o CV" value={f2.reel} onChange={v => setF2(s => ({ ...s, reel: v }))}
-                  placeholder="https://…" required />
-                <Field label="Comentarios" textarea value={f2.comentarios} onChange={v => setF2(s => ({ ...s, comentarios: v }))} />
-                <button type="submit" className={styles.submit}>Enviar →</button>
-              </form>
+            <div className={`${styles.legal} ${styles.fade}`}>
+              <span>© 2026 Retro Casa Productora</span>
+              <a href={MAPS} target="_blank" rel="noopener">{ADDRESS}</a>
             </div>
           </div>
         </div>
