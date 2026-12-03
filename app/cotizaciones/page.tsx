@@ -674,9 +674,12 @@ export default function CotizacionesPage() {
 
       if (editQuoteId) {
         // ── Modo edición ───────────────────────────────────────────────────
+        // El estatus NO se guarda aquí: solo lo cambia el botón de aprobar. Si
+        // alguien tenía la cotización abierta desde antes de la aprobación, su
+        // guardado la regresaba a borrador (RS3071, 1 dic 2026).
         const { error: updErr } = await supabase
           .from("quotes")
-          .update({ project_id: projectId, name: quoteName.trim(), atencion: atencion.trim() || null, status, markup_percentage: parseFloat(markupGeneral) || 0, financiamiento_percentage: parseFloat(financiamientoGeneral) || 0, entregables: entregables.trim() || null })
+          .update({ project_id: projectId, name: quoteName.trim(), atencion: atencion.trim() || null, markup_percentage: parseFloat(markupGeneral) || 0, financiamiento_percentage: parseFloat(financiamientoGeneral) || 0, entregables: entregables.trim() || null })
           .eq("id", editQuoteId)
         if (updErr) throw updErr
 
