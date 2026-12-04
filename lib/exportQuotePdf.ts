@@ -2,6 +2,7 @@
 // PDF de cotización orientado al cliente — márgenes ocultos, precios finales
 
 import { dibujarEncabezado, PDF, RUBRO_COLOR } from "./pdf-estilo"
+import { montosCancelacion } from "./politica-cancelacion"
 
 export interface QuoteItemPDF {
   label: string
@@ -330,6 +331,26 @@ async function drawCoverPage(doc: any, data: QuotePDFData): Promise<void> {
   doc.setFontSize(13)
   doc.setTextColor(0, 88, 176)
   doc.text(fmt(totalBeforeIva), pageW - mR, ry + 10.5, { align: "right" })
+
+  // Política de cancelación (chiquita, bajo el total): plazo · % · monto
+  let cy = ry + totalBoxH + 4
+  doc.setFont("helvetica", "bold")
+  doc.setFontSize(6.5)
+  doc.setTextColor(29, 29, 31)
+  doc.text("POLÍTICA DE CANCELACIÓN", rightStartX, cy)
+  cy += 3.8
+  const pctX = pageW - mR - 22
+  for (const p of montosCancelacion(totalBeforeIva)) {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(6)
+    doc.setTextColor(72, 72, 74)
+    doc.text(p.plazo, rightStartX, cy)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(29, 29, 31)
+    doc.text(`${p.pct}%`, pctX, cy, { align: "right" })
+    doc.text(fmt(p.monto), pageW - mR, cy, { align: "right" })
+    cy += 3.4
+  }
 
   // Columna izquierda: Entregables / No incluye / Términos
   // Available width for left column (stop before right totals block)

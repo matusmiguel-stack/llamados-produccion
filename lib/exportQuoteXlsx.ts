@@ -4,6 +4,7 @@
 // costos ni márgenes internos.
 
 import type { QuotePDFData } from "./exportQuotePdf"
+import { montosCancelacion } from "./politica-cancelacion"
 
 const CURRENCY_FMT = '"$"#,##0.00'
 
@@ -67,6 +68,12 @@ export async function exportQuoteXlsx(data: QuotePDFData): Promise<void> {
     rows.push(["", "", "", `Financiamiento (${data.visibleFinanciamientoPct}%)`, round2(financiamientoAmt)])
   }
   rows.push(["", "", "", "Total antes de IVA", round2(totalBeforeIva)])
+
+  rows.push([])
+  rows.push(["Política de cancelación", "", "", "%", "Monto"])
+  for (const p of montosCancelacion(totalBeforeIva)) {
+    rows.push([p.plazo, "", "", `${p.pct}%`, round2(p.monto)])
+  }
 
   if (data.entregables) {
     rows.push([])
