@@ -13,6 +13,8 @@ import { MatrizPanel } from "./MatrizPanel"
 import { HojaLlamadoPanel } from "./HojaLlamadoPanel"
 import { InformacionGeneralPanel } from "./InformacionGeneralPanel"
 import { EgresosPorCodigo } from "./EgresosPanel"
+import { useComisiones } from "../../../lib/useComisiones"
+import { totalComisiones } from "../../../lib/comisiones"
 import { useTitulo } from "../../../lib/titulo"
 
 type Project = {
@@ -843,6 +845,7 @@ export default function ProjectDetailPage() {
                 gastosInternos={esGastosInternos}
                 egresosDirectos={esEgresosDirectos}
                 readOnly={isFinanzas}
+                puedeComisiones={isStrictAdmin}
               />
             </div>
           </div>
@@ -946,6 +949,9 @@ function PresupuestoPanel({
     loadSections()
   }, [releasedQuote?.id])
 
+  // Comisiones del código: un gasto más (suben el gasto real)
+  const comisiones = useComisiones(releasedQuote?.id)
+
   const totals = useMemo(() => {
     if (!releasedQuote || !secLoaded) return null
     let libGasto = 0, libUtilidad = 0, libVenta = 0, realGasto = 0
@@ -965,12 +971,13 @@ function PresupuestoPanel({
     libUtilidad += markupAmt
 
     const extraAmt = releasedQuote.actual_extra_expenses || 0
-    const realGastoTotal = realGasto + extraAmt
+    const comisionesAmt = totalComisiones(comisiones, libVentaFinal)
+    const realGastoTotal = realGasto + extraAmt + comisionesAmt
     const realUtilidad = libVentaFinal - realGastoTotal
     const libPct  = libVentaFinal > 0 ? (libUtilidad  / libVentaFinal) * 100 : 0
     const realPct = libVentaFinal > 0 ? (realUtilidad / libVentaFinal) * 100 : 0
-    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realGasto: realGastoTotal, extraAmt, realUtilidad, libPct, realPct }
-  }, [sections, releasedQuote, secLoaded])
+    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realGasto: realGastoTotal, extraAmt, comisionesAmt, realUtilidad, libPct, realPct }
+  }, [sections, releasedQuote, secLoaded, comisiones])
 
   // ── Sin cotización liberada ────────────────────────────────────────────────
   if (!quotesLoaded || secLoading) {
@@ -1078,13 +1085,19 @@ function PresupuestoPanel({
             <div style={budgetRowStyle}>
               <span style={budgetLabelStyle}>Gasto real (ítems)</span>
               <span style={{ ...budgetValueStyle, color: t.realGasto > t.libGasto ? "#D70015" : t.realGasto < t.libGasto ? "#248A3D" : "#6E6E73" }}>
-                {fmt(t.realGasto - t.extraAmt)}
+                {fmt(t.realGasto - t.extraAmt - t.comisionesAmt)}
               </span>
             </div>
             {t.extraAmt > 0 && (
               <div style={budgetRowStyle}>
                 <span style={budgetLabelStyle}>Gastos adicionales</span>
                 <span style={{ ...budgetValueStyle, color: "#D70015" }}>{fmt(t.extraAmt)}</span>
+              </div>
+            )}
+            {t.comisionesAmt > 0 && (
+              <div style={budgetRowStyle}>
+                <span style={budgetLabelStyle}>Comisiones</span>
+                <span style={{ ...budgetValueStyle, color: "#D70015" }}>{fmt(t.comisionesAmt)}</span>
               </div>
             )}
             <div style={budgetRowStyle}>

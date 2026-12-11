@@ -5,6 +5,7 @@ import { supabase } from "../../../lib/supabase"
 import { uploadComprobante, mensajeDeRed } from "../../../lib/upload-comprobante"
 import { ContactChip } from "../../../components/ContactChip"
 import { esSubcodigo, gruposDeEgresos, type GrupoEgresos } from "../../../lib/codigo-egresos"
+import { COMISION_COLS, etiquetaComision, montoComision, type Comision } from "../../../lib/comisiones"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -103,6 +104,7 @@ function resolveLabel(proveedores: Proveedor[], employees: Employee[], contact: 
 export function EgresosPanel({
   projectId, isMobile, projectName, projectCode, empresa, projectResponsable,
   gastosInternos = false, egresosDirectos = false, readOnly = false, quoteIds, soloCodigoBase = false,
+  puedeComisiones = false,
 }: {
   projectId: string
   isMobile: boolean
@@ -120,6 +122,8 @@ export function EgresosPanel({
   //   soloCodigoBase: todas menos las de sub-códigos (el RS3007 del proyecto)
   quoteIds?: string[]
   soloCodigoBase?: boolean
+  // Solo el admin captura comisiones (los demás con acceso solo las ven)
+  puedeComisiones?: boolean
 }) {
   // Modo de captura directa de egresos (sin cotización), con sub-listas.
   // Aplica a gastos internos (RS0000) y a proyectos marcados como iguala.
@@ -155,6 +159,16 @@ export function EgresosPanel({
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
   const [facturas, setFacturas] = useState<any[]>([])
+
+  // ── Comisiones (gasto del código, ligado a su cotización aprobada) ─────────
+  const [comisiones, setComisiones] = useState<Comision[]>([])
+  // Total antes de comisiones por cotización: subtotal de su ingreso (sin IVA)
+  const [baseComision, setBaseComision] = useState<Record<string, number>>({})
+  // Cotizaciones del código a las que se les puede colgar una comisión
+  const [quotesComision, setQuotesComision] = useState<{ id: string; name: string }[]>([])
+  const [comModal, setComModal] = useState(false)
+  const [comForm, setComForm] = useState({ id: "", quoteId: "", beneficiario: "", concepto: "", tipo: "pct" as "pct" | "monto", valor: "" })
+  const [comSaving, setComSaving] = useState(false)
 
   function toggleSort(key: string) {
     if (sortKey === key) setSortDir(d => (d === "asc" ? "desc" : "asc"))
@@ -226,7 +240,7 @@ export function EgresosPanel({
 
       // Solo la cotización liberada (y, si se pidió, solo las de este código)
       let quotesQuery = supabase
-        .from("quotes").select("id,name,egresos_directos,codigo")
+        .from("quotes").select("id,name,egresos_directos,codigo,status")
         .eq("project_id", projectId).eq("released", true)
       if (quoteIds) quotesQuery = quotesQuery.in("id", quoteIds.length ? quoteIds : ["00000000-0000-0000-0000-000000000000"])
       const { data: quotesRaw } = await quotesQuery.order("created_at", { ascending: true })
@@ -237,6 +251,7 @@ export function EgresosPanel({
         // En modo directo el proyecto puede no tener cotización todavía: se deja
         // vacío para que el usuario cree su primera sub-lista.
         setItems([]); setSubLists([]); setContainerQuoteId(null)
+        setComisiones([]); setQuotesComision([]); setBaseComision({})
         setLoading(false); return
       }
 
@@ -313,7 +328,87 @@ export function EgresosPanel({
         }
       }
       setItems(allItems)
+
+      // Comisiones de las cotizaciones de este código y la base de cada una
+      // (el subtotal de su línea en Ingresos). Quien no tiene permiso de
+      // verlas recibe la lista vacía (RLS).
+      const qids = (quotes as { id: string }[]).map((q) => q.id)
+      const [{ data: coms }, { data: ings }] = await Promise.all([
+        supabase.from("comisiones").select(COMISION_COLS).in("quote_id", qids).order("created_at"),
+        supabase.from("ingresos").select("quote_id,subtotal").in("quote_id", qids),
+      ])
+      setComisiones((coms || []) as Comision[])
+      const bases: Record<string, number> = {}
+      for (const ing of (ings || []) as { quote_id: string; subtotal: number }[]) {
+        bases[ing.quote_id] = (bases[ing.quote_id] || 0) + Number(ing.subtotal || 0)
+      }
+      setBaseComision(bases)
+      // Destino de una comisión: la cotización con línea en Ingresos (la
+      // aprobada); si aún no hay, las aprobadas; si tampoco, cualquiera real.
+      const reales = (quotes as { id: string; name: string; status: string | null }[]).filter((q) => q.id !== containerId)
+      const conIngreso = reales.filter((q) => bases[q.id] != null)
+      const aprobadas = reales.filter((q) => q.status === "approved")
+      setQuotesComision((conIngreso.length ? conIngreso : aprobadas.length ? aprobadas : reales).map((q) => ({ id: q.id, name: q.name })))
       setLoading(false)
+  }
+
+  function montoCom(c: Comision): number {
+    const base = baseComision[c.quote_id]
+    return base != null ? montoComision(c, base) : Number(c.monto) || 0
+  }
+
+  function abrirComisiones() {
+    setComForm({ id: "", quoteId: quotesComision[0]?.id || "", beneficiario: "", concepto: "", tipo: "pct", valor: "" })
+    setComModal(true)
+  }
+
+  function editarComision(c: Comision) {
+    setComForm({
+      id: c.id, quoteId: c.quote_id, beneficiario: c.beneficiario, concepto: c.concepto || "",
+      tipo: c.porcentaje != null ? "pct" : "monto",
+      valor: String(c.porcentaje != null ? c.porcentaje : c.monto),
+    })
+  }
+
+  async function guardarComision() {
+    const beneficiario = comForm.beneficiario.trim()
+    const valor = parseFloat(comForm.valor)
+    if (!comForm.quoteId) { alert("Este código no tiene una cotización aprobada a la cual ligar la comisión."); return }
+    if (!beneficiario) { alert("Escribe a quién se le paga la comisión"); return }
+    if (!valor || valor <= 0) { alert(comForm.tipo === "pct" ? "Escribe el porcentaje" : "Escribe el monto"); return }
+    if (comForm.tipo === "pct" && valor > 100) { alert("El porcentaje no puede ser mayor a 100"); return }
+    const base = baseComision[comForm.quoteId]
+    if (comForm.tipo === "pct" && base == null) {
+      alert("Esta cotización todavía no tiene su línea en Ingresos, así que no hay total sobre el cual calcular el porcentaje. Captúrala como monto fijo.")
+      return
+    }
+    const porcentaje = comForm.tipo === "pct" ? valor : null
+    const fila = {
+      project_id: projectId,
+      quote_id: comForm.quoteId,
+      beneficiario,
+      concepto: comForm.concepto.trim() || null,
+      porcentaje,
+      monto: porcentaje != null ? montoComision({ porcentaje, monto: 0 }, base!) : Math.round(valor * 100) / 100,
+      updated_at: new Date().toISOString(),
+    }
+    setComSaving(true)
+    const { error } = comForm.id
+      ? await supabase.from("comisiones").update(fila).eq("id", comForm.id)
+      : await supabase.from("comisiones").insert(fila)
+    setComSaving(false)
+    if (error) { alert("No se pudo guardar la comisión: " + error.message); return }
+    const { data } = await supabase.from("comisiones").select(COMISION_COLS)
+      .in("quote_id", quotesComision.map((q) => q.id).concat(comisiones.map((c) => c.quote_id))).order("created_at")
+    setComisiones((data || []) as Comision[])
+    setComForm((f) => ({ ...f, id: "", beneficiario: "", concepto: "", valor: "" }))
+  }
+
+  async function borrarComision(c: Comision) {
+    if (!confirm(`¿Borrar la comisión de ${c.beneficiario}?`)) return
+    const { error } = await supabase.from("comisiones").delete().eq("id", c.id)
+    if (error) { alert("No se pudo borrar: " + error.message); return }
+    setComisiones((prev) => prev.filter((x) => x.id !== c.id))
   }
 
   useEffect(() => {
@@ -806,7 +901,8 @@ export function EgresosPanel({
     byQuote[item.quote_id].items.push(item)
   }
   for (const k of Object.keys(byQuote)) byQuote[k].items = sortItems(byQuote[k].items)
-  const totalGlobal = items.reduce((s, i) => s + montoEgreso(i), 0)
+  const totalComisionesCod = comisiones.reduce((s, c) => s + montoCom(c), 0)
+  const totalGlobal = items.reduce((s, i) => s + montoEgreso(i), 0) + totalComisionesCod
   const quoteCount  = Object.keys(byQuote).length
   // Egresos directos visibles, por sub-lista
   const containerVisible = containerQuoteId ? visibleItems.filter((i) => i.quote_id === containerQuoteId) : []
@@ -1069,10 +1165,147 @@ export function EgresosPanel({
     )
   })()
 
+  // ── Comisiones: botón (solo admin), lista y modal ──────────────────────────
+  const comBtnUI = puedeComisiones && !readOnly && (
+    <button
+      onClick={abrirComisiones}
+      title="Comisiones de este código: suben el gasto y salen desglosadas en Ingresos"
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+        padding: "10px 18px", borderRadius: 10, cursor: "pointer",
+        background: "rgba(175,82,222,0.10)", border: "1px solid rgba(175,82,222,0.30)", color: "#8944AB",
+        fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+      }}
+    >
+      Comisiones{comisiones.length > 0 ? ` (${comisiones.length})` : ""}
+    </button>
+  )
+
+  const comisionesUI = comisiones.length > 0 && (
+    <div>
+      <div style={quoteHeaderStyle}>
+        <span style={quoteLabelStyle}>Comisiones</span>
+        <span style={quoteTotalStyle}>{fmt(totalComisionesCod)}</span>
+      </div>
+      <div style={tableWrapStyle}>
+        <table style={tableStyle}>
+          <tbody>
+            {comisiones.map((c) => (
+              <tr key={c.id} style={{ borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                <td style={{ ...tdStyle, fontWeight: 600, color: "#1D1D1F" }}>
+                  {c.beneficiario}
+                  {c.concepto && <span style={{ fontWeight: 400, color: "#6E6E73" }}> · {c.concepto}</span>}
+                </td>
+                <td style={{ ...tdStyle, color: "#8944AB", fontWeight: 700, whiteSpace: "nowrap", width: 1 }}>{etiquetaComision(c)}</td>
+                <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", width: 1 }}>
+                  {fmt(montoCom(c))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+
+  const comModalUI = comModal && (() => {
+    const base = baseComision[comForm.quoteId]
+    const valor = parseFloat(comForm.valor) || 0
+    const preview = comForm.tipo === "pct" ? (base != null ? montoComision({ porcentaje: valor, monto: 0 }, base) : null) : valor
+    const delDestino = comisiones.filter((c) => c.quote_id === comForm.quoteId)
+    const totalDestino = delDestino.reduce((s, c) => s + montoCom(c), 0)
+    const segBtn = (on: boolean): React.CSSProperties => ({
+      flex: 1, padding: "8px 10px", borderRadius: 8, cursor: "pointer", fontSize: 12.5, fontWeight: 600,
+      border: on ? "1px solid rgba(175,82,222,0.45)" : "1px solid rgba(0,0,0,0.13)",
+      background: on ? "rgba(175,82,222,0.10)" : "#FFFFFF", color: on ? "#8944AB" : "#6E6E73",
+    })
+    return (
+      <div style={payOverlayStyle} onClick={() => !comSaving && setComModal(false)}>
+        <div style={{ ...payPanelStyle, maxWidth: 520, maxHeight: "92vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#8944AB" }}>Comisiones · {projectCode || projectName}</p>
+          <p style={{ margin: "6px 0 14px", fontSize: 12, color: "#6E6E73" }}>
+            Suben el gasto del proyecto. La venta y el ingreso no cambian: en Ingresos sale el desglose para saber cuánto sale y a quién.
+          </p>
+
+          {quotesComision.length > 1 && (
+            <>
+              <label style={payLabelStyle}>Cotización</label>
+              <select value={comForm.quoteId} onChange={(e) => setComForm((f) => ({ ...f, quoteId: e.target.value }))} style={payInputStyle}>
+                {quotesComision.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
+              </select>
+            </>
+          )}
+
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#3A3A3C", margin: "10px 0 4px" }}>
+            <span>Total antes de comisiones</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{base != null ? fmt(base) : "Sin línea en Ingresos"}</span>
+          </div>
+          {delDestino.map((c) => (
+            <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, padding: "5px 0", borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+              <span style={{ flex: 1, minWidth: 0, color: "#1D1D1F", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={c.concepto || undefined}>
+                {c.beneficiario}{c.concepto ? <span style={{ color: "#6E6E73" }}> · {c.concepto}</span> : null}
+              </span>
+              <span style={{ color: "#8944AB", fontWeight: 700 }}>{etiquetaComision(c)}</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "#D70015", fontWeight: 600, minWidth: 96, textAlign: "right" }}>−{fmt(montoCom(c))}</span>
+              <button onClick={() => editarComision(c)} title="Editar" style={{ background: "none", border: "none", color: "#6E6E73", cursor: "pointer", fontSize: 13 }}>✎</button>
+              <button onClick={() => borrarComision(c)} title="Borrar" style={{ background: "none", border: "none", color: "#D70015", cursor: "pointer", fontSize: 13 }}>✕</button>
+            </div>
+          ))}
+          {base != null && (
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "#1D1D1F", padding: "6px 0 0", borderTop: "1px solid rgba(0,0,0,0.12)" }}>
+              <span>Total después de comisiones</span>
+              <span style={{ fontFamily: "var(--font-mono)" }}>{fmt(base - totalDestino)}</span>
+            </div>
+          )}
+
+          <p style={{ margin: "18px 0 8px", fontSize: 11, fontWeight: 700, color: "#3A3A3C" }}>{comForm.id ? "Editar comisión" : "Nueva comisión"}</p>
+          <label style={payLabelStyle}>A quién se le paga *</label>
+          <input value={comForm.beneficiario} onChange={(e) => setComForm((f) => ({ ...f, beneficiario: e.target.value }))} placeholder="Nombre o empresa" style={payInputStyle} />
+          <label style={{ ...payLabelStyle, marginTop: 10, display: "block" }}>Concepto (opcional)</label>
+          <input value={comForm.concepto} onChange={(e) => setComForm((f) => ({ ...f, concepto: e.target.value }))} placeholder="Ej. Comisión por venta" style={payInputStyle} />
+          <div style={{ display: "flex", gap: 8, margin: "12px 0 8px" }}>
+            <button type="button" onClick={() => setComForm((f) => ({ ...f, tipo: "pct" }))} style={segBtn(comForm.tipo === "pct")}>Porcentaje</button>
+            <button type="button" onClick={() => setComForm((f) => ({ ...f, tipo: "monto" }))} style={segBtn(comForm.tipo === "monto")}>Monto fijo</button>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <input
+              type="number" min="0" step={comForm.tipo === "pct" ? "0.5" : "100"}
+              value={comForm.valor}
+              onChange={(e) => setComForm((f) => ({ ...f, valor: e.target.value }))}
+              onKeyDown={(e) => { if (e.key === "Enter" && !comSaving) guardarComision() }}
+              placeholder={comForm.tipo === "pct" ? "%" : "$"}
+              style={{ ...payInputStyle, flex: 1 }}
+            />
+            <span style={{ fontSize: 12, color: "#6E6E73", whiteSpace: "nowrap" }}>
+              {preview != null && valor > 0 ? `= ${fmt(preview)}` : ""}
+            </span>
+          </div>
+          {comForm.tipo === "pct" && (
+            <p style={{ margin: "6px 0 0", fontSize: 11, color: "#86868B" }}>Se recalcula solo si cambia el total antes de comisiones (sin IVA).</p>
+          )}
+
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 20 }}>
+            {comForm.id && (
+              <button onClick={() => setComForm((f) => ({ ...f, id: "", beneficiario: "", concepto: "", valor: "" }))} disabled={comSaving} style={payCancelStyle}>Cancelar edición</button>
+            )}
+            <button onClick={() => setComModal(false)} disabled={comSaving} style={payCancelStyle}>Cerrar</button>
+            <button onClick={guardarComision} disabled={comSaving}
+              style={{ ...payConfirmStyle, borderColor: "rgba(175,82,222,0.35)", background: "rgba(175,82,222,0.10)", color: "#8944AB", opacity: comSaving ? 0.6 : 1 }}>
+              {comSaving ? "Guardando…" : comForm.id ? "✓ Guardar" : "+ Agregar"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  })()
+
   if (items.length === 0) return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {subListsUI}
       {addGastoUI}
+      {comBtnUI && <div style={{ display: "flex", justifyContent: "flex-end" }}>{comBtnUI}</div>}
+      {comisionesUI}
+      {comModalUI}
       <div style={{ textAlign: "center", padding: "36px 0", color: "#86868B" }}>
         <p style={{ fontSize: 15, marginBottom: 8 }}>No hay {directEnabled ? "gastos" : "egresos"} registrados en este proyecto.</p>
         {!readOnly && (
@@ -1357,6 +1590,7 @@ export function EgresosPanel({
             : <SummaryCard label="Cotizaciones"  value={String(quoteCount)}      color="#6E6E73" />}
         </div>
         {!readOnly && <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", gap: 8, flexShrink: 0 }}>
+          {comBtnUI}
           <button
             onClick={sendAllBilling}
             disabled={sendingAll}
@@ -1441,6 +1675,9 @@ export function EgresosPanel({
           </div>
         )
       })}
+
+      {comisionesUI}
+      {comModalUI}
 
       {/* Modal para crear / renombrar sub-lista */}
       {subListModalUI}

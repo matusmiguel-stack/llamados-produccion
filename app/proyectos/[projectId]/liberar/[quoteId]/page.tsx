@@ -9,6 +9,8 @@ import { correoDeProveedorOcupado } from "../../../../../lib/proveedores"
 import { requireSessionProfile } from "../../../../../lib/session-profile"
 import { AppSidebar } from "../../../../../components/AppSidebar"
 import { useTitulo } from "../../../../../lib/titulo"
+import { useComisiones } from "../../../../../lib/useComisiones"
+import { totalComisiones } from "../../../../../lib/comisiones"
 
 type Proveedor = {
   id: string
@@ -537,6 +539,9 @@ export default function LiberarPage() {
     }
   }
 
+  // Comisiones del código (las captura el admin en Control de egresos)
+  const comisiones = useComisiones(quoteId)
+
   const totals = useMemo(() => {
     // Sum per-item financials using the same logic as the cotizaciones form
     let libGasto = 0
@@ -563,13 +568,14 @@ export default function LiberarPage() {
 
     // Sale price to client is fixed at lib_venta_final; real utility = fixed_venta - real_gasto
     const extraAmt = parseFloat(extraExpenses) || 0
-    const realGastoTotal = realGasto + extraAmt
+    const comisionesAmt = totalComisiones(comisiones, libVentaFinal)
+    const realGastoTotal = realGasto + extraAmt + comisionesAmt
     const realUtilidad = libVentaFinal - realGastoTotal
     const libPct = libVentaFinal > 0 ? (libUtilidad / libVentaFinal) * 100 : 0
     const realPct = libVentaFinal > 0 ? (realUtilidad / libVentaFinal) * 100 : 0
 
-    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realGasto: realGastoTotal, extraAmt, realUtilidad, libPct, realPct }
-  }, [sections, actuals, extraExpenses])
+    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realGasto: realGastoTotal, extraAmt, comisionesAmt, realUtilidad, libPct, realPct }
+  }, [sections, actuals, extraExpenses, comisiones, quote])
 
   // ¿Hay algo capturado que todavía no está en la BD?
   const hayCambios = useMemo(() => {
@@ -1462,9 +1468,15 @@ export default function LiberarPage() {
                             : "#6E6E73",
                     }}
                   >
-                    {fmt(totals.realGasto - totals.extraAmt)}
+                    {fmt(totals.realGasto - totals.extraAmt - totals.comisionesAmt)}
                   </span>
                 </div>
+                {totals.comisionesAmt > 0 && (
+                  <div style={comparisonRowStyle}>
+                    <span style={comparisonLabelStyle}>Comisiones</span>
+                    <span style={{ ...comparisonValueStyle, color: "#D70015" }}>{fmt(totals.comisionesAmt)}</span>
+                  </div>
+                )}
                 {/* Gastos no contemplados */}
                 <div style={{ ...comparisonRowStyle, alignItems: "center", gap: 8 }}>
                   <span style={{ ...comparisonLabelStyle, flex: 1 }}>Gastos adicionales</span>
@@ -1492,7 +1504,7 @@ export default function LiberarPage() {
                     />
                   </div>
                 </div>
-                {totals.extraAmt > 0 && (
+                {(totals.extraAmt > 0 || totals.comisionesAmt > 0) && (
                   <div style={comparisonRowStyle}>
                     <span style={{ ...comparisonLabelStyle, color: "#D70015" }}>Gasto real total</span>
                     <span style={{ ...comparisonValueStyle, color: "#D70015" }}>{fmt(totals.realGasto)}</span>

@@ -2,7 +2,7 @@
 import { PageLoader } from "../../components/PageLoader"
 
 import Link from "next/link"
-import { useEffect, useState, useCallback, useRef } from "react"
+import { Fragment, useEffect, useState, useCallback, useRef } from "react"
 import { supabase } from "../../lib/supabase"
 import { esSubcodigo } from "../../lib/codigo-egresos"
 import { requireSessionProfile } from "../../lib/session-profile"
@@ -16,6 +16,7 @@ import { TimbrarPanel, type TimbrarResultado } from "../../components/facturacio
 import { DatosFiscalesModal } from "../../components/facturacion/DatosFiscalesModal"
 import { FacturasIndependientesModal } from "../../components/facturacion/FacturasIndependientesModal"
 import { ComplementosPagoModal } from "../../components/facturacion/ComplementosPagoModal"
+import { COMISION_COLS, etiquetaComision, montoComision, type Comision } from "../../lib/comisiones"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,8 @@ export default function IngresosPage() {
   const [isMobile, setIsMobile]   = useState(false)
   const [menuOpen, setMenuOpen]   = useState(false)
   const [ingresos, setIngresos]   = useState<Ingreso[]>([])
+  // Comisiones por cotización (las captura el admin en Control de egresos)
+  const [comisionesPorQuote, setComisionesPorQuote] = useState<Record<string, Comision[]>>({})
   const [empleados, setEmpleados] = useState<Empleado[]>([])
   const [loading, setLoading]     = useState(true)
 
@@ -248,14 +251,18 @@ export default function IngresosPage() {
     setProfile(auth.profile)
     setUser(auth.session.user)
 
-    const [{ data }, { data: projs }, { data: emps }, { data: comps }] = await Promise.all([
+    const [{ data }, { data: projs }, { data: emps }, { data: comps }, { data: coms }] = await Promise.all([
       supabase.from("ingresos").select("*").order("created_at", { ascending: false }),
       supabase.from("projects").select("id, name, code, responsable, clients(name)").order("name"),
       supabase.from("employees").select("id, nombre, apellido_paterno, apellido_materno, nickname").order("nombre"),
       supabase.from("complementos_pago")
         .select("id, ingreso_id, factura_uuid, numero, pdf_path, xml_path, monto, origen")
         .eq("estatus", "vigente").order("parcialidad"),
+      supabase.from("comisiones").select(COMISION_COLS).order("created_at"),
     ])
+    const porQuote: Record<string, Comision[]> = {}
+    for (const c of (coms || []) as Comision[]) (porQuote[c.quote_id] ||= []).push(c)
+    setComisionesPorQuote(porQuote)
     setComplementos(((comps || []) as any[]).map(c => ({ ...c, monto: Number(c.monto) })))
     setEmpleados(emps || [])
     setIngresos((data || []) as Ingreso[])
@@ -1170,6 +1177,10 @@ export default function IngresosPage() {
                     <span style={{ color: "#1D1D1F", fontSize: 12, fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>c/IVA {fmt(r.subtotal + r.iva)}</span>
                   </div>
 
+                  {r.quote_id && comisionesPorQuote[r.quote_id]?.length > 0 && (
+                    <ResumenComisiones comisiones={comisionesPorQuote[r.quote_id]} base={r.subtotal} />
+                  )}
+
                   <div style={mobileMetaGridStyle}>
                     <MobileMeta label="Fecha pago" value={fmtDateField(r.fecha_pago || r.fecha_aprox_pago || null)} color={r.fecha_pago ? "#248A3D" : isOverdue ? "#D70015" : undefined} />
                     <MobileMeta label="Mes cierre" value={r.mes_cierre || "—"} />
@@ -1250,8 +1261,10 @@ export default function IngresosPage() {
                   const isPaid = r.estatus === "pagado"
                   const isOverdue = !isPaid && !!fechaRef && fechaRef < today
                   const rowBg = fondoRenglon(isPaid, i)
+                  const coms = r.quote_id ? comisionesPorQuote[r.quote_id] : undefined
                   return (
-                    <tr key={r.id} style={{ ...trStyle, background: rowBg }}>
+                    <Fragment key={r.id}>
+                    <tr style={{ ...trStyle, background: rowBg }}>
                       <td style={{ ...tdStyle, ...stickyStyle(0, rowBg, false, isMobile) }}>
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <span style={estatusBadgeStyle(cfg)}>
@@ -1327,6 +1340,16 @@ export default function IngresosPage() {
                         )}
                       </td>
                     </tr>
+                    {coms && coms.length > 0 && (
+                      <tr style={{ background: rowBg }}>
+                        <td colSpan={12} style={{ padding: "0 12px 8px" }}>
+                          <div style={{ position: "sticky", left: 12, display: "inline-block" }}>
+                            <ResumenComisiones comisiones={coms} base={r.subtotal} />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   )
                 })}
               </tbody>
@@ -1967,7 +1990,33 @@ export default function IngresosPage() {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function SummaryCard({ label, value, color, valueWithIva }: { label: string; value: number; color: string; valueWithIva?: number }) {
+// Desglose chiquito bajo la línea: total antes de comisiones → cada comisión
+// (a quién, %, monto) → total después. Informativo: la venta de Retro sigue
+// siendo el subtotal (antes de comisiones).
+function ResumenComisiones({ comisiones, base }: { comisiones: Comision[]; base: number }) {
+  const montos = comisiones.map((c) => montoComision(c, base))
+  const total = montos.reduce((s, m) => s + m, 0)
+  const num: React.CSSProperties = { fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }
+  return (
+    <div style={{
+      display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 12, rowGap: 2,
+      fontSize: 11, color: "#6E6E73", padding: "5px 10px", borderRadius: 8,
+      background: "rgba(175,82,222,0.06)", border: "1px solid rgba(175,82,222,0.16)",
+    }}>
+      <span style={{ fontWeight: 700, color: "#8944AB" }}>Comisiones</span>
+      <span>Total antes de comisiones <strong style={{ ...num, color: "#1D1D1F" }}>{fmt(base)}</strong></span>
+      {comisiones.map((c, i) => (
+        <span key={c.id} title={c.concepto || undefined}>
+          {c.beneficiario} <strong style={{ color: "#8944AB" }}>{etiquetaComision(c)}</strong>{" "}
+          <span style={{ ...num, color: "#D70015" }}>−{fmt(montos[i])}</span>
+        </span>
+      ))}
+      <span>Total después de comisiones <strong style={{ ...num, color: "#1D1D1F" }}>{fmt(base - total)}</strong></span>
+    </div>
+  )
+}
+
+function SummaryCard({ label, value, color, valueWithIva }:{ label: string; value: number; color: string; valueWithIva?: number }) {
   return (
     <div style={summaryCardStyle(color)}>
       <p style={{ margin: 0, color: "#6E6E73", fontSize: 11, fontWeight: 600,}}>{label}</p>

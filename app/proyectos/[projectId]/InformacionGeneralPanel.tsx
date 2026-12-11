@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { supabase } from "../../../lib/supabase"
 import { ShootFormModal } from "../../../components/ShootFormModal"
+import { useComisiones } from "../../../lib/useComisiones"
+import { totalComisiones } from "../../../lib/comisiones"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -222,6 +224,8 @@ export function InformacionGeneralPanel({
 
   // ── Financials calc ───────────────────────────────────────────────────────
   const releasedQuote = quotes.find((q) => q.released === true) ?? null
+  // Comisiones del código: un gasto más (suben el gasto real)
+  const comisiones = useComisiones(releasedQuote?.id)
   const financials = useMemo(() => {
     if (!releasedQuote || !finLoaded || sections.length === 0) return null
     let libGasto = 0, libUtilidad = 0, libVenta = 0, realGasto = 0
@@ -239,15 +243,16 @@ export function InformacionGeneralPanel({
     libUtilidad += markupAmt
 
     const extra = releasedQuote.actual_extra_expenses || 0
-    const realTotal = realGasto + extra
+    const comisionesAmt = totalComisiones(comisiones, libVentaFinal)
+    const realTotal = realGasto + extra + comisionesAmt
     const realUtilidad = libVentaFinal - realTotal
     const libPct = libVentaFinal > 0 ? (libUtilidad / libVentaFinal) * 100 : 0
     const realPct = libVentaFinal > 0 ? (realUtilidad / libVentaFinal) * 100 : 0
     const hasReal = sections.some((s) =>
       s.items.some((i) => i.actual_qty != null || i.actual_days != null || i.actual_unit_price != null)
     )
-    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realTotal, realUtilidad, libPct, realPct, extra, hasReal }
-  }, [releasedQuote, sections, finLoaded])
+    return { libGasto, libUtilidad, libVenta: libVentaFinal, markupAmt, markupPct, realTotal, realUtilidad, libPct, realPct, extra, comisionesAmt, hasReal }
+  }, [releasedQuote, sections, finLoaded, comisiones])
 
   const now = new Date()
   const upcoming = shoots.filter((s) => new Date(s.end_time) >= now)
@@ -454,9 +459,12 @@ export function InformacionGeneralPanel({
                       <p style={{ ...finTitleStyle, color: rc }}>
                         Real{!financials.hasReal ? " (sin datos)" : ""}
                       </p>
-                      <FinRow label="Gasto real (ítems)" value={fmt(financials.realTotal - financials.extra)} />
+                      <FinRow label="Gasto real (ítems)" value={fmt(financials.realTotal - financials.extra - financials.comisionesAmt)} />
                       {financials.extra > 0 && (
                         <FinRow label="Gastos adicionales" value={fmt(financials.extra)} valueColor="#D70015" />
+                      )}
+                      {financials.comisionesAmt > 0 && (
+                        <FinRow label="Comisiones" value={fmt(financials.comisionesAmt)} valueColor="#D70015" />
                       )}
                       <FinRow label="Venta al cliente" value={fmt(financials.libVenta)} />
                       <div style={finDividerStyle} />
