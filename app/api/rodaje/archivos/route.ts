@@ -2,24 +2,23 @@ import { NextResponse } from "next/server"
 import { createAdminClient } from "../../../../lib/supabase-admin"
 import { verifyApiUser } from "../../../../lib/api-auth"
 import {
+  FORMATOS_GUION,
   MAX_BYTES_GUION,
+  MIME_POR_EXTENSION,
   ROLES_EDITAN_RODAJE,
   TIPOS_ARCHIVO_GUION,
 } from "../../../../lib/rodaje/tipos"
 
 const BUCKET = "guiones"
 
-const MIME_POR_EXTENSION: Record<string, string> = {
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  txt: "text/plain",
-}
-
-/** El navegador a veces no manda el tipo (sobre todo en .docx): se deduce del nombre. */
+/**
+ * El navegador a veces no manda el tipo (sobre todo en .docx y .csv) o manda
+ * uno genérico: manda la extensión del nombre y, si no se conoce, el tipo.
+ */
 function tipoDeArchivo(fileName: string, contentType: string): string | null {
-  if (TIPOS_ARCHIVO_GUION[contentType]) return contentType
   const ext = fileName.toLowerCase().split(".").pop() || ""
-  return MIME_POR_EXTENSION[ext] || null
+  if (MIME_POR_EXTENSION[ext]) return MIME_POR_EXTENSION[ext]
+  return TIPOS_ARCHIVO_GUION[contentType] ? contentType : null
 }
 
 async function rolDe(userId: string): Promise<string | null> {
@@ -49,7 +48,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Falta el archivo" }, { status: 400 })
   }
   if (!mime) {
-    return NextResponse.json({ error: "El guion debe ser PDF, Word (.docx) o texto (.txt)" }, { status: 400 })
+    return NextResponse.json({ error: `El guion debe ser ${FORMATOS_GUION}` }, { status: 400 })
   }
   if (size > MAX_BYTES_GUION) {
     return NextResponse.json(

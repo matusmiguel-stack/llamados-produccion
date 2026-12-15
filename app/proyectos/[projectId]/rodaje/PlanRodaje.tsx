@@ -1019,6 +1019,7 @@ export function PlanRodaje(props: {
           esMovil={esMovil}
           acc={acc}
           onUnidades={() => setUnidadesAbierto(true)}
+          onElegirUnidad={elegirUnidad}
           onSalir={() => setVista("plan")}
         />
       )}

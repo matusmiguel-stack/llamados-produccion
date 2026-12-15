@@ -1,6 +1,7 @@
-// PDF del plan de rodaje: el plan de trabajo (por día o completo) y el reporte
-// de tomas buenas (en orden de guion o de rodaje). Los dos salen del plan de
-// UNA unidad: reciben el plan ya visto desde esa unidad.
+// PDF del plan de rodaje: el plan de trabajo (completo, de un día o de una
+// unidad) y el reporte de tomas buenas (en orden de piezas o de rodaje). Los
+// dos reciben uno o varios planes ya vistos desde su unidad (ver proyectar):
+// con varias unidades, cada día (o cada pieza) sale repartido por unidad.
 //
 // Mismo lenguaje visual que la hoja de llamado (lib/exportHojaPdf.ts): logos de Retro
 // a los lados y el título al centro, tira azul, cajas de datos,
@@ -244,7 +245,8 @@ function contexto(datos: DatosPlan): Contexto {
     porGuion,
     numero: (e) => {
       const g = porGuion.get(e.guion_id)
-      return varias && g ? `${g.numero}.${e.numero}` : e.numero
+      // Las claves que ya se identifican solas ("A01") no llevan la pieza delante.
+      return varias && g && /^\d/.test(e.numero) ? `${g.numero}.${e.numero}` : e.numero
     },
     pieza: (g) => (g ? `${nombrePieza(etq, g)}${g.titulo ? " · " + g.titulo : ""}` : etq.uno),
     unidad: datos.unidades.length > 1 ? datos.unidad.nombre : "",
@@ -254,44 +256,54 @@ function contexto(datos: DatosPlan): Contexto {
 
 // ── Plan de trabajo ───────────────────────────────────────────────────────────
 
-export function nombrePlanPDF(datos: DatosPlan, proyecto: string, alcance: AlcancePlan): string {
+/** Qué parte del plan: todo (todas las unidades que se pasen) o un día. */
+export type AlcancePlanPDF = AlcancePlan
+
+function nombreUnidades(planes: DatosPlan[]): string {
+  const total = planes[0]?.unidades.length || 1
+  if (total <= 1) return ""
+  return planes.length === 1 ? planes[0].unidad.nombre : planes.length === total ? "Todas las unidades" : planes.map((d) => d.unidad.nombre).join(", ")
+}
+
+export function nombrePlanPDF(planes: DatosPlan[], proyecto: string, alcance: AlcancePlan): string {
   let parte = "Plan completo"
   if (alcance.tipo === "dia") {
-    const d = diasVista(datos.dias).find((x) => x.id === alcance.diaId)
+    const d = diasVista(planes[0]?.dias || []).find((x) => x.id === alcance.diaId)
     parte = d && d.id ? `Día ${d.n}` : "Sin día asignado"
   }
-  const unidad = datos.unidades.length > 1 ? `${paraArchivo(datos.unidad.nombre)} - ` : ""
+  const total = planes[0]?.unidades.length || 1
+  const unidad = total > 1 && planes.length === 1 ? `${paraArchivo(planes[0].unidad.nombre)} - ` : ""
   return `Plan de trabajo - ${paraArchivo(proyecto)} - ${unidad}${parte} - ${hoy()}.pdf`
 }
 
-export async function generarPlanPDF(datos: DatosPlan, proyecto: string, alcance: AlcancePlan): Promise<JsPDF> {
+export async function generarPlanPDF(planes: DatosPlan[], proyecto: string, alcance: AlcancePlan): Promise<JsPDF> {
   const { jsPDF } = await import("jspdf")
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" })
   const p = pincel(doc)
-  const ctx = contexto(datos)
+  const base = planes[0]
+  const variasUnidades = (base?.unidades.length || 1) > 1
+  const queUnidad = nombreUnidades(planes)
+  // Con una sola unidad, las palabras son las suyas ("hechas" en foto); con varias, las de video.
+  const pal = palabras(planes.length === 1 ? base?.unidad.tipo : "video")
 
-  const escenas = datos.escenas
-  const todos = diasVista(datos.dias)
-  const dias: DiaVista[] =
-    alcance.tipo === "dia"
-      ? todos.filter((d) => d.id === alcance.diaId)
-      : todos.filter((d) => escenas.some((e) => (e.dia_id || null) === d.id))
-  const enAlcance = escenas.filter((e) => dias.some((d) => d.id === (e.dia_id || null)))
+  const todos = diasVista(base?.dias || [])
+  const tiene = (d: DiaVista) => planes.some((u) => u.escenas.some((e) => (e.dia_id || null) === d.id))
+  const dias: DiaVista[] = alcance.tipo === "dia" ? todos.filter((d) => d.id === alcance.diaId) : todos.filter(tiene)
+  const enAlcance = planes.flatMap((u) => u.escenas.filter((e) => dias.some((d) => d.id === (e.dia_id || null))))
   const filmadas = enAlcance.filter((e) => e.filmada).length
   const diasDeRodaje = dias.filter((d) => d.id).length
 
-  const queEs =
-    (ctx.unidad ? `${ctx.unidad} · ` : "") + (alcance.tipo === "dia" ? dias[0]?.titulo || "Día" : "plan completo")
+  const queEs = [queUnidad, alcance.tipo === "dia" ? dias[0]?.titulo || "Día" : "plan completo"].filter(Boolean).join(" · ")
 
   // Encabezado, tira y cajas de datos
   let y = await encabezado(doc, p, "PLAN DE TRABAJO", queEs)
   y = tira(doc, p, y, fechaCorta(), proyecto)
   y = cajas(doc, p, y, [
     ["Escenas", String(enAlcance.length)],
-    [mayuscula(ctx.p.hechas), String(filmadas)],
-    [ctx.p.pendientes, String(enAlcance.length - filmadas)],
+    [mayuscula(pal.hechas), String(filmadas)],
+    [pal.pendientes, String(enAlcance.length - filmadas)],
     ["Días de rodaje", String(diasDeRodaje)],
-    ["Unidad", datos.unidad.nombre],
+    [planes.length > 1 ? "Unidades" : "Unidad", planes.length > 1 ? String(planes.length) : base?.unidad.nombre || ""],
   ])
   y += 3
 
@@ -300,164 +312,204 @@ export async function generarPlanPDF(datos: DatosPlan, proyecto: string, alcance
     doc.text("No hay escenas que mostrar con esta selección.", X, y + 6)
   }
 
-  const COLS: Columna[] = [
-    { titulo: "ESC.", w: 17 },
-    { titulo: "LOCACIÓN / ACCIÓN", w: W - 17 - 48 - 17 },
-    { titulo: "PERSONAJES", w: 48 },
-    { titulo: ctx.p.hecha.toUpperCase(), w: 17, centro: true },
-  ]
-
   dias.forEach((d) => {
-    const delDia = escenas.filter((e) => (e.dia_id || null) === d.id)
-    const conteo = `${plural(delDia.length, "escena", "escenas")} · ${plural(delDia.filter((e) => e.filmada).length, ctx.p.unaHecha, ctx.p.hechas)}`
-    const abrirSeccion = (continua: boolean) => {
-      y = barraSeccion(doc, p, y, d.titulo + (continua ? "  (continúa)" : ""), conteo)
-      if (d.nota && !continua) y = cajaTexto(doc, p, y, "Nota del día", d.nota)
-      y = cabezaTabla(doc, p, y, COLS)
+    for (const datos of planes) {
+      const escenas = datos.escenas
+      const delDia = escenas.filter((e) => (e.dia_id || null) === d.id)
+      if (!delDia.length) continue
+      const ctx = contexto(datos)
+      const COLS: Columna[] = [
+        { titulo: "ESC.", w: 17 },
+        { titulo: "LOCACIÓN / ACCIÓN", w: W - 17 - 48 - 17 },
+        { titulo: "PERSONAJES", w: 48 },
+        { titulo: ctx.p.hecha.toUpperCase(), w: 17, centro: true },
+      ]
+      const titulo = d.titulo + (variasUnidades ? ` · ${datos.unidad.nombre}` : "")
+      const conteo = `${plural(delDia.length, "escena", "escenas")} · ${plural(delDia.filter((e) => e.filmada).length, ctx.p.unaHecha, ctx.p.hechas)}`
+      // La nota del día es de cada unidad (la de `d` es la de la primera).
+      const nota = d.id ? datos.dias.find((x) => x.id === d.id)?.nota || "" : ""
+      const abrirSeccion = (continua: boolean) => {
+        y = barraSeccion(doc, p, y, titulo + (continua ? "  (continúa)" : ""), conteo)
+        if (nota && !continua) y = cajaTexto(doc, p, y, variasUnidades ? `Nota del día · ${datos.unidad.nombre}` : "Nota del día", nota)
+        y = cabezaTabla(doc, p, y, COLS)
+      }
+      // La barra nunca queda huérfana al fondo: necesita espacio para un par de renglones.
+      if (y + 5.5 + 6 + 20 > FONDO) { doc.addPage(); y = MARGIN }
+      abrirSeccion(false)
+
+      const bloques = bloquesDia(secuenciaDia(d.id, escenas, datos.seps, datos.guiones))
+
+      let fila = 0
+      for (const b of bloques) {
+        if (b.t === "sep") {
+          if (y + 5.5 + 7 > FONDO) { doc.addPage(); y = MARGIN; abrirSeccion(true) }
+          y = renglonAncho(doc, p, y, { texto: b.s.titulo, fondo: C_TEXTO, color: "#FFFFFF", centrado: true })
+          continue
+        }
+
+        const g = ctx.porGuion.get(b.c.guionId)
+        const renglonPieza = (continua: boolean) => {
+          if (!ctx.varias) return
+          y = renglonAncho(doc, p, y, {
+            texto: ctx.pieza(g) + (continua ? "  (continúa)" : ""),
+            fondo: C_FILA_ALT,
+            color: C_TEXTO,
+          })
+        }
+        let faltaPieza = true
+
+        for (const e of b.c.escenas) {
+          p.fuente("bold", 8.5); const tituloE = p.partir(slugEscena(e), COLS[1].w - 3)
+          p.fuente("normal", 8); const desc = p.partir(e.descripcion, COLS[1].w - 3)
+          p.fuente("normal", 7.5); const gente = p.partir(e.personajes.join(" · "), COLS[2].w - 3)
+          const alto = Math.max(6.5, 2.4 + tituloE.length * 3.5 + desc.length * 3.2 + 1, 2.6 + gente.length * 3 + 1)
+
+          if (y + alto + (faltaPieza && ctx.varias ? 5.5 : 0) > FONDO) {
+            doc.addPage(); y = MARGIN
+            abrirSeccion(true)
+            renglonPieza(!faltaPieza)
+            faltaPieza = false
+          } else if (faltaPieza) {
+            renglonPieza(false)
+            faltaPieza = false
+          }
+
+          p.fondo(fila % 2 === 0 ? C_FILA : C_FILA_ALT); p.trazo(C_BORDE)
+          doc.setLineWidth(0.1)
+          doc.rect(X, y, W, alto, "FD")
+          fila++
+
+          let cx = X
+          p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_AZUL_TEXTO)
+          doc.text(p.ajustar(ctx.numero(e), COLS[0].w - 3), cx + 1.5, y + 4.4)
+          cx += COLS[0].w
+
+          p.fuente("bold", 8.5); p.color(C_TEXTO)
+          doc.text(tituloE, cx + 1.5, y + 4.1, { lineHeightFactor: 1.17 })
+          if (desc.length) {
+            p.fuente("normal", 8); p.color(C_GRIS)
+            doc.text(desc, cx + 1.5, y + 4.1 + tituloE.length * 3.5, { lineHeightFactor: 1.13 })
+          }
+          cx += COLS[1].w
+
+          if (gente.length) {
+            p.fuente("normal", 7.5); p.color(C_GRIS)
+            doc.text(gente, cx + 1.5, y + 4.1, { lineHeightFactor: 1.13 })
+          }
+          cx += COLS[2].w
+
+          // Casilla de filmado
+          const lado = 3.8
+          const bx = cx + COLS[3].w / 2 - lado / 2
+          const by = y + Math.min(alto / 2 - lado / 2, 1.6)
+          if (e.filmada) {
+            p.fondo(C_VERDE); p.trazo(C_VERDE)
+            doc.setLineWidth(0.3)
+            doc.rect(bx, by, lado, lado, "FD")
+            doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.55)
+            doc.line(bx + 0.85, by + 2.0, bx + 1.6, by + 2.85)
+            doc.line(bx + 1.6, by + 2.85, bx + 3.0, by + 1.0)
+          } else {
+            p.trazo(C_GRIS_CLARO)
+            doc.setLineWidth(0.3)
+            doc.rect(bx, by, lado, lado, "S")
+          }
+          y += alto
+        }
+      }
+      y += 4
     }
-    // La barra nunca queda huérfana al fondo: necesita espacio para un par de renglones.
-    if (y + 5.5 + 6 + 20 > FONDO) { doc.addPage(); y = MARGIN }
-    abrirSeccion(false)
-
-    const bloques = bloquesDia(secuenciaDia(d.id, escenas, datos.seps, datos.guiones))
-
-    let fila = 0
-    for (const b of bloques) {
-      if (b.t === "sep") {
-        if (y + 5.5 + 7 > FONDO) { doc.addPage(); y = MARGIN; abrirSeccion(true) }
-        y = renglonAncho(doc, p, y, { texto: b.s.titulo, fondo: C_TEXTO, color: "#FFFFFF", centrado: true })
-        continue
-      }
-
-      const g = ctx.porGuion.get(b.c.guionId)
-      const renglonPieza = (continua: boolean) => {
-        if (!ctx.varias) return
-        y = renglonAncho(doc, p, y, {
-          texto: ctx.pieza(g) + (continua ? "  (continúa)" : ""),
-          fondo: C_FILA_ALT,
-          color: C_TEXTO,
-        })
-      }
-      let faltaPieza = true
-
-      for (const e of b.c.escenas) {
-        p.fuente("bold", 8.5); const titulo = p.partir(slugEscena(e), COLS[1].w - 3)
-        p.fuente("normal", 8); const desc = p.partir(e.descripcion, COLS[1].w - 3)
-        p.fuente("normal", 7.5); const gente = p.partir(e.personajes.join(" · "), COLS[2].w - 3)
-        const alto = Math.max(6.5, 2.4 + titulo.length * 3.5 + desc.length * 3.2 + 1, 2.6 + gente.length * 3 + 1)
-
-        if (y + alto + (faltaPieza && ctx.varias ? 5.5 : 0) > FONDO) {
-          doc.addPage(); y = MARGIN
-          abrirSeccion(true)
-          renglonPieza(!faltaPieza)
-          faltaPieza = false
-        } else if (faltaPieza) {
-          renglonPieza(false)
-          faltaPieza = false
-        }
-
-        p.fondo(fila % 2 === 0 ? C_FILA : C_FILA_ALT); p.trazo(C_BORDE)
-        doc.setLineWidth(0.1)
-        doc.rect(X, y, W, alto, "FD")
-        fila++
-
-        let cx = X
-        p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_AZUL_TEXTO)
-        doc.text(p.ajustar(ctx.numero(e), COLS[0].w - 3), cx + 1.5, y + 4.4)
-        cx += COLS[0].w
-
-        p.fuente("bold", 8.5); p.color(C_TEXTO)
-        doc.text(titulo, cx + 1.5, y + 4.1, { lineHeightFactor: 1.17 })
-        if (desc.length) {
-          p.fuente("normal", 8); p.color(C_GRIS)
-          doc.text(desc, cx + 1.5, y + 4.1 + titulo.length * 3.5, { lineHeightFactor: 1.13 })
-        }
-        cx += COLS[1].w
-
-        if (gente.length) {
-          p.fuente("normal", 7.5); p.color(C_GRIS)
-          doc.text(gente, cx + 1.5, y + 4.1, { lineHeightFactor: 1.13 })
-        }
-        cx += COLS[2].w
-
-        // Casilla de filmado
-        const lado = 3.8
-        const bx = cx + COLS[3].w / 2 - lado / 2
-        const by = y + Math.min(alto / 2 - lado / 2, 1.6)
-        if (e.filmada) {
-          p.fondo(C_VERDE); p.trazo(C_VERDE)
-          doc.setLineWidth(0.3)
-          doc.rect(bx, by, lado, lado, "FD")
-          doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.55)
-          doc.line(bx + 0.85, by + 2.0, bx + 1.6, by + 2.85)
-          doc.line(bx + 1.6, by + 2.85, bx + 3.0, by + 1.0)
-        } else {
-          p.trazo(C_GRIS_CLARO)
-          doc.setLineWidth(0.3)
-          doc.rect(bx, by, lado, lado, "S")
-        }
-        y += alto
-      }
-    }
-    y += 4
   })
 
-  pie(doc, p, `Plan de trabajo · ${[proyecto, ctx.unidad].filter(Boolean).join(" · ")}`)
+  pie(doc, p, `Plan de trabajo · ${[proyecto, queUnidad].filter(Boolean).join(" · ")}`)
   return doc
 }
 
 // ── Reporte de tomas buenas ───────────────────────────────────────────────────
 
-export function nombreTomasPDF(datos: DatosPlan, proyecto: string, orden: OrdenTomas): string {
-  const unidad = datos.unidades.length > 1 ? `${paraArchivo(datos.unidad.nombre)} - ` : ""
-  return `Reporte de tomas - ${paraArchivo(proyecto)} - ${unidad}${orden === "rodaje" ? "Orden de rodaje" : "Orden del guion"} - ${hoy()}.pdf`
+const TITULO_ORDEN: Record<OrdenTomas, string> = { guion: "orden de piezas", rodaje: "orden de rodaje" }
+
+export function nombreTomasPDF(planes: DatosPlan[], proyecto: string, orden: OrdenTomas): string {
+  const total = planes[0]?.unidades.length || 1
+  const unidad = total > 1 && planes.length === 1 ? `${paraArchivo(planes[0].unidad.nombre)} - ` : ""
+  return `Reporte de tomas - ${paraArchivo(proyecto)} - ${unidad}${orden === "rodaje" ? "Orden de rodaje" : "Orden de piezas"} - ${hoy()}.pdf`
 }
 
-export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden: OrdenTomas): Promise<JsPDF> {
+/** Una escena del reporte, con la unidad desde la que se califica. */
+type EntradaTomas = {
+  e: RodajeEscena
+  datos: DatosPlan
+  ctx: Contexto
+  tomas: RodajeToma[]
+  donde?: { dia: DiaVista; i: number }
+}
+
+export async function generarTomasPDF(planes: DatosPlan[], proyecto: string, orden: OrdenTomas): Promise<JsPDF> {
   const { jsPDF } = await import("jspdf")
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" })
   const p = pincel(doc)
-  const ctx = contexto(datos)
+  const base = planes[0]
+  const variasUnidades = (base?.unidades.length || 1) > 1
+  const queUnidad = nombreUnidades(planes)
+  const pal = palabras(planes.length === 1 ? base?.unidad.tipo : "video")
+  const dias = diasVista(base?.dias || [])
+  const indiceDia = new Map(dias.map((d, i) => [d.clave, i]))
+  const ordenGuion = base ? comparadorGuion(base.guiones) : () => 0
 
-  // Tomas por escena y lugar de cada escena en el rodaje (día y orden dentro del día).
-  const tomasDe = new Map<string, RodajeToma[]>()
-  for (const t of [...datos.tomas].sort((a, b) => a.orden - b.orden)) {
-    if (!(t.emplazamiento || t.buena || t.proteccion || t.notas)) continue
-    const lista = tomasDe.get(t.escena_id)
-    if (lista) lista.push(t)
-    else tomasDe.set(t.escena_id, [t])
-  }
-  const dias = diasVista(datos.dias)
-  const lugar = new Map<string, { dia: DiaVista; i: number }>()
-  const enRodaje: RodajeEscena[] = []
-  for (const d of dias) {
-    let i = 0
-    for (const it of secuenciaDia(d.id, datos.escenas, datos.seps, datos.guiones)) {
-      if (it.t !== "e") continue
-      lugar.set(it.e.id, { dia: d, i: ++i })
-      enRodaje.push(it.e)
+  // Cada escena de cada unidad, con sus tomas y su lugar en el rodaje de esa unidad.
+  const entradas: (EntradaTomas & { u: number })[] = []
+  planes.forEach((datos, u) => {
+    const ctx = contexto(datos)
+    const tomasDe = new Map<string, RodajeToma[]>()
+    for (const t of [...datos.tomas].sort((a, b) => a.orden - b.orden)) {
+      if (!(t.emplazamiento || t.buena || t.proteccion || t.notas)) continue
+      const lista = tomasDe.get(t.escena_id)
+      if (lista) lista.push(t)
+      else tomasDe.set(t.escena_id, [t])
     }
+    const lugar = new Map<string, { dia: DiaVista; i: number }>()
+    const enRodaje: RodajeEscena[] = []
+    for (const d of dias) {
+      let i = 0
+      for (const it of secuenciaDia(d.id, datos.escenas, datos.seps, datos.guiones)) {
+        if (it.t !== "e") continue
+        lugar.set(it.e.id, { dia: d, i: ++i })
+        enRodaje.push(it.e)
+      }
+    }
+    const lista = orden === "rodaje" ? enRodaje : [...datos.escenas].sort(comparadorGuion(datos.guiones))
+    for (const e of lista) entradas.push({ e, datos, ctx, tomas: tomasDe.get(e.id) || [], donde: lugar.get(e.id), u })
+  })
+  // Rodaje: día por día y, dentro del día, unidad por unidad. Piezas: pieza por
+  // pieza y, dentro de la pieza, unidad por unidad. (sort es estable: dentro de
+  // cada grupo se queda el orden de la unidad.)
+  if (planes.length > 1) {
+    entradas.sort((a, b) =>
+      orden === "rodaje"
+        ? (indiceDia.get(a.donde?.dia.clave || "") ?? 1e9) - (indiceDia.get(b.donde?.dia.clave || "") ?? 1e9) || a.u - b.u
+        : ordenGuion(a.e, b.e) || a.u - b.u
+    )
   }
-  const lista = orden === "rodaje" ? enRodaje : [...datos.escenas].sort(comparadorGuion(datos.guiones))
 
-  const conTomas = lista.filter((e) => tomasDe.has(e.id)).length
-  const nFilmadas = lista.filter((e) => e.filmada).length
-  const sinCalificar = lista.filter((e) => e.filmada && !tomasDe.has(e.id))
-  const tituloOrden = orden === "rodaje" ? "orden de rodaje" : "orden del guion"
+  const conTomas = entradas.filter((x) => x.tomas.length).length
+  const nFilmadas = entradas.filter((x) => x.e.filmada).length
+  const sinCalificar = entradas.filter((x) => x.e.filmada && !x.tomas.length)
+  const tituloOrden = TITULO_ORDEN[orden]
+  const nombreEn = (x: EntradaTomas) => x.ctx.numero(x.e) + (planes.length > 1 ? ` (${x.datos.unidad.nombre})` : "")
 
   // Encabezado, tira y cajas de datos
-  const hechas = mayuscula(ctx.p.hechas)
-  let y = await encabezado(doc, p, "TOMAS BUENAS", [ctx.unidad, `Reporte · ${tituloOrden}`].filter(Boolean).join(" · "))
+  const hechas = mayuscula(pal.hechas)
+  let y = await encabezado(doc, p, "TOMAS BUENAS", [queUnidad, `Reporte · ${tituloOrden}`].filter(Boolean).join(" · "))
   y = tira(doc, p, y, fechaCorta(), proyecto)
   y = cajas(doc, p, y, [
-    ["Escenas", String(lista.length)],
+    ["Escenas", String(entradas.length)],
     [hechas, String(nFilmadas)],
     ["Con tomas", String(conTomas)],
     [`${hechas} sin calificar`, String(sinCalificar.length)],
-    ["Orden", orden === "rodaje" ? "De rodaje" : "Del guion"],
+    ["Orden", orden === "rodaje" ? "De rodaje" : "De piezas"],
   ])
   if (sinCalificar.length) {
-    y = cajaTexto(doc, p, y, `${hechas} sin calificar (${sinCalificar.length})`, sinCalificar.map((e) => ctx.numero(e)).join(", "), C_AMBAR)
+    y = cajaTexto(doc, p, y, `${hechas} sin calificar (${sinCalificar.length})`, sinCalificar.map(nombreEn).join(", "), C_AMBAR)
   }
   y += 3
 
@@ -472,34 +524,37 @@ export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden:
   const xEmp = X + COLS[0].w + COLS[1].w
   const wTomas = W - COLS[0].w - COLS[1].w
 
-  const seccionDe = (e: RodajeEscena) => (orden === "rodaje" ? lugar.get(e.id)?.dia.clave || "" : e.guion_id)
+  const seccionDe = (x: EntradaTomas) =>
+    (orden === "rodaje" ? x.donde?.dia.clave || "" : x.e.guion_id) + "|" + x.datos.unidad.id
 
-  const abrirSeccion = (e: RodajeEscena, continua: boolean) => {
+  const abrirSeccion = (x: EntradaTomas, continua: boolean) => {
+    const { datos, ctx, e } = x
     let izq: string, der: string
     if (orden === "rodaje") {
-      const d = lugar.get(e.id)?.dia
-      const delDia = datos.escenas.filter((x) => (x.dia_id || null) === (d?.id ?? null))
+      const d = x.donde?.dia
+      const delDia = datos.escenas.filter((s) => (s.dia_id || null) === (d?.id ?? null))
       izq = d?.titulo || "Sin día asignado"
-      der = `${plural(delDia.length, "escena", "escenas")} · ${plural(delDia.filter((x) => x.filmada).length, ctx.p.unaHecha, ctx.p.hechas)}`
+      der = `${plural(delDia.length, "escena", "escenas")} · ${plural(delDia.filter((s) => s.filmada).length, ctx.p.unaHecha, ctx.p.hechas)}`
     } else {
       const g = ctx.porGuion.get(e.guion_id)
       izq = ctx.pieza(g)
+      const lugarDe = new Map(entradas.filter((z) => z.datos === datos).map((z) => [z.e.id, z.donde]))
       const ns = [...new Set(
-        datos.escenas.filter((x) => x.guion_id === e.guion_id).map((x) => lugar.get(x.id)?.dia.n).filter((n): n is number => !!n)
+        datos.escenas.filter((s) => s.guion_id === e.guion_id).map((s) => lugarDe.get(s.id)?.dia.n).filter((n): n is number => !!n)
       )].sort((a, b) => a - b)
       der = ns.length ? `Día ${ns.join(", ")}` : "Sin día asignado"
     }
+    if (variasUnidades) izq += ` · ${datos.unidad.nombre}`
     y = barraSeccion(doc, p, y, izq + (continua ? "  (continúa)" : ""), der)
     y = cabezaTabla(doc, p, y, COLS)
   }
 
   let actual: string | null = null
   let fila = 0
-  for (const e of lista) {
-    const sec = seccionDe(e)
+  for (const x of entradas) {
+    const { e, ctx, tomas, donde, datos } = x
+    const sec = seccionDe(x)
     const g = ctx.porGuion.get(e.guion_id)
-    const tomas = tomasDe.get(e.id) || []
-    const donde = lugar.get(e.id)
 
     // Lo que va en la celda de la escena
     p.fuente("bold", 8.5); const titulo = p.partir(slugEscena(e), COLS[1].w - 3)
@@ -536,11 +591,11 @@ export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden:
     if (sec !== actual) {
       if (actual !== null) y += 4
       if (y + 5.5 + 6 + (cabeEntera ? altoTotal : renglones[0].h) > FONDO) { doc.addPage(); y = MARGIN }
-      abrirSeccion(e, false)
+      abrirSeccion(x, false)
       actual = sec
     } else if (y + (cabeEntera ? altoTotal : renglones[0].h) > FONDO) {
       doc.addPage(); y = MARGIN
-      abrirSeccion(e, true)
+      abrirSeccion(x, true)
     }
 
     const fondoFila = fila % 2 === 0 ? C_FILA : C_FILA_ALT
@@ -584,7 +639,7 @@ export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden:
         // La escena cruza de página: cierra el tramo y sigue en la siguiente.
         celdaEscena(inicioTramo, y - inicioTramo, continua)
         doc.addPage(); y = MARGIN
-        abrirSeccion(e, true)
+        abrirSeccion(x, true)
         inicioTramo = y
         continua = true
       }
@@ -615,23 +670,23 @@ export async function generarTomasPDF(datos: DatosPlan, proyecto: string, orden:
     })
   }
 
-  if (!lista.length) {
+  if (!entradas.length) {
     p.color(C_GRIS); p.fuente("normal", 10)
     doc.text("Este plan todavía no tiene escenas.", X, y + 6)
   }
 
-  pie(doc, p, `Reporte de tomas buenas (${tituloOrden}) · ${[proyecto, ctx.unidad].filter(Boolean).join(" · ")}`)
+  pie(doc, p, `Reporte de tomas buenas (${tituloOrden}) · ${[proyecto, queUnidad].filter(Boolean).join(" · ")}`)
   return doc
 }
 
 /** Genera el PDF del plan de trabajo y lo descarga. */
-export async function descargarPlanPDF(datos: DatosPlan, proyecto: string, alcance: AlcancePlan): Promise<void> {
-  const doc = await generarPlanPDF(datos, proyecto, alcance)
-  doc.save(nombrePlanPDF(datos, proyecto, alcance))
+export async function descargarPlanPDF(planes: DatosPlan[], proyecto: string, alcance: AlcancePlan): Promise<void> {
+  const doc = await generarPlanPDF(planes, proyecto, alcance)
+  doc.save(nombrePlanPDF(planes, proyecto, alcance))
 }
 
 /** Genera el reporte de tomas buenas y lo descarga. */
-export async function descargarTomasPDF(datos: DatosPlan, proyecto: string, orden: OrdenTomas): Promise<void> {
-  const doc = await generarTomasPDF(datos, proyecto, orden)
-  doc.save(nombreTomasPDF(datos, proyecto, orden))
+export async function descargarTomasPDF(planes: DatosPlan[], proyecto: string, orden: OrdenTomas): Promise<void> {
+  const doc = await generarTomasPDF(planes, proyecto, orden)
+  doc.save(nombreTomasPDF(planes, proyecto, orden))
 }

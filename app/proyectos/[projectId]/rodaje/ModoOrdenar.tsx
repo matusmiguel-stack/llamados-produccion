@@ -48,11 +48,15 @@ export function ModoOrdenar(props: {
   esMovil: boolean
   acc: Acciones
   onUnidades: () => void
+  /** Cambia la unidad que se está ordenando sin salir del modo */
+  onElegirUnidad: (id: string) => void
   onSalir: () => void
 }) {
   const { datos, esMovil, acc } = props
   const etq = ETIQUETAS[datos.plan.etiqueta] || ETIQUETAS.guion
-  const varias = datos.guiones.length > 1
+  // Las piezas que cuentan son las de ESTA unidad: si todo lo suyo viene de una
+  // sola pieza, cada escena es su propio renglón (como en el plan original).
+  const varias = useMemo(() => new Set(datos.escenas.map((e) => e.guion_id)).size > 1, [datos.escenas])
   const unidad = datos.unidad
   const variasUnidades = datos.unidades.length > 1
   const p = palabras(unidad.tipo)
@@ -219,9 +223,29 @@ export function ModoOrdenar(props: {
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+      {variasUnidades && (
+        <div role="group" aria-label="Unidad que se ordena" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ color: C.tenue, fontSize: 12, fontWeight: 600, marginRight: 2 }}>Ordenando:</span>
+          {datos.unidades.map((u) => {
+            const n = datos.asignaciones.filter((a) => a.unidad_id === u.id).length
+            return (
+              <button
+                key={u.id}
+                type="button"
+                aria-pressed={u.id === unidad.id}
+                onClick={() => props.onElegirUnidad(u.id)}
+                style={{ ...(u.id === unidad.id ? botonVioleta : botonChico), padding: "6px 11px" }}
+              >
+                {u.nombre} <span style={{ fontFamily: MONO, fontSize: 11, opacity: 0.7 }}>{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       <div style={{ ...aviso, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
         <span>
-          {variasUnidades && <strong>Plan de {unidad.nombre}. </strong>}
+          {variasUnidades && <strong>Plan de {unidad.nombre}: solo salen sus escenas. </strong>}
           Arrastra con ≡ o usa ▲▼ para mover. Cada cambio se guarda solo.
         </span>
         <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>

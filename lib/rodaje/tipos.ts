@@ -206,6 +206,13 @@ export type GuionIA = {
   titulo: string
   resumen: string
   notas: string[]
+  /**
+   * La unidad de rodaje a la que pertenece la pieza según el documento
+   * ("Unidad A · Ciclorama", "Segunda unidad", "Foto"…). Vacío si no lo dice.
+   */
+  unidad?: string
+  /** "video" o "foto": qué hace esa unidad (por defecto video) */
+  unidad_tipo?: TipoUnidad
   escenas: EscenaIA[]
 }
 
@@ -218,7 +225,28 @@ export const TIPOS_ARCHIVO_GUION: Record<string, string> = {
   "application/pdf": "PDF",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word",
   "text/plain": "Texto",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel",
+  "application/vnd.ms-excel": "Excel",
+  "text/csv": "CSV",
 }
+
+/** Extensión → tipo, para cuando el navegador no manda el tipo del archivo. */
+export const MIME_POR_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+  csv: "text/csv",
+}
+
+/** Lo que acepta el selector de archivos. */
+export const ACEPTA_GUION = [
+  ...Object.keys(MIME_POR_EXTENSION).map((e) => `.${e}`),
+  ...Object.keys(TIPOS_ARCHIVO_GUION),
+].join(",")
+
+export const FORMATOS_GUION = "PDF, Word, Excel o texto"
 
 export const MAX_BYTES_GUION = 30 * 1024 * 1024
 

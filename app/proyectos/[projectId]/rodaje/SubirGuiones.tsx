@@ -8,9 +8,10 @@ import {
   aplicarIndice, descartarArchivo, leerIndiceArchivo, subirArchivo, type DatosPlan,
 } from "../../../../lib/rodaje/datos"
 import {
-  ETIQUETAS, MAX_BYTES_GUION, TIPOS_ARCHIVO_GUION,
+  ACEPTA_GUION, ETIQUETAS, FORMATOS_GUION, MAX_BYTES_GUION, MIME_POR_EXTENSION, TIPOS_ARCHIVO_GUION,
   type Etiqueta, type IndiceIA, type RodajeArchivo,
 } from "../../../../lib/rodaje/tipos"
+import { unidadPorNombre, unidadReusable } from "../../../../lib/rodaje/unidades"
 import type { Acciones } from "./PlanRodaje"
 import {
   C, aviso, avisoAmbar, avisoError, boton, botonChico, botonIcono, botonPeligro, botonPrimario, botonVioleta,
@@ -36,6 +37,37 @@ function prepararBorrador(indice: IndiceIA, datos: DatosPlan): { indice: IndiceI
 }
 
 const celda: CSSProperties = { ...campoChico, padding: "5px 7px" }
+
+const OTRA_NUEVA = "__nueva__"
+
+/** A dónde va cada pieza: valor del selector y cómo se lee. */
+function destinoDe(nombre: string | undefined, datos: DatosPlan): { valor: string; texto: string; nueva: boolean } {
+  const n = (nombre || "").trim()
+  if (!n) return { valor: "", texto: datos.unidad.nombre, nueva: false }
+  const existe = unidadPorNombre(datos.unidades, n)
+  if (existe) return { valor: existe.id === datos.unidad.id ? "" : existe.nombre, texto: existe.nombre, nueva: false }
+  return { valor: n, texto: n, nueva: true }
+}
+
+/** Resumen de a qué unidades va el archivo: "Unidad A · Ciclorama (nueva) · 36 escenas". */
+function resumenUnidades(indice: IndiceIA, datos: DatosPlan): { texto: string; nueva: boolean; escenas: number }[] {
+  const grupos = new Map<string, { texto: string; nueva: boolean; escenas: number }>()
+  for (const g of indice.guiones) {
+    const d = destinoDe(g.unidad, datos)
+    const k = d.texto.toLowerCase()
+    const x = grupos.get(k) || { texto: d.texto, nueva: d.nueva, escenas: 0 }
+    x.escenas += g.escenas.length
+    grupos.set(k, x)
+  }
+  // La "Unidad 1" vacía de origen se renombra con la primera unidad nueva.
+  const libre = unidadReusable(datos)
+  const lista = [...grupos.values()]
+  if (libre && !lista.some((x) => x.texto === libre.nombre)) {
+    const primera = lista.find((x) => x.nueva)
+    if (primera) primera.nueva = false
+  }
+  return lista
+}
 
 // Un archivo recién subido que aún no se lee casi siempre está en proceso en
 // la computadora de quien lo subió; pasado este tiempo se da por interrumpido.
@@ -105,8 +137,8 @@ export function SubirGuiones(props: {
     for (const f of archivos) {
       const clave = crypto.randomUUID()
       const ext = f.name.toLowerCase().split(".").pop() || ""
-      if (!["pdf", "docx", "txt"].includes(ext) && !TIPOS_ARCHIVO_GUION[f.type]) {
-        setFallos((prev) => [...prev, `${f.name}: el guion debe ser PDF, Word (.docx) o texto (.txt).`])
+      if (!MIME_POR_EXTENSION[ext] && !TIPOS_ARCHIVO_GUION[f.type]) {
+        setFallos((prev) => [...prev, `${f.name}: el guion debe ser ${FORMATOS_GUION}.`])
         continue
       }
       if (f.size > MAX_BYTES_GUION) {
@@ -224,13 +256,14 @@ export function SubirGuiones(props: {
           <span style={{ ...botonPrimario, pointerEvents: "none" }}>Elegir archivos</span>
           <span style={{ color: C.tenue, fontSize: 13 }}>o arrástralos aquí</span>
           <span style={{ color: C.apagado, fontSize: 12 }}>
-            PDF, Word (.docx) o texto · hasta {Math.round(MAX_BYTES_GUION / 1024 / 1024)} MB · un archivo puede traer varios guiones
+            {FORMATOS_GUION} · hasta {Math.round(MAX_BYTES_GUION / 1024 / 1024)} MB · un archivo puede traer varios guiones
+            o varias unidades (por ejemplo, una hoja de Excel por unidad)
           </span>
           <input
             ref={entrada}
             type="file"
             multiple
-            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            accept={ACEPTA_GUION}
             onChange={(ev) => {
               if (ev.target.files) procesar(ev.target.files)
               ev.target.value = ""
@@ -322,6 +355,26 @@ export function SubirGuiones(props: {
                   </button>
                 </div>
 
+                {(() => {
+                  const grupos = resumenUnidades(b.indice, datos)
+                  if (grupos.length < 2 && datos.unidades.length < 2 && !grupos.some((x) => x.nueva)) return null
+                  return (
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
+                      <span style={{ color: C.tenue, fontSize: 13 }}>
+                        {grupos.length === 1 ? "Va a la unidad:" : `Se reparte en ${grupos.length} unidades:`}
+                      </span>
+                      {grupos.map((x) => (
+                        <span key={x.texto} style={x.nueva ? chipAmbar : chip}>
+                          {x.texto}{x.nueva ? " (nueva)" : ""} · {x.escenas} esc.
+                        </span>
+                      ))}
+                      {!estaAbierto && (
+                        <span style={{ color: C.apagado, fontSize: 12 }}>Puedes cambiarlo en el detalle.</span>
+                      )}
+                    </div>
+                  )
+                })()}
+
                 {primeraVez && (
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
                     <span style={{ color: C.tenue, fontSize: 13 }}>Cada pieza es un:</span>
@@ -385,6 +438,43 @@ export function SubirGuiones(props: {
                           </button>
                         </div>
                         {g.resumen && <p style={{ margin: "7px 0 0", color: C.tenue, fontSize: 12.5, lineHeight: 1.4 }}>{g.resumen}</p>}
+                        {(() => {
+                          const actual = destinoDe(g.unidad, datos)
+                          // Nombres nuevos que propone la lectura (o que ya se escribieron).
+                          const nuevas = [...new Set(
+                            b.indice.guiones
+                              .map((x) => destinoDe(x.unidad, datos))
+                              .filter((x) => x.nueva)
+                              .map((x) => x.valor)
+                          )]
+                          const poner = (unidad: string) => editar(a, (i) => ({
+                            ...i,
+                            guiones: i.guiones.map((x, k) => (k === gi ? { ...x, unidad } : x)),
+                          }))
+                          return (
+                            <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
+                              <span style={{ color: C.tenue, fontSize: 12 }}>Unidad:</span>
+                              <select
+                                aria-label={`Unidad de ${etq.uno.toLowerCase()} ${g.numero}`}
+                                value={actual.valor}
+                                onChange={(ev) => {
+                                  const v = ev.target.value
+                                  if (v !== OTRA_NUEVA) return poner(v)
+                                  const nombre = prompt("Nombre de la unidad nueva (por ejemplo: Unidad B · Green)")?.trim()
+                                  if (nombre) poner(nombre.slice(0, 40))
+                                }}
+                                style={{ ...celda, width: "auto", minWidth: 180, colorScheme: "dark" }}
+                              >
+                                <option value="">{datos.unidad.nombre}{datos.unidades.length > 1 ? " (la que estás viendo)" : ""}</option>
+                                {datos.unidades.filter((u) => u.id !== datos.unidad.id).map((u) => (
+                                  <option key={u.id} value={u.nombre}>{u.nombre}</option>
+                                ))}
+                                {nuevas.map((n) => <option key={`n:${n}`} value={n}>Nueva: {n}</option>)}
+                                <option value={OTRA_NUEVA}>+ Otra unidad nueva…</option>
+                              </select>
+                            </label>
+                          )
+                        })()}
 
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, marginTop: 8 }}>
                           {g.escenas.map((e, ei) => {
@@ -436,16 +526,12 @@ export function SubirGuiones(props: {
                 )}
 
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
-                  {datos.unidades.length > 1 && (
-                    <span style={{ marginRight: "auto", color: C.apagado, fontSize: 12 }}>
-                      Las escenas entran al plan de {datos.unidad.nombre}. Después las puedes pasar a otras unidades.
-                    </span>
-                  )}
+                  <span style={{ marginRight: "auto", color: C.apagado, fontSize: 12 }}>
+                    Cada pieza entra al plan de su unidad. Después las puedes pasar a otras.
+                  </span>
                   <button type="button" style={botonPeligro} onClick={() => quitar(a)} disabled={aplicando === a.id}>Descartar</button>
                   <button type="button" style={botonPrimario} onClick={() => aplicar(a)} disabled={aplicando === a.id}>
-                    {aplicando === a.id
-                      ? "Agregando…"
-                      : datos.unidades.length > 1 ? `Agregar al plan de ${datos.unidad.nombre}` : "Agregar al plan"}
+                    {aplicando === a.id ? "Agregando…" : "Agregar al plan"}
                   </button>
                 </div>
               </>

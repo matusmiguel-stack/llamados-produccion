@@ -7,6 +7,7 @@ import { siguientePos } from "./orden"
 import {
   COLUMNAS_ASIGNACION,
   COLUMNAS_ESCENA,
+  MIME_POR_EXTENSION,
   type EscenaBase,
   type Etiqueta,
   type IndiceIA,
@@ -20,8 +21,10 @@ import {
   type RodajeSeparador,
   type RodajeToma,
   type RodajeUnidad,
+  type TipoUnidad,
+  MAX_UNIDADES,
 } from "./tipos"
-import type { DatosCrudos, DatosPlan } from "./unidades"
+import { unidadPorNombre, unidadReusable, type DatosCrudos, type DatosPlan } from "./unidades"
 
 export type { DatosCrudos, DatosPlan } from "./unidades"
 
@@ -138,16 +141,10 @@ async function api<T>(ruta: string, init: RequestInit): Promise<T> {
   return data as T
 }
 
-const MIME_POR_EXTENSION: Record<string, string> = {
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  txt: "text/plain",
-}
-
 /** Registra el archivo y lo sube directo a Storage. Devuelve su fila. */
 export async function subirArchivo(planId: string, file: File): Promise<RodajeArchivo> {
   const ext = file.name.toLowerCase().split(".").pop() || ""
-  const tipo = file.type || MIME_POR_EXTENSION[ext] || ""
+  const tipo = MIME_POR_EXTENSION[ext] || file.type || ""
   const r = await api<{ archivo: RodajeArchivo; path: string; token: string; mime: string }>(
     "/api/rodaje/archivos",
     {
@@ -224,9 +221,56 @@ function uuid(): string {
 }
 
 /**
- * Convierte la lectura revisada en guiones y escenas del plan. Las escenas
- * entran al plan de la unidad desde la que se está viendo, en "Sin día
- * asignado", al final y en el orden del guion.
+ * Las unidades a las que va cada pieza: la que dice su campo `unidad` (una
+ * existente si se llama igual; si no, una nueva con ese nombre) o, si viene
+ * vacío, la unidad desde la que se está viendo el plan. La "Unidad 1" vacía
+ * de origen se renombra en vez de quedar sobrando.
+ */
+async function resolverUnidades(datos: DatosPlan, indice: IndiceIA): Promise<string[]> {
+  const planId = datos.plan.id
+  const unidades = [...datos.unidades]
+  let reusable = unidadReusable(datos)
+  let orden = unidades.reduce((m, u) => Math.max(m, u.orden), -1) + 1
+  const ids: string[] = []
+  for (const g of indice.guiones) {
+    const nombre = (g.unidad || "").trim()
+    if (!nombre) {
+      ids.push(datos.unidad.id)
+      // Si una pieza va a la unidad de origen, ya no está libre para renombrarse.
+      if (reusable && reusable.id === datos.unidad.id) reusable = undefined
+      continue
+    }
+    const existe = unidadPorNombre(unidades, nombre)
+    if (existe) {
+      ids.push(existe.id)
+      continue
+    }
+    const tipo: TipoUnidad = g.unidad_tipo === "foto" ? "foto" : "video"
+    if (reusable) {
+      const { error } = await supabase.from("rodaje_unidades").update({ nombre, tipo }).eq("id", reusable.id)
+      if (error) throw new Error(error.message)
+      const i = unidades.findIndex((u) => u.id === reusable?.id)
+      unidades[i] = { ...unidades[i], nombre, tipo }
+      ids.push(reusable.id)
+      reusable = undefined
+      continue
+    }
+    if (unidades.length >= MAX_UNIDADES) {
+      throw new Error(`Un plan admite hasta ${MAX_UNIDADES} unidades. Manda "${nombre}" a una unidad que ya exista.`)
+    }
+    const fila = { id: uuid(), plan_id: planId, nombre: nombre.slice(0, 40), tipo, orden: orden++ }
+    const { error } = await supabase.from("rodaje_unidades").insert(fila)
+    if (error) throw new Error(error.message)
+    unidades.push({ ...fila, created_at: new Date().toISOString() })
+    ids.push(fila.id)
+  }
+  return ids
+}
+
+/**
+ * Convierte la lectura revisada en guiones y escenas del plan. Cada pieza
+ * entra al plan de su unidad (ver resolverUnidades), en "Sin día asignado",
+ * al final y en el orden del guion.
  */
 export async function aplicarIndice(opciones: {
   datos: DatosPlan
@@ -237,7 +281,14 @@ export async function aplicarIndice(opciones: {
   const { datos, archivo, indice, etiqueta } = opciones
   const planId = datos.plan.id
   const ordenBase = datos.guiones.reduce((m, g) => Math.max(m, g.orden), -1) + 1
-  let pos = siguientePos(null, datos.escenas, datos.seps)
+  const unidadDe = await resolverUnidades(datos, indice)
+  // Siguiente posición libre en "Sin día asignado" de cada unidad.
+  const posDe = new Map<string, number>()
+  posDe.set(datos.unidad.id, siguientePos(null, datos.escenas, datos.seps))
+  for (const a of datos.asignaciones) {
+    if (a.unidad_id === datos.unidad.id || a.dia_id) continue
+    posDe.set(a.unidad_id, Math.max(posDe.get(a.unidad_id) ?? 0, a.pos + 1))
+  }
 
   const guiones = indice.guiones.map((g, i) => ({
     id: uuid(),
@@ -266,13 +317,13 @@ export async function aplicarIndice(opciones: {
       pagina: e.pagina > 0 ? e.pagina : null,
     }))
   )
-  const lugares = escenas.map((e) => ({
-    plan_id: planId,
-    escena_id: e.id,
-    unidad_id: datos.unidad.id,
-    dia_id: null,
-    pos: pos++,
-  }))
+  const unidadDeGuion = new Map(guiones.map((g, gi) => [g.id, unidadDe[gi]]))
+  const lugares = escenas.map((e) => {
+    const unidadId = unidadDeGuion.get(e.guion_id) || datos.unidad.id
+    const pos = posDe.get(unidadId) ?? 0
+    posDe.set(unidadId, pos + 1)
+    return { plan_id: planId, escena_id: e.id, unidad_id: unidadId, dia_id: null, pos }
+  })
 
   if (!datos.guiones.length && datos.plan.etiqueta !== etiqueta) {
     const { error } = await supabase.from("rodaje_planes").update({ etiqueta }).eq("id", planId)

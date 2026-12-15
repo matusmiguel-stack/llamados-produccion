@@ -13,8 +13,12 @@ import {
 } from "./estilos"
 
 /** "3.2" cuando el plan tiene varias piezas; "2" cuando es un solo guion. */
+/**
+ * "3.12" (pieza 3, escena 12) cuando hay varias piezas. Las claves que ya se
+ * identifican solas, como las de un plan de tomas ("A01", "B3"), van tal cual.
+ */
 export function numeroEscena(e: Pick<EscenaBase, "numero">, g: RodajeGuion | undefined, varias: boolean): string {
-  return varias && g ? `${g.numero}.${e.numero}` : e.numero
+  return varias && g && /^\d/.test(e.numero) ? `${g.numero}.${e.numero}` : e.numero
 }
 
 // Ventanas abiertas, de abajo hacia arriba: Esc solo cierra la de hasta arriba.

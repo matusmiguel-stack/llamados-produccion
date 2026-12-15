@@ -175,3 +175,44 @@ export function lineasDeFotos(texto: string): string[] {
     .map((l) => l.replace(/^\s*(?:[-–—•*·]+|\d{1,3}\s*[.)\-:])\s*/, "").trim())
     .filter(Boolean)
 }
+
+// ── A qué unidad va cada pieza al subir un archivo ────────────────────────────
+
+/** "Unidad A · Ciclorama" → "unidad a ciclorama", para comparar nombres. */
+export function claveUnidad(nombre: string): string {
+  return nombre
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+}
+
+/**
+ * La unidad existente que corresponde a un nombre: la que se llama igual, o la
+ * que empieza igual ("Unidad A" ↔ "Unidad A · Ciclorama").
+ */
+export function unidadPorNombre(unidades: RodajeUnidad[], nombre: string): RodajeUnidad | undefined {
+  const k = claveUnidad(nombre)
+  if (!k) return undefined
+  return (
+    unidades.find((u) => claveUnidad(u.nombre) === k) ||
+    unidades.find((u) => {
+      const ku = claveUnidad(u.nombre)
+      return !!ku && (k.startsWith(ku + " ") || ku.startsWith(k + " "))
+    })
+  )
+}
+
+/**
+ * La unidad que se puede reusar en vez de crear una nueva: la "Unidad 1" que
+ * el plan trae de origen, si es la única y sigue vacía.
+ */
+export function unidadReusable(
+  d: Pick<DatosPlan, "unidades" | "asignaciones">
+): RodajeUnidad | undefined {
+  if (d.unidades.length !== 1) return undefined
+  const u = d.unidades[0]
+  if (!/^unidad\s*1$/i.test(u.nombre.trim())) return undefined
+  return d.asignaciones.some((a) => a.unidad_id === u.id) ? undefined : u
+}
