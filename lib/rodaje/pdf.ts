@@ -11,6 +11,7 @@
 import type { jsPDF as JsPDF } from "jspdf"
 import { dibujarEncabezado, PDF } from "../pdf-estilo"
 import type { DatosPlan } from "./datos"
+import { horaDeEscena } from "./hora"
 import { bloquesDia, comparadorGuion, diasVista, secuenciaDia, slugEscena, type DiaVista } from "./orden"
 import { ETIQUETAS, nombrePieza, palabras, type RodajeEscena, type RodajeGuion, type RodajeToma } from "./tipos"
 
@@ -359,10 +360,13 @@ export async function generarPlanPDF(planes: DatosPlan[], proyecto: string, alca
         let faltaPieza = true
 
         for (const e of b.c.escenas) {
+          const { hora, resto } = horaDeEscena(e.descripcion)
+          const juntas = e.grupo ? escenas.filter((x) => x.grupo === e.grupo && x.id !== e.id).map(ctx.numero) : []
+          const texto = [resto, juntas.length ? `JUNTA CON ${juntas.join(", ")}` : ""].filter(Boolean).join("  ·  ")
           p.fuente("bold", 8.5); const tituloE = p.partir(slugEscena(e), COLS[1].w - 3)
-          p.fuente("normal", 8); const desc = p.partir(e.descripcion, COLS[1].w - 3)
+          p.fuente("normal", 8); const desc = p.partir(texto, COLS[1].w - 3)
           p.fuente("normal", 7.5); const gente = p.partir(e.personajes.join(" · "), COLS[2].w - 3)
-          const alto = Math.max(6.5, 2.4 + tituloE.length * 3.5 + desc.length * 3.2 + 1, 2.6 + gente.length * 3 + 1)
+          const alto = Math.max(hora ? 9.5 : 6.5, 2.4 + tituloE.length * 3.5 + desc.length * 3.2 + 1, 2.6 + gente.length * 3 + 1)
 
           if (y + alto + (faltaPieza && ctx.varias ? 5.5 : 0) > FONDO) {
             doc.addPage(); y = MARGIN
@@ -382,6 +386,10 @@ export async function generarPlanPDF(planes: DatosPlan[], proyecto: string, alca
           let cx = X
           p.fuente("bold", 10); p.color(e.filmada ? C_VERDE : C_AZUL_TEXTO)
           doc.text(p.ajustar(ctx.numero(e), COLS[0].w - 3), cx + 1.5, y + 4.4)
+          if (hora) {
+            p.fuente("bold", 8.5); p.color(C_TEXTO)
+            doc.text(hora, cx + 1.5, y + 8.2)
+          }
           cx += COLS[0].w
 
           p.fuente("bold", 8.5); p.color(C_TEXTO)
@@ -557,10 +565,15 @@ export async function generarTomasPDF(planes: DatosPlan[], proyecto: string, ord
     const g = ctx.porGuion.get(e.guion_id)
 
     // Lo que va en la celda de la escena
-    p.fuente("bold", 8.5); const titulo = p.partir(slugEscena(e), COLS[1].w - 3)
-    p.fuente("normal", 7.5); const desc = p.partir(e.descripcion, COLS[1].w - 3)
+    const { hora, resto } = horaDeEscena(e.descripcion)
+    p.fuente("bold", 8.5); const titulo = p.partir((hora ? `${hora} · ` : "") + slugEscena(e), COLS[1].w - 3)
+    p.fuente("normal", 7.5); const desc = p.partir(resto, COLS[1].w - 3)
     const meta: string[] = []
     if (orden === "rodaje" && ctx.varias) meta.push(ctx.pieza(g))
+    if (e.grupo) {
+      const juntas = datos.escenas.filter((s) => s.grupo === e.grupo && s.id !== e.id).map(ctx.numero)
+      if (juntas.length) meta.push(`Junta con ${juntas.join(", ")}`)
+    }
     p.fuente("normal", 7); const metaL = p.partir(meta.join(" · "), COLS[1].w - 3)
     const altoEscena = 2.4 + titulo.length * 3.5 + desc.length * 3 + metaL.length * 2.9 + 1.2
     const pos = donde ? (!donde.dia.id ? "s/día" : orden === "rodaje" ? `#${donde.i}` : `D${donde.dia.n} #${donde.i}`) : ""

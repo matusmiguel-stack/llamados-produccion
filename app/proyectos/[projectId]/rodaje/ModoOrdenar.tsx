@@ -10,6 +10,7 @@ import {
   cambiosDeFilas, construirFilas, diaDeFila, diasVista, moverADia, moverFila, moverUnPaso, slugEscena,
   SIN_DIA, type Fila,
 } from "../../../../lib/rodaje/orden"
+import { horaDeEscena } from "../../../../lib/rodaje/hora"
 import { ETIQUETAS, nombrePieza, palabras } from "../../../../lib/rodaje/tipos"
 import type { Acciones } from "./PlanRodaje"
 import { numeroEscena } from "./comun"
@@ -451,8 +452,13 @@ export function ModoOrdenar(props: {
                   <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: e.filmada ? C.verdeClaro : C.violetaClaro }}>
                     {numeroEscena(e, g, varias)}
                   </span>
+                  {horaDeEscena(e.descripcion).hora && (
+                    <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: C.texto }}>
+                      {horaDeEscena(e.descripcion).hora}
+                    </span>
+                  )}
                   <span style={{ color: C.texto2, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {slugEscena(e)}
+                    {slugEscena(e)}{e.grupo ? " · ⛓" : ""}
                   </span>
                 </div>
                 <div style={controles}>

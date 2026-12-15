@@ -69,6 +69,13 @@ export type Acciones = {
   quitarDeUnidad: (unidadId: string, escenaIds: string[]) => void
   /** Crea una lista de fotos (una pieza con una "escena" por foto) en el plan de una unidad */
   crearListaFotos: (titulo: string, fotos: string[], unidadId: string) => void
+  /**
+   * Junta escenas del plan de la unidad que se está viendo: comparten tomas y
+   * lo filmado. Si alguna ya estaba junta con otras, el grupo entero entra.
+   */
+  juntarEscenas: (escenaIds: string[]) => void
+  /** Saca una escena de su grupo; conserva las tomas que tenía */
+  separarEscena: (escenaId: string) => void
 }
 
 type Vista = "plan" | "guiones" | "ordenar" | "subir"
@@ -338,7 +345,20 @@ export function PlanRodaje(props: {
     const id = () => crypto.randomUUID()
     // La unidad que se está viendo: es en la que caen los cambios del plan.
     const u = () => unidadActual(datosRef.current?.unidades || [], unidadRef.current)?.id || ""
-    const SIN_AVANCE = { filmada: false, filmada_at: null, filmada_por: null }
+    const SIN_AVANCE = { filmada: false, filmada_at: null, filmada_por: null, grupo: null }
+    /** La escena y las que están juntas con ella, en el plan de una unidad. */
+    const miembros = (d: DatosCrudos, escenaId: string, unidad: string): string[] => {
+      const g = d.asignaciones.find((a) => a.escena_id === escenaId && a.unidad_id === unidad)?.grupo
+      if (!g) return [escenaId]
+      return d.asignaciones.filter((a) => a.unidad_id === unidad && a.grupo === g).map((a) => a.escena_id)
+    }
+    /** Las tomas de una escena en una unidad (las viejas sin unidad cuentan como de la primera). */
+    const tomasEn = (d: DatosCrudos, escenaId: string, unidad: string): RodajeToma[] => {
+      const primera = unidadActual(d.unidades, null)?.id
+      return d.tomas
+        .filter((t) => t.escena_id === escenaId && (t.unidad_id ? t.unidad_id === unidad : unidad === primera))
+        .sort((a, b) => a.orden - b.orden)
+    }
 
     return {
       recargar,
@@ -346,23 +366,27 @@ export function PlanRodaje(props: {
 
       marcarFilmada(escenaId, valor) {
         const unidad = u()
+        const d = datosRef.current
+        // Las escenas juntas se marcan (o desmarcan) todas a la vez.
+        const ids = d ? miembros(d, escenaId, unidad) : [escenaId]
+        const juntas = new Set(ids)
         const cambio = {
           filmada: valor,
           filmada_at: valor ? ahora() : null,
           filmada_por: valor ? perfil.id : null,
         }
         mutar(
-          (d) => ({
-            ...d,
-            asignaciones: d.asignaciones.map((a) =>
-              a.escena_id === escenaId && a.unidad_id === unidad ? { ...a, ...cambio } : a
+          (x) => ({
+            ...x,
+            asignaciones: x.asignaciones.map((a) =>
+              juntas.has(a.escena_id) && a.unidad_id === unidad ? { ...a, ...cambio } : a
             ),
           }),
           () =>
             supabase
               .from("rodaje_asignaciones")
               .update({ ...cambio, updated_at: ahora() })
-              .eq("escena_id", escenaId)
+              .in("escena_id", ids)
               .eq("unidad_id", unidad),
           "guardar la escena"
         )
@@ -593,7 +617,7 @@ export function PlanRodaje(props: {
         const unidad = u()
         if (!d) return
         const limpio = (v: string, max: number) => (v || "").trim().slice(0, max)
-        const nuevas: RodajeToma[] = filas
+        const renglones = filas
           .map((f) => ({
             id: f.id,
             emplazamiento: limpio(f.emplazamiento, 80),
@@ -603,20 +627,27 @@ export function PlanRodaje(props: {
           }))
           .filter((f) => f.emplazamiento || f.buena || f.proteccion || f.notas)
           .slice(0, MAX_TOMAS_POR_ESCENA)
-          .map((f, i) => ({
+        // Las escenas juntas comparten calificación: cada una guarda la misma
+        // lista (las demás reusan sus renglones para no cambiar de id).
+        const ids = miembros(d, escenaId, unidad)
+        const nuevas: RodajeToma[] = ids.flatMap((esc) => {
+          const previas = tomasEn(d, esc, unidad)
+          return renglones.map((f, i) => ({
             ...f,
-            id: f.id || id(),
+            id: (esc === escenaId ? f.id : previas[i]?.id) || id(),
             plan_id: d.plan.id,
-            escena_id: escenaId,
+            escena_id: esc,
             unidad_id: unidad,
             orden: i,
             updated_by: perfil.id,
             updated_at: ahora(),
           }))
+        })
         const quedan = nuevas.map((t) => t.id)
+        const juntas = new Set(ids)
         // Las tomas son de la unidad: las que otra unidad le calificó a la
         // misma escena no se tocan.
-        const deOtra = (t: RodajeToma) => t.escena_id !== escenaId || (!!t.unidad_id && t.unidad_id !== unidad)
+        const deOtra = (t: RodajeToma) => !juntas.has(t.escena_id) || (!!t.unidad_id && t.unidad_id !== unidad)
         mutar(
           (x) => ({ ...x, tomas: [...x.tomas.filter(deOtra), ...nuevas] }),
           async () => {
@@ -626,10 +657,101 @@ export function PlanRodaje(props: {
               const r = await supabase.from("rodaje_tomas").upsert(nuevas)
               if (r.error) return r
             }
-            const borrar = supabase.from("rodaje_tomas").delete().eq("escena_id", escenaId).eq("unidad_id", unidad)
+            const borrar = supabase.from("rodaje_tomas").delete().in("escena_id", ids).eq("unidad_id", unidad)
             return quedan.length ? borrar.not("id", "in", `(${quedan.join(",")})`) : borrar
           },
           "guardar las tomas"
+        )
+      },
+
+      juntarEscenas(escenaIds) {
+        const d = datosRef.current
+        const unidad = u()
+        if (!d) return
+        // Si alguna ya estaba junta con otras, entra todo su grupo.
+        const ids = [...new Set(escenaIds.flatMap((e) => miembros(d, e, unidad)))]
+        if (ids.length < 2) return
+        const grupo = id()
+        // Las tomas de todas, sin repetir renglones iguales, quedan para todas.
+        const vistos = new Set<string>()
+        const renglones: FilaToma[] = []
+        for (const e of ids) {
+          for (const t of tomasEn(d, e, unidad)) {
+            const k = JSON.stringify([t.emplazamiento, t.buena, t.proteccion, t.notas])
+            if (vistos.has(k)) continue
+            vistos.add(k)
+            renglones.push({ emplazamiento: t.emplazamiento, buena: t.buena, proteccion: t.proteccion, notas: t.notas })
+          }
+        }
+        const lista = renglones.slice(0, MAX_TOMAS_POR_ESCENA)
+        const juntas = new Set(ids)
+        const enUnidad = d.asignaciones.filter((a) => a.unidad_id === unidad && juntas.has(a.escena_id))
+        const hecha = enUnidad.find((a) => a.filmada)
+        const nuevas: RodajeToma[] = ids.flatMap((esc) => {
+          const previas = tomasEn(d, esc, unidad)
+          return lista.map((f, i) => ({
+            ...f,
+            id: previas[i]?.id || id(),
+            plan_id: d.plan.id,
+            escena_id: esc,
+            unidad_id: unidad,
+            orden: i,
+            updated_by: perfil.id,
+            updated_at: ahora(),
+          }))
+        })
+        const quedan = nuevas.map((t) => t.id)
+        // Si alguna ya estaba filmada, quedan filmadas todas.
+        const avance = hecha ? { filmada: true, filmada_at: hecha.filmada_at || ahora(), filmada_por: hecha.filmada_por || perfil.id } : {}
+        const deOtra = (t: RodajeToma) => !juntas.has(t.escena_id) || (!!t.unidad_id && t.unidad_id !== unidad)
+        mutar(
+          (x) => ({
+            ...x,
+            asignaciones: x.asignaciones.map((a) =>
+              a.unidad_id === unidad && juntas.has(a.escena_id) ? { ...a, grupo, ...avance } : a
+            ),
+            tomas: [...x.tomas.filter(deOtra), ...nuevas],
+          }),
+          async () => {
+            const r = await supabase
+              .from("rodaje_asignaciones")
+              .update({ grupo, ...avance, updated_at: ahora() })
+              .in("escena_id", ids)
+              .eq("unidad_id", unidad)
+            if (r.error) return r
+            if (nuevas.length) {
+              const t = await supabase.from("rodaje_tomas").upsert(nuevas)
+              if (t.error) return t
+            }
+            const borrar = supabase.from("rodaje_tomas").delete().in("escena_id", ids).eq("unidad_id", unidad)
+            return quedan.length ? borrar.not("id", "in", `(${quedan.join(",")})`) : borrar
+          },
+          "juntar las escenas"
+        )
+      },
+
+      separarEscena(escenaId) {
+        const d = datosRef.current
+        const unidad = u()
+        if (!d) return
+        const ids = miembros(d, escenaId, unidad)
+        if (ids.length < 2) return
+        // Con dos, al sacar una la otra ya no está junta con nadie.
+        const fuera = new Set(ids.length <= 2 ? ids : [escenaId])
+        mutar(
+          (x) => ({
+            ...x,
+            asignaciones: x.asignaciones.map((a) =>
+              a.unidad_id === unidad && fuera.has(a.escena_id) ? { ...a, grupo: null } : a
+            ),
+          }),
+          () =>
+            supabase
+              .from("rodaje_asignaciones")
+              .update({ grupo: null, updated_at: ahora() })
+              .in("escena_id", [...fuera])
+              .eq("unidad_id", unidad),
+          "separar la escena"
         )
       },
 
@@ -995,6 +1117,7 @@ export function PlanRodaje(props: {
           onOrdenar={() => setVista("ordenar")}
           onAgregarEscenas={() => setVista("guiones")}
           onListaFotos={() => setFotosAbierto(true)}
+          onElegirUnidad={elegirUnidad}
         />
       )}
 

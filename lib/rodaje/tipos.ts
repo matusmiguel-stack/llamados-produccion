@@ -138,6 +138,8 @@ export type LugarEscena = {
   filmada: boolean
   filmada_at: string | null
   filmada_por: string | null
+  /** Escenas juntas: las del mismo grupo comparten tomas y lo filmado */
+  grupo: string | null
 }
 
 /** Una escena vista desde el plan de una unidad. */
@@ -260,4 +262,4 @@ export const COLUMNAS_ESCENA =
   "personajes, pagina, tiene_texto"
 
 export const COLUMNAS_ASIGNACION =
-  "id, plan_id, escena_id, unidad_id, dia_id, pos, filmada, filmada_at, filmada_por"
+  "id, plan_id, escena_id, unidad_id, dia_id, pos, filmada, filmada_at, filmada_por, grupo"

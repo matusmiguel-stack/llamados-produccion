@@ -43,6 +43,11 @@ export function EditarTomas(props: {
   }
 
   const num = numeroEscena(escena, guion, varias)
+  const juntas = escena.grupo
+    ? datos.escenas
+        .filter((e) => e.grupo === escena.grupo && e.id !== escena.id)
+        .map((e) => numeroEscena(e, datos.guiones.find((g) => g.id === e.guion_id), varias))
+    : []
 
   return (
     <Modal
@@ -79,6 +84,11 @@ export function EditarTomas(props: {
       }
     >
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+        {juntas.length > 0 && (
+          <div style={{ padding: "8px 11px", borderRadius: 10, background: C.violetaFondo, color: C.texto2, fontSize: 12.5 }}>
+            ⛓ Esta escena está junta con <strong>{juntas.join(", ")}</strong>: lo que guardes aquí se guarda en todas.
+          </div>
+        )}
         {filas.map((f, i) => (
           <fieldset
             key={i}

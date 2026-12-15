@@ -3,16 +3,16 @@
 // Piezas que comparten las vistas del plan de rodaje.
 
 import { useEffect, type CSSProperties, type ReactNode } from "react"
+import { horaDeEscena } from "../../../../lib/rodaje/hora"
 import { slugEscena } from "../../../../lib/rodaje/orden"
 import {
   palabras, type EscenaBase, type RodajeEscena, type RodajeGuion, type RodajeToma, type TipoUnidad,
 } from "../../../../lib/rodaje/tipos"
 import {
-  C, MONO, botonChico, chip, chipVerde, chipVioleta, eyebrow,
+  C, MONO, botonChico, botonVioleta, chip, chipVerde, chipVioleta, eyebrow,
   modalCabeza, modalCaja, modalCuerpo, modalFondo,
 } from "./estilos"
 
-/** "3.2" cuando el plan tiene varias piezas; "2" cuando es un solo guion. */
 /**
  * "3.12" (pieza 3, escena 12) cuando hay varias piezas. Las claves que ya se
  * identifican solas, como las de un plan de tomas ("A01", "B3"), van tal cual.
@@ -184,6 +184,14 @@ export function TarjetaEscena(props: {
   tipoUnidad?: TipoUnidad
   /** Otras unidades que también trabajan esta escena (solo en la vista por guion) */
   otras?: { nombre: string; hecha: boolean }[]
+  /** Números de las escenas que están juntas con esta (comparten tomas y filmado) */
+  juntaCon?: string[]
+  /** Empieza a juntar escenas a partir de esta */
+  onJuntar?: () => void
+  /** Saca la escena de su grupo */
+  onSeparar?: () => void
+  /** Mientras se eligen escenas para juntar */
+  seleccion?: { marcada: boolean; alternar: () => void }
   onFilmada: (valor: boolean) => void
   onGuion: () => void
   onEditar?: () => void
@@ -199,6 +207,10 @@ export function TarjetaEscena(props: {
   // Una foto de una lista de fotos no tiene guion que leer.
   const esFoto = guion?.tipo === "fotos"
   const cosa = esFoto ? "foto" : "escena"
+  // La hora de la toma va aparte, más visible, y se quita de la descripción.
+  const { hora, resto: descripcion } = horaDeEscena(e.descripcion)
+  const juntaCon = props.juntaCon || []
+  const sel = props.seleccion
 
   const circulo = (
     <span
@@ -222,8 +234,8 @@ export function TarjetaEscena(props: {
         gap: 10,
         padding: filmada ? "7px 10px" : "10px 10px",
         borderRadius: 12,
-        border: `1px solid ${filmada ? C.verdeBorde : C.linea}`,
-        background: filmada ? "rgba(52,211,153,0.06)" : "#FFFFFF",
+        border: sel?.marcada ? `2px solid ${C.violeta}` : `1px solid ${filmada ? C.verdeBorde : C.linea}`,
+        background: sel?.marcada ? C.violetaFondo : filmada ? "rgba(52,211,153,0.06)" : "#FFFFFF",
       }}
     >
       {puedeEditar ? (
@@ -243,6 +255,18 @@ export function TarjetaEscena(props: {
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          {hora && (
+            <span
+              title="Hora de la toma"
+              style={{
+                fontFamily: MONO, fontSize: 13, fontWeight: 700, padding: "1px 7px", borderRadius: 6,
+                background: filmada ? "transparent" : "#1D1D1F", color: filmada ? C.tenue : "#FFFFFF",
+                border: filmada ? `1px solid ${C.linea}` : "1px solid #1D1D1F",
+              }}
+            >
+              {hora}
+            </span>
+          )}
           <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: filmada ? C.verdeClaro : C.violetaClaro }}>
             {num}
           </span>
@@ -262,15 +286,36 @@ export function TarjetaEscena(props: {
             </span>
           ))}
         </div>
-        {!filmada && e.descripcion && (
-          <p style={{ margin: "3px 0 0", color: C.tenue, fontSize: 13, lineHeight: 1.4 }}>{e.descripcion}</p>
+        {!filmada && descripcion && (
+          <p style={{ margin: "3px 0 0", color: C.tenue, fontSize: 13, lineHeight: 1.4 }}>{descripcion}</p>
         )}
         {!filmada && e.personajes.length > 0 && (
           <p style={{ margin: "4px 0 0", color: C.apagado, fontSize: 11.5, letterSpacing: 0.3 }}>
             {e.personajes.join(" · ")}
           </p>
         )}
-        {(tomas.length > 0 || (puedeEditar && props.onTomas)) && (
+        {juntaCon.length > 0 && (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 6, color: C.texto2, fontSize: 12 }}>
+            <span style={{ ...chipVioleta, fontWeight: 700 }}>⛓ Junta con {juntaCon.join(", ")}</span>
+            <span style={{ color: C.apagado }}>Las tomas y lo {p.unaHecha} se aplican a todas.</span>
+            {puedeEditar && props.onSeparar && !sel && (
+              <button type="button" onClick={props.onSeparar} style={{ ...botonChico, padding: "3px 8px", fontSize: 11 }}>
+                SEPARAR
+              </button>
+            )}
+          </div>
+        )}
+        {sel && (
+          <button
+            type="button"
+            onClick={sel.alternar}
+            aria-pressed={sel.marcada}
+            style={{ ...(sel.marcada ? botonVioleta : botonChico), marginTop: 7, padding: "5px 10px", fontSize: 11.5 }}
+          >
+            {sel.marcada ? "☑ SELECCIONADA PARA JUNTAR" : "☐ SELECCIONAR PARA JUNTAR"}
+          </button>
+        )}
+        {!sel && (tomas.length > 0 || (puedeEditar && props.onTomas)) && (
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, marginTop: 7, justifyItems: "start" }}>
             <ResumenTomas tomas={tomas} />
             {puedeEditar && props.onTomas && (
@@ -291,6 +336,11 @@ export function TarjetaEscena(props: {
         {!esFoto && (
           <button type="button" onClick={props.onGuion} style={botonChico} title="Ver el texto de la escena">
             GUION
+          </button>
+        )}
+        {puedeEditar && props.onJuntar && !sel && !esFoto && (
+          <button type="button" onClick={props.onJuntar} style={botonChico} title="Juntar con otras escenas: comparten la calificación de tomas y lo filmado">
+            ⛓ JUNTAR
           </button>
         )}
         {puedeEditar && props.onEditar && (

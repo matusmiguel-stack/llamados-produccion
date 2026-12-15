@@ -3,13 +3,16 @@
 // El plan de trabajo: los días en orden, y dentro de cada día las escenas en el
 // orden en que se filman, agrupadas por pieza y con sus separadores.
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { DatosPlan } from "../../../../lib/rodaje/datos"
 import { bloquesDia, diasVista, norm, secuenciaDia, slugEscena } from "../../../../lib/rodaje/orden"
 import { ETIQUETAS, nombrePieza, palabras, type RodajeEscena, type RodajeToma } from "../../../../lib/rodaje/tipos"
 import type { Acciones } from "./PlanRodaje"
-import { BarraProgreso, TarjetaEscena } from "./comun"
-import { C, MONO, boton, botonChico, botonVioleta, campo, chip, chipVerde, panel, vacio } from "./estilos"
+import { BarraProgreso, TarjetaEscena, numeroEscena } from "./comun"
+import { C, MONO, boton, botonChico, botonVerde, botonVioleta, campo, chip, chipVerde, panel, vacio } from "./estilos"
+
+/** La locación con que se filtra una escena. */
+const locacionDe = (e: RodajeEscena) => (e.locacion || "").trim().toUpperCase() || "SIN LOCACIÓN"
 
 /** Tomas por escena, cada lista en su orden. */
 export function agruparTomas(tomas: RodajeToma[]): Map<string, RodajeToma[]> {
@@ -67,6 +70,8 @@ export function VistaPlan(props: {
   /** Ir a la vista por pieza, donde se agregan escenas a la unidad */
   onAgregarEscenas: () => void
   onListaFotos: () => void
+  /** Cambia la unidad que se está viendo (filtro "Unidad") */
+  onElegirUnidad: (id: string) => void
 }) {
   const { datos, puedeEditar, esMovil, acc } = props
   const etq = ETIQUETAS[datos.plan.etiqueta] || ETIQUETAS.guion
@@ -74,6 +79,12 @@ export function VistaPlan(props: {
 
   const [buscar, setBuscar] = useState("")
   const [soloPendientes, setSoloPendientes] = useState(false)
+  const [soloHechas, setSoloHechas] = useState(false)
+  const [locs, setLocs] = useState<Set<string>>(() => new Set())
+  const [gente, setGente] = useState<Set<string>>(() => new Set())
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  // Escenas elegidas para juntar (null: no se está juntando).
+  const [sel, setSel] = useState<Set<string> | null>(null)
   const [colapsadas, alternarColapso, fijarColapsadas] = useConjuntoGuardado(`rodaje-col-${datos.plan.id}`)
 
   // La barra de avance se queda fija arriba al bajar por el plan. (No se usa
@@ -114,11 +125,41 @@ export function VistaPlan(props: {
   const dias = useMemo(() => diasVista(datos.dias), [datos.dias])
 
   const q = norm(buscar.trim())
-  const filtrando = !!q || soloPendientes
+  const filtrando = !!q || soloPendientes || soloHechas || locs.size > 0 || gente.size > 0
+  const nFiltros = Number(soloPendientes) + Number(soloHechas) + locs.size + gente.size
+
+  // Opciones de los filtros: las locaciones y los personajes de esta unidad.
+  const opciones = useMemo(() => {
+    const l = new Map<string, number>()
+    const g = new Map<string, number>()
+    for (const e of datos.escenas) {
+      const k = locacionDe(e)
+      l.set(k, (l.get(k) || 0) + 1)
+      for (const x of e.personajes) g.set(x, (g.get(x) || 0) + 1)
+    }
+    const orden = (m: Map<string, number>) => [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"))
+    return { locs: orden(l), gente: orden(g) }
+  }, [datos.escenas])
+
+  // Escenas juntas: grupo → escenas de esta unidad.
+  const grupos = useMemo(() => {
+    const m = new Map<string, RodajeEscena[]>()
+    for (const e of datos.escenas) {
+      if (!e.grupo) continue
+      const l = m.get(e.grupo)
+      if (l) l.push(e)
+      else m.set(e.grupo, [e])
+    }
+    return m
+  }, [datos.escenas])
+  const companeras = (e: RodajeEscena) => (e.grupo ? grupos.get(e.grupo) || [e] : [e])
 
   const secciones = useMemo(() => {
     const pasa = (e: RodajeEscena) => {
       if (soloPendientes && e.filmada) return false
+      if (soloHechas && !e.filmada) return false
+      if (locs.size && !locs.has(locacionDe(e))) return false
+      if (gente.size && !e.personajes.some((x) => gente.has(x))) return false
       const g = porGuion.get(e.guion_id)
       if (q) {
         const donde = norm(
@@ -139,7 +180,7 @@ export function VistaPlan(props: {
         bloques: bloquesDia(visibles),
       }
     })
-  }, [dias, datos.escenas, datos.seps, datos.guiones, porGuion, q, soloPendientes, filtrando])
+  }, [dias, datos.escenas, datos.seps, datos.guiones, porGuion, q, soloPendientes, soloHechas, locs, gente, filtrando])
 
   // Orden en que se recorren las escenas con ← → dentro del guion.
   const lista = useMemo(
@@ -254,8 +295,13 @@ export function VistaPlan(props: {
           aria-label="Buscar en el plan"
           style={{ ...campo, flex: "1 1 220px", width: "auto" }}
         />
-        <button type="button" onClick={() => setSoloPendientes(!soloPendientes)} aria-pressed={soloPendientes} style={soloPendientes ? botonVioleta : boton}>
-          Solo pendientes
+        <button
+          type="button"
+          onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}
+          aria-expanded={filtrosAbiertos}
+          style={filtrosAbiertos || nFiltros ? botonVioleta : boton}
+        >
+          Filtros{nFiltros ? ` (${nFiltros})` : ""}
         </button>
         {varias && (
           <button
@@ -267,6 +313,82 @@ export function VistaPlan(props: {
           </button>
         )}
       </div>
+
+      {filtrosAbiertos && (
+        <div style={{ ...panel, padding: "10px 12px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+          <GrupoFiltro titulo="Estado">
+            <Ficha activa={soloPendientes} onClick={() => { setSoloPendientes(!soloPendientes); setSoloHechas(false) }}>
+              Solo pendientes
+            </Ficha>
+            <Ficha activa={soloHechas} onClick={() => { setSoloHechas(!soloHechas); setSoloPendientes(false) }}>
+              Solo {p.hechas}
+            </Ficha>
+          </GrupoFiltro>
+          {datos.unidades.length > 1 && (
+            <GrupoFiltro titulo="Unidad">
+              {datos.unidades.map((u) => (
+                <Ficha key={u.id} activa={u.id === datos.unidad.id} onClick={() => props.onElegirUnidad(u.id)}>
+                  {u.nombre}
+                </Ficha>
+              ))}
+            </GrupoFiltro>
+          )}
+          {opciones.locs.length > 1 && (
+            <GrupoFiltro titulo="Locación">
+              {opciones.locs.map(([k, n]) => (
+                <Ficha key={k} activa={locs.has(k)} onClick={() => setLocs(alternar(locs, k))} n={n}>{k}</Ficha>
+              ))}
+            </GrupoFiltro>
+          )}
+          {opciones.gente.length > 0 && (
+            <GrupoFiltro titulo="Personaje">
+              {opciones.gente.map(([k, n]) => (
+                <Ficha key={k} activa={gente.has(k)} onClick={() => setGente(alternar(gente, k))} n={n}>{k}</Ficha>
+              ))}
+            </GrupoFiltro>
+          )}
+          <div>
+            <button
+              type="button"
+              style={botonChico}
+              disabled={!filtrando}
+              onClick={() => { setSoloPendientes(false); setSoloHechas(false); setLocs(new Set()); setGente(new Set()); setBuscar("") }}
+            >
+              Quitar filtros
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sel && (
+        <div
+          style={{
+            position: "sticky", top: 8, zIndex: 40, ...panel, padding: "10px 12px",
+            display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", border: `2px solid ${C.violeta}`,
+          }}
+        >
+          <span style={{ flex: "1 1 200px", minWidth: 0, color: C.texto, fontSize: 13 }}>
+            {sel.size >= 2
+              ? <><strong>Juntar {sel.size} escenas:</strong> {[...sel].map((id) => {
+                  const e = datos.escenas.find((x) => x.id === id)
+                  return e ? numeroEscena(e, porGuion.get(e.guion_id), varias) : ""
+                }).join(" · ")}</>
+              : <strong>Toca las escenas que quieres juntar.</strong>}
+            <span style={{ display: "block", color: C.apagado, fontSize: 12 }}>
+              Las escenas juntas comparten la calificación de tomas y lo {p.unaHecha}.
+            </span>
+          </span>
+          <button type="button" style={boton} onClick={() => setSel(null)}>Cancelar</button>
+          <button
+            type="button"
+            style={{ ...botonVerde, opacity: sel.size >= 2 ? 1 : 0.5 }}
+            disabled={sel.size < 2}
+            onClick={() => { acc.juntarEscenas([...sel]); setSel(null) }}
+          >
+            {sel.size >= 2 ? `Juntar ${sel.size}` : "Juntar"}
+          </button>
+        </div>
+      )}
 
       {sinDias && puedeEditar && (
         <div style={{ ...vacio, textAlign: "left", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -325,6 +447,25 @@ export function VistaPlan(props: {
                     puedeEditar={puedeEditar}
                     tomas={tomasPorEscena.get(e.id)}
                     tipoUnidad={datos.unidad.tipo}
+                    juntaCon={companeras(e)
+                      .filter((x) => x.id !== e.id)
+                      .map((x) => numeroEscena(x, porGuion.get(x.guion_id), varias))}
+                    onJuntar={puedeEditar ? () => setSel(new Set(companeras(e).map((x) => x.id))) : undefined}
+                    onSeparar={puedeEditar ? () => acc.separarEscena(e.id) : undefined}
+                    seleccion={sel ? {
+                      marcada: sel.has(e.id),
+                      alternar: () => {
+                        // Una escena que ya está junta con otras entra (o sale) con todo su grupo.
+                        const ids = companeras(e).map((x) => x.id)
+                        const s2 = new Set(sel)
+                        const quitar = s2.has(e.id)
+                        for (const id of ids) {
+                          if (quitar) s2.delete(id)
+                          else s2.add(id)
+                        }
+                        setSel(s2)
+                      },
+                    } : undefined}
                     onFilmada={(v) => acc.marcarFilmada(e.id, v)}
                     onGuion={() => props.onGuion(e.id, lista)}
                     onEditar={() => props.onEditarEscena(e)}
@@ -369,5 +510,37 @@ export function VistaPlan(props: {
         </div>
       )}
     </div>
+  )
+}
+
+function alternar(s: Set<string>, k: string): Set<string> {
+  const n = new Set(s)
+  if (n.has(k)) n.delete(k)
+  else n.add(k)
+  return n
+}
+
+function GrupoFiltro(props: { titulo: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ color: C.apagado, fontSize: 11, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", minWidth: 74 }}>
+        {props.titulo}
+      </span>
+      {props.children}
+    </div>
+  )
+}
+
+function Ficha(props: { activa: boolean; onClick: () => void; n?: number; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.activa}
+      onClick={props.onClick}
+      style={{ ...(props.activa ? botonVioleta : botonChico), padding: "4px 10px", fontSize: 12 }}
+    >
+      {props.children}
+      {props.n !== undefined && <span style={{ fontFamily: MONO, fontSize: 11, opacity: 0.6, marginLeft: 4 }}>{props.n}</span>}
+    </button>
   )
 }

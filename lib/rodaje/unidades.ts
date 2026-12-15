@@ -87,6 +87,7 @@ export function proyectar(c: DatosCrudos, unidadId: string | null | undefined): 
       filmada: a.filmada,
       filmada_at: a.filmada_at,
       filmada_por: a.filmada_por,
+      grupo: a.grupo ?? null,
     })
   }
 
