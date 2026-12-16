@@ -1200,6 +1200,14 @@ export function EgresosPanel({
                 <td style={{ ...tdStyle, textAlign: "right", fontWeight: 700, color: "#D70015", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", width: 1 }}>
                   {fmt(montoCom(c))}
                 </td>
+                {puedeComisiones && !readOnly && (
+                  <td style={{ ...tdStyle, whiteSpace: "nowrap", width: 1, textAlign: "right" }}>
+                    <button onClick={() => { editarComision(c); setComModal(true) }} title="Editar" aria-label={`Editar la comisión de ${c.beneficiario}`}
+                      style={{ background: "none", border: "none", color: "#6E6E73", cursor: "pointer", fontSize: 13, padding: "2px 5px" }}>✎</button>
+                    <button onClick={() => borrarComision(c)} title="Borrar" aria-label={`Borrar la comisión de ${c.beneficiario}`}
+                      style={{ background: "none", border: "none", color: "#D70015", cursor: "pointer", fontSize: 13, padding: "2px 5px" }}>✕</button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

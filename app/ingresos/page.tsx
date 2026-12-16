@@ -17,6 +17,7 @@ import { DatosFiscalesModal } from "../../components/facturacion/DatosFiscalesMo
 import { FacturasIndependientesModal } from "../../components/facturacion/FacturasIndependientesModal"
 import { ComplementosPagoModal } from "../../components/facturacion/ComplementosPagoModal"
 import { COMISION_COLS, etiquetaComision, montoComision, type Comision } from "../../lib/comisiones"
+import { ComisionesModal } from "../../components/ComisionesModal"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -153,6 +154,8 @@ export default function IngresosPage() {
   const [ingresos, setIngresos]   = useState<Ingreso[]>([])
   // Comisiones por cotización (las captura el admin en Control de egresos)
   const [comisionesPorQuote, setComisionesPorQuote] = useState<Record<string, Comision[]>>({})
+  // Comisiones que el admin está editando desde aquí (de la línea de un ingreso)
+  const [comEdit, setComEdit] = useState<{ row: Ingreso; editar: Comision | null } | null>(null)
   const [empleados, setEmpleados] = useState<Empleado[]>([])
   const [loading, setLoading]     = useState(true)
 
@@ -982,6 +985,21 @@ export default function IngresosPage() {
 
   return (
     <div style={layoutStyle}>
+      {comEdit && comEdit.row.quote_id && comEdit.row.project_id && (
+        <ComisionesModal
+          projectId={comEdit.row.project_id}
+          quoteId={comEdit.row.quote_id}
+          base={comEdit.row.subtotal}
+          titulo={proyectoLabel(comEdit.row)}
+          comisiones={comisionesPorQuote[comEdit.row.quote_id] || []}
+          editar={comEdit.editar}
+          onCambio={(lista) => {
+            const q = comEdit.row.quote_id!
+            setComisionesPorQuote((prev) => ({ ...prev, [q]: lista }))
+          }}
+          onCerrar={() => setComEdit(null)}
+        />
+      )}
       <AppSidebar
         profile={profile}
         user={user}
@@ -1178,7 +1196,8 @@ export default function IngresosPage() {
                   </div>
 
                   {r.quote_id && comisionesPorQuote[r.quote_id]?.length > 0 && (
-                    <ResumenComisiones comisiones={comisionesPorQuote[r.quote_id]} base={r.subtotal} />
+                    <ResumenComisiones comisiones={comisionesPorQuote[r.quote_id]} base={r.subtotal}
+                      onEditar={isAdmin && r.project_id ? (c) => setComEdit({ row: r, editar: c }) : undefined} />
                   )}
 
                   <div style={mobileMetaGridStyle}>
@@ -1344,7 +1363,8 @@ export default function IngresosPage() {
                       <tr style={{ background: rowBg }}>
                         <td colSpan={12} style={{ padding: "0 12px 8px" }}>
                           <div style={{ position: "sticky", left: 12, display: "inline-block" }}>
-                            <ResumenComisiones comisiones={coms} base={r.subtotal} />
+                            <ResumenComisiones comisiones={coms} base={r.subtotal}
+                              onEditar={isAdmin && r.project_id ? (c) => setComEdit({ row: r, editar: c }) : undefined} />
                           </div>
                         </td>
                       </tr>
@@ -1993,7 +2013,12 @@ export default function IngresosPage() {
 // Desglose chiquito bajo la línea: total antes de comisiones → cada comisión
 // (a quién, %, monto) → total después. Informativo: la venta de Retro sigue
 // siendo el subtotal (antes de comisiones).
-function ResumenComisiones({ comisiones, base }: { comisiones: Comision[]; base: number }) {
+function ResumenComisiones({ comisiones, base, onEditar }: {
+  comisiones: Comision[]
+  base: number
+  /** Solo admin: abre la edición (con una comisión, ya en ella; sin, la lista) */
+  onEditar?: (c: Comision | null) => void
+}) {
   const montos = comisiones.map((c) => montoComision(c, base))
   const total = montos.reduce((s, m) => s + m, 0)
   const num: React.CSSProperties = { fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }
@@ -2007,11 +2032,23 @@ function ResumenComisiones({ comisiones, base }: { comisiones: Comision[]; base:
       <span>Total antes de comisiones <strong style={{ ...num, color: "#1D1D1F" }}>{fmt(base)}</strong></span>
       {comisiones.map((c, i) => (
         <span key={c.id} title={c.concepto || undefined}>
-          {c.beneficiario} <strong style={{ color: "#8944AB" }}>{etiquetaComision(c)}</strong>{" "}
+          {onEditar ? (
+            <button type="button" onClick={() => onEditar(c)} title={`Editar la comisión de ${c.beneficiario}`}
+              style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "inherit", cursor: "pointer", textDecoration: "underline dotted", textUnderlineOffset: 2 }}>
+              {c.beneficiario}
+            </button>
+          ) : c.beneficiario}{" "}
+          <strong style={{ color: "#8944AB" }}>{etiquetaComision(c)}</strong>{" "}
           <span style={{ ...num, color: "#D70015" }}>−{fmt(montos[i])}</span>
         </span>
       ))}
       <span>Total después de comisiones <strong style={{ ...num, color: "#1D1D1F" }}>{fmt(base - total)}</strong></span>
+      {onEditar && (
+        <button type="button" onClick={() => onEditar(null)}
+          style={{ background: "none", border: "none", padding: 0, fontSize: 11, fontWeight: 700, color: "#8944AB", cursor: "pointer" }}>
+          ✎ Editar
+        </button>
+      )}
     </div>
   )
 }
