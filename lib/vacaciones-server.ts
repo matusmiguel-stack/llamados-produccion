@@ -1,6 +1,6 @@
 // Lógica de vacaciones compartida por las API routes (usa service role).
 
-import { contarDiasHabiles, isWeekend, periodoDelEmpleado, resumenVacaciones } from "./vacaciones"
+import { contarDiasHabiles, festivo, isWeekend, periodoDelEmpleado, resumenVacaciones } from "./vacaciones"
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -39,6 +39,10 @@ export function validarDias(input: unknown): { error: string } | { dias: string[
     }
     if (isWeekend(d)) {
       return { error: "Los fines de semana no cuentan como vacaciones" }
+    }
+    const f = festivo(d)
+    if (f) {
+      return { error: `El ${d.slice(8, 10)}/${d.slice(5, 7)} es día festivo (${f.nombre}): no cuenta como vacaciones` }
     }
   }
   if (dias[0] < hoyISO()) {

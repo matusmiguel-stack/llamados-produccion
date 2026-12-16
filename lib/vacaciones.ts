@@ -1,3 +1,5 @@
+import { esFestivo } from "./festivos"
+
 // Escala de días de vacaciones por años laborados (Retro)
 export function diasPorAnios(anios: number): number {
   if (anios <= 0) return 0
@@ -29,7 +31,13 @@ function toISO(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-// Días hábiles (lun-vie) entre dos fechas inclusive
+// Día que cuenta como vacaciones: lunes a viernes y que no sea festivo oficial.
+function cuentaComoVacacion(d: Date): boolean {
+  const dow = d.getDay()
+  return dow !== 0 && dow !== 6 && !esFestivo(toISO(d))
+}
+
+// Días hábiles (lun-vie, sin festivos oficiales) entre dos fechas inclusive
 export function businessDaysInclusive(startISO: string, endISO: string): number {
   const start = parseISO(startISO)
   const end = parseISO(endISO)
@@ -37,8 +45,7 @@ export function businessDaysInclusive(startISO: string, endISO: string): number 
   let count = 0
   const d = new Date(start)
   while (d <= end) {
-    const dow = d.getDay()
-    if (dow !== 0 && dow !== 6) count++
+    if (cuentaComoVacacion(d)) count++
     d.setDate(d.getDate() + 1)
   }
   return count
@@ -131,15 +138,19 @@ export function resumenVacaciones(
   needsReset: boolean
   newAnios: number
 } {
-  const configurado = emp.vac_mes_reseteo != null && emp.vac_anios != null
-  const mesReseteo = emp.vac_mes_reseteo || 1
+  const configurado = !!emp.fecha_ingreso || (emp.vac_mes_reseteo != null && emp.vac_anios != null)
   const { startISO, endISO, startYear } = periodoDelEmpleado(emp, today)
+  const mesReseteo = emp.fecha_ingreso ? Number(emp.fecha_ingreso.slice(5, 7)) : emp.vac_mes_reseteo || 1
 
   // ¿Pasó un nuevo período desde el último reinicio aplicado?
   const ultimo = emp.vac_ultimo_reset_anio ?? startYear
   const resetsPasados = Math.max(0, startYear - ultimo)
   const needsReset = resetsPasados > 0
-  const anios = (emp.vac_anios || 0) + resetsPasados
+  // Con fecha de ingreso, los años (y con ellos los días que le tocan) salen
+  // directo de ahí: si se corrige la fecha, el cálculo se corrige solo.
+  const anios = emp.fecha_ingreso
+    ? antiguedadDesdeIngreso(emp.fecha_ingreso, today).anios
+    : (emp.vac_anios || 0) + resetsPasados
   // Tras un reinicio, la base de días tomados vuelve a 0
   const base = needsReset ? 0 : (emp.vac_dias_base || 0)
 
@@ -191,14 +202,21 @@ export function isWeekend(iso: string): boolean {
   return dow === 0 || dow === 6
 }
 
-// Días hábiles de una lista de fechas sueltas (ignora fines de semana y repetidos)
+export { esFestivo, festivo } from "./festivos"
+
+/** No cuenta como día de vacaciones: fin de semana o festivo oficial. */
+export function esDiaInhabil(iso: string): boolean {
+  return isWeekend(iso) || esFestivo(iso)
+}
+
+// Días hábiles de una lista de fechas sueltas (ignora fines de semana, festivos y repetidos)
 export function contarDiasHabiles(dias: string[]): number {
-  return new Set(dias.filter((d) => !isWeekend(d))).size
+  return new Set(dias.filter((d) => !esDiaInhabil(d))).size
 }
 
 // Agrupa fechas sueltas en rangos continuos para pintarlos en el calendario.
-// El fin de semana no rompe el rango: viernes + lunes forma un solo bloque
-// (el conteo de días hábiles no cambia, pero la barra se ve continua).
+// El fin de semana y los festivos no rompen el rango: viernes + lunes forma un
+// solo bloque (el conteo de días hábiles no cambia, pero la barra se ve continua).
 export function agruparDiasEnRangos(dias: string[]): { start_date: string; end_date: string }[] {
   const orden = Array.from(new Set(dias)).sort()
   const rangos: { start_date: string; end_date: string }[] = []
@@ -219,7 +237,7 @@ function siguienteDiaHabil(iso: string): string {
   const d = parseISO(iso)
   do {
     d.setDate(d.getDate() + 1)
-  } while (d.getDay() === 0 || d.getDay() === 6)
+  } while (!cuentaComoVacacion(d))
   return toISO(d)
 }
 
@@ -266,7 +284,7 @@ export function expandirRango(startISO: string, endISO: string): string[] {
   const d = parseISO(startISO)
   const fin = parseISO(endISO)
   while (d <= fin) {
-    if (d.getDay() !== 0 && d.getDay() !== 6) out.push(toISO(d))
+    if (cuentaComoVacacion(d)) out.push(toISO(d))
     d.setDate(d.getDate() + 1)
   }
   return out

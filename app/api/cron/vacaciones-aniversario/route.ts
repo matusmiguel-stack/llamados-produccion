@@ -34,9 +34,11 @@ export async function GET(req: Request) {
     // vuelve a capturar a mano, así no puede desalinearse otra vez.
     const { mesReseteo: correctMes } = antiguedadDesdeIngreso(emp.fecha_ingreso, todayMx)
     const r = resumenVacaciones({ ...emp, vac_mes_reseteo: correctMes }, [], todayMx)
-    const mesDesalineado = emp.vac_mes_reseteo !== correctMes
+    // Mes o años guardados que ya no cuadran con la fecha de ingreso (p.ej. se
+    // corrigió la fecha): se alinean sin tocar los días ya tomados.
+    const desalineado = emp.vac_mes_reseteo !== correctMes || emp.vac_anios !== r.anios
 
-    if (!r.needsReset && !mesDesalineado) continue
+    if (!r.needsReset && !desalineado) continue
 
     const payload: Record<string, unknown> = { vac_mes_reseteo: correctMes }
     if (r.needsReset) {
@@ -45,8 +47,8 @@ export async function GET(req: Request) {
       payload.vac_dias_base = 0
       payload.vac_ultimo_reset_anio = parseInt(r.startISO.slice(0, 4))
     } else {
-      // Solo el mes estaba mal capturado (p.ej. se corrigió la fecha de ingreso) —
-      // no es un aniversario real, no se tocan los días ya tomados.
+      // Solo el mes o los años estaban mal (p.ej. se corrigió la fecha de
+      // ingreso) — no es un aniversario real, no se tocan los días ya tomados.
       payload.vac_anios = r.anios
     }
 

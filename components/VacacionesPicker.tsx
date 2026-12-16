@@ -5,6 +5,8 @@ import {
   agruparDiasEnRangos,
   contarDiasHabiles,
   describirRango,
+  esDiaInhabil,
+  festivo,
   isWeekend,
 } from "../lib/vacaciones"
 
@@ -42,7 +44,7 @@ function habilesEntre(a: string, b: string): string[] {
   const fin = new Date(`${hasta}T12:00:00`)
   while (d <= fin) {
     const iso = toISO(d)
-    if (!isWeekend(iso)) out.push(iso)
+    if (!esDiaInhabil(iso)) out.push(iso)
     d.setDate(d.getDate() + 1)
   }
   return out
@@ -83,6 +85,7 @@ export function VacacionesPicker({ ocupados, disponibles, saving, onCancel, onSu
   function estadoDia(iso: string) {
     if (iso < hoy) return "pasado"
     if (isWeekend(iso)) return "finde"
+    if (festivo(iso)) return "festivo"
     if (ocupados[iso]) return ocupados[iso]
     return "libre"
   }
@@ -170,11 +173,13 @@ export function VacacionesPicker({ ocupados, disponibles, saving, onCancel, onSu
                     estado === "aprobada" ? "Ya tienes vacaciones aprobadas este día"
                       : estado === "pendiente" ? "Ya lo pediste en otra solicitud"
                       : estado === "finde" ? "Fin de semana"
+                      : estado === "festivo" ? `${festivo(iso)?.nombre}: día festivo, no cuenta como vacaciones`
                       : undefined
                   }
                   style={{
                     ...diaStyle,
                     ...(estado === "pasado" || estado === "finde" ? diaInactivoStyle : {}),
+                    ...(estado === "festivo" ? diaFestivoStyle : {}),
                     ...(estado === "aprobada" ? diaAprobadoStyle : {}),
                     ...(estado === "pendiente" ? diaPendienteStyle : {}),
                     ...(activo ? diaActivoStyle : {}),
@@ -191,6 +196,7 @@ export function VacacionesPicker({ ocupados, disponibles, saving, onCancel, onSu
             <Leyenda color="#1D1D1F" texto="Seleccionado" />
             <Leyenda color="rgba(52,211,153,0.45)" texto="Ya aprobado" />
             <Leyenda color="rgba(234,179,8,0.45)" texto="En espera" />
+            <Leyenda color="rgba(0,122,255,0.18)" texto="Festivo (no cuenta)" />
           </div>
 
           <div style={resumenStyle}>
@@ -455,4 +461,10 @@ const primaryButtonStyle: React.CSSProperties = {
   padding: "10px 16px", border: "none", borderRadius: 999,
   background: "#0071E3", color: "#FFFFFF",
   fontWeight: 600, fontSize: 13, boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
+}
+
+const diaFestivoStyle: React.CSSProperties = {
+  background: "rgba(0,122,255,0.10)",
+  color: "#0060C7",
+  cursor: "not-allowed",
 }

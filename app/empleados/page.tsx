@@ -277,9 +277,12 @@ export default function EmpleadosPage() {
   async function saveEmployee(id: string): Promise<boolean> {
     let payload: Record<string, unknown> | null
     if (vacOnly) {
-      // Editor premium: solo puede corregir los días ya tomados; años/mes se derivan de fecha_ingreso
+      // Editor premium: corrige la fecha de ingreso y los días ya tomados;
+      // años y mes de reinicio se derivan de la fecha de ingreso.
+      if (!editForm.fecha_ingreso) { alert("Captura la fecha de ingreso"); return false }
       const { anios, mesReseteo } = antiguedadDesdeIngreso(editForm.fecha_ingreso)
       payload = {
+        fecha_ingreso: editForm.fecha_ingreso,
         vac_anios: anios,
         vac_mes_reseteo: mesReseteo,
         vac_dias_base: editForm.vac_dias_base.trim() !== "" ? parseFloat(editForm.vac_dias_base) : 0,
@@ -288,6 +291,12 @@ export default function EmpleadosPage() {
       payload = buildPayload(editForm)
     }
     if (!payload) return false
+    // Si cambió la fecha de ingreso, el periodo vigente se recalcula desde ahí:
+    // se marca como ya iniciado para que no se cuente un "reinicio" de más.
+    const antes = employees.find((e) => e.id === id)
+    if (antes && antes.fecha_ingreso !== editForm.fecha_ingreso) {
+      payload.vac_ultimo_reset_anio = periodoPorIngreso(editForm.fecha_ingreso).startYear
+    }
 
     const { error } = await supabase.from("employees").update(payload).eq("id", id)
     if (error) { alert(error.message); return false }
@@ -632,7 +641,7 @@ export default function EmpleadosPage() {
         <SideDrawer onClose={cerrarPanel} label={`Ficha de ${abierta.nombre}`}>
           <Barra onClose={cerrarPanel}>
             <button type="button" onClick={() => editar(abierta)} className="mac-cap mac-cap-blue">
-              {vacOnly ? "Editar vacaciones" : "Editar"}
+              {vacOnly ? "Editar ingreso y vacaciones" : "Editar"}
             </button>
             {canSeeSalary && (
               <MenuMas opciones={[{ label: "Borrar empleado", danger: true, onClick: async () => {
@@ -659,6 +668,7 @@ export default function EmpleadosPage() {
                     </p>
                     <Barrita restantes={abierta.vac.restantes} total={abierta.vac.corresponden} ancho="100%" alto={6} />
                   </div>
+                  <Dato etiqueta="Ingreso">{abierta.e.fecha_ingreso ? fechaLarga(abierta.e.fecha_ingreso) : "—"}</Dato>
                   <Dato etiqueta="Periodo">{fechaCortaAnio(abierta.vac.startISO)} al {fechaCortaAnio(abierta.vac.endISO)}</Dato>
                   <Dato etiqueta="Se reinician">{fechaLarga(abierta.vac.reseteoISO)}</Dato>
                   {(abierta.e.vac_dias_base || 0) > 0 && (
@@ -981,7 +991,13 @@ function EmployeeFormFields({
   )
 
   if (vacOnly) {
-    return <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>{vacaciones}</div>
+    return (
+      <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>
+        <DatePickerField label="Fecha de ingreso" value={values.fecha_ingreso} labelStyle={fieldLabelStyle} onChange={(v) => updateField("fecha_ingreso", v)} />
+        <span style={notaStyle}>Los días que le tocan y la fecha en que se reinician se calculan a partir de este día.</span>
+        {vacaciones}
+      </div>
+    )
   }
 
   return (

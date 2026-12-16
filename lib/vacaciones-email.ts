@@ -2,8 +2,8 @@
 // Mismo estilo que el resto de avisos de la app (lib/email-estilo.ts).
 
 import {
-  botonCentrado, correo, destacado, encabezado, esc, escLineas, grupo, parrafo, pastilla,
-  AMBAR, APP_URL, FONDO_AMBAR, PIE, ROJO, TINTA, VERDE,
+  botonCentrado, correo, destacado, encabezado, esc, escLineas, grupo, nota as notaCaja, parrafo, pastilla,
+  AMBAR, APP_URL, FONDO_AMBAR, FONDO_ROJO, PIE, ROJO, TINTA, VERDE,
 } from "./email-estilo"
 import { describirRango, formatFechaLarga } from "./vacaciones"
 
@@ -63,10 +63,13 @@ export function htmlResolucion(params: {
       parrafo(aprobada
         ? `Hola ${nombre}, tu solicitud de vacaciones fue <strong style="color:${VERDE};">aprobada</strong> y ya quedó bloqueada en el calendario.`
         : `Hola ${nombre}, tu solicitud de vacaciones fue <strong style="color:${ROJO};">declinada</strong>.`, 0) +
+      // El motivo va arriba y resaltado: es lo primero que tiene que leer.
+      (!aprobada && motivo
+        ? notaCaja(`<strong>Motivo:</strong><br>${escLineas(motivo)}`, ROJO, FONDO_ROJO, 14)
+        : "") +
       destacado({ etiqueta: "Días solicitados", valor: diasHabiles(dias), nota: listaDias(rangos), color: aprobada ? VERDE : TINTA }) +
       grupo([
         { etiqueta: aprobada ? "Aprobó" : "Declinó", valor: esc(resueltoPor) },
-        !aprobada && motivo ? { etiqueta: "Motivo", valor: escLineas(motivo), alta: true } : null,
         aprobada && restantes != null ? { etiqueta: "Días que te quedan", valor: `${restantes}` } : null,
         aprobada && reseteoISO ? { etiqueta: "Se reinician el", valor: formatFechaLarga(reseteoISO).replace(/^\D+/, "") } : null,
       ]) +
